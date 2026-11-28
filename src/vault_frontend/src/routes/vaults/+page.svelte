@@ -5,7 +5,10 @@
   import { permissionStore } from '$lib/stores/permissionStore';
   import VaultCard from '$lib/components/vault/VaultCard.svelte';
   import XrpWithdrawalClaims from '$lib/components/vault/XrpWithdrawalClaims.svelte';
+  import XrpWithdrawalReceiptCard from '$lib/components/vault/XrpWithdrawalReceipt.svelte';
+  import { getXrpWithdrawalReceipts, xrpWithdrawalReceiptRevision, type XrpWithdrawalReceipt } from '$lib/services/xrpWithdrawalReceipts';
   import { walletSessionGeneration } from '$lib/services/auth';
+  import { isNativeXrpPrincipal } from '$lib/services/xrpPayoutHelpers';
   import XrplIcusdPanel from '$lib/components/vault/XrplIcusdPanel.svelte';
   import { isDevelopment, CANISTER_IDS } from '$lib/config';
   import { developerAccess } from '$lib/stores/developer';
@@ -15,6 +18,22 @@
 
   let icpPrice = 0;
   let expandedVaultId: number | null = null;
+  let claimPanel: XrpWithdrawalClaims;
+  const emptyClaimState = { sessionKey: '', busy: false, checkedOwner: false, outstandingIds: [] as string[] };
+  let claimState = emptyClaimState;
+  $: sessionKey = $isConnected && $principal ? `${$principal.toText()}:${$walletSessionGeneration}` : '';
+  $: currentClaimState = claimState.sessionKey === sessionKey ? claimState : emptyClaimState;
+  function claimStateChanged(event: CustomEvent<typeof emptyClaimState>) {
+    if (event.detail.sessionKey === sessionKey) claimState = event.detail;
+  }
+  let claimsLink = false;
+  let receipts: XrpWithdrawalReceipt[] = [];
+  $: if ($xrpWithdrawalReceiptRevision >= 0) {
+    receipts = $isConnected && $principal ? getXrpWithdrawalReceipts($principal.toText()) : [];
+  }
+  function updateClaimsLink() {
+    claimsLink = window.location.hash === '#xrp-claims';
+  }
 
   // Subscribe to collateral store so sort re-runs when configs load
   $: collateralState = $collateralStore;
@@ -88,9 +107,12 @@
   }
 
   onMount(() => {
+    updateClaimsLink();
+    window.addEventListener('hashchange', updateClaimsLink);
     // Load collateral configs for per-collateral vault info; cached, so cheap if already
     // fetched elsewhere.
     collateralStore.fetchSupportedCollateral().catch((e) => console.warn('collateral load failed', e));
+    return () => window.removeEventListener('hashchange', updateClaimsLink);
   });
 </script>
 
@@ -108,9 +130,15 @@
   </div>
 
   {#if $isConnected && $principal}
-    {#key `${$principal.toText()}:${$walletSessionGeneration}`}
-      <XrpWithdrawalClaims />
+    {#key sessionKey}
+      <XrpWithdrawalClaims owner={$principal.toText()} {receipts} listedVaultIds={sortedVaults.filter(v => v.owner === $principal?.toText()).map(v => v.vaultId)}
+        bind:this={claimPanel} {sessionKey} on:claimstate={claimStateChanged} />
     {/key}
+  {:else if claimsLink}
+    <section class="glass-card signed-out-claims" id="xrp-claims">
+      <h2>XRP withdrawal receipts</h2>
+      <p>Connect the same wallet you used to withdraw your XRP to see your claim and continue the withdrawal.</p>
+    </section>
   {/if}
 
   {#if !canViewVaults}
@@ -134,7 +162,17 @@
   {:else}
     <div class="vault-list">
       {#each sortedVaults as vault (vault.vaultId)}
-        <VaultCard {vault} {icpPrice} {expandedVaultId} on:updated={loadUserVaults} on:toggle={handleToggle} on:xrplrepay={handleXrplRepay} />
+        <div class="vault-with-receipts" data-vault-id={vault.vaultId}>
+          <VaultCard {vault} {icpPrice} {expandedVaultId} on:updated={loadUserVaults} on:toggle={handleToggle} on:xrplrepay={handleXrplRepay} />
+          {#if vault.owner === $principal?.toText() && isNativeXrpPrincipal(vault.collateralType) && !currentClaimState.checkedOwner && !receipts.some(row => row.vaultId === vault.vaultId)}
+            <button type="button" class="btn-secondary show-withdrawals" disabled={currentClaimState.busy}
+              on:click={() => claimPanel.showVaultWithdrawals(vault.vaultId)}>Show XRP withdrawals</button>
+          {/if}
+          {#each receipts.filter(row => row.vaultId === vault.vaultId && vault.owner === $principal?.toText()) as receipt (receipt.claimId)}
+            <XrpWithdrawalReceiptCard {receipt} busy={currentClaimState.busy} outstanding={currentClaimState.outstandingIds.includes(receipt.claimId)}
+              resume={(row) => claimPanel.continueWithdrawal(row)} />
+          {/each}
+        </div>
       {/each}
     </div>
     {#if xrpVaults.length > 0}
@@ -150,6 +188,10 @@
 <style>
   .page-container { max-width: 800px; margin: 0 auto; }
   .xrpl-icusd-section { margin-top: 1.5rem; }
+  .show-withdrawals { justify-self: start; }
+  .vault-with-receipts { display: grid; gap: .3rem; }
+  .signed-out-claims { padding: 1rem; margin-bottom: 1rem; }
+  .signed-out-claims h2 { font-size: 1rem; margin: 0 0 .5rem; }
   .page-header {
     display: flex;
     justify-content: space-between;

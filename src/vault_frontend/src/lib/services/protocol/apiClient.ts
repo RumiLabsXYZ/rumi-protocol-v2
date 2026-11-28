@@ -70,7 +70,8 @@ import {
   clearRawSnapshots,
 } from './rawSnapshotCache';
 import { TokenService } from '../tokenService';
-import { mapLiquidationSuccessWithFee } from '../xrpPayoutHelpers';
+import { rememberXrpWithdrawal } from '$lib/services/xrpWithdrawalReceipts';
+import { isNativeXrpPrincipal, mapLiquidationSuccessWithFee } from '../xrpPayoutHelpers';
 import {
   runVaultPullOperation,
   recoverSubmittedVaultPullFromBlock,
@@ -132,6 +133,22 @@ export const publicActor = Actor.createActor<_SERVICE>(rumi_backendIDL as any, {
   agent: anonymousAgent,
   canisterId: CONFIG.currentCanisterId
 });
+
+// The same Candid nat64 is an ICRC transfer block or a native XRP claim ID,
+// depending on the vault's collateral. Only the collateral-return leg identifies a claim.
+function recordWithdrawalClaim(
+  ctx: ActionBoundContext,
+  vaultId: number | bigint,
+  collateralType: string | undefined,
+  returnId: bigint | undefined,
+  drops?: bigint,
+): string | undefined {
+  if (!isNativeXrpPrincipal(collateralType) || returnId === undefined || !ctx.assertCurrent()) return;
+  const xrpClaimId = returnId.toString();
+  const id = Number(vaultId);
+  if (Number.isSafeInteger(id)) rememberXrpWithdrawal(ctx.expectedPrincipalText, id, xrpClaimId, drops);
+  return xrpClaimId;
+}
 
 // Re-exported so callers can import the action-bound primitives from apiClient
 // without also reaching into walletOperations directly.
@@ -1268,6 +1285,7 @@ static async borrowFromVaultBound(
     ctx: ActionBoundContext,
     vaultId: number | bigint,
     collateralAmountRaw: bigint,
+    collateralType?: string,
   ): Promise<VaultOperationResult> {
     let dispatchAttempted = false;
     try {
@@ -1281,7 +1299,8 @@ static async borrowFromVaultBound(
       return {
         success: true,
         vaultId: Number(vaultId),
-        blockIndex: Number(result.Ok),
+        blockIndex: isNativeXrpPrincipal(collateralType) ? undefined : Number(result.Ok),
+        xrpClaimId: recordWithdrawalClaim(ctx, vaultId, collateralType, result.Ok, collateralAmountRaw),
         ...(ctx.assertCurrent() ? {} : { message: 'Withdrawal confirmed for the previous wallet session. Reconnect that wallet to refresh its vault.' }),
       };
     } catch (error) {
@@ -1298,6 +1317,7 @@ static async borrowFromVaultBound(
   static async withdrawCollateralAndCloseVaultBound(
     ctx: ActionBoundContext,
     vaultId: number | bigint,
+    collateralType?: string,
   ): Promise<VaultOperationResult> {
     let dispatchAttempted = false;
     try {
@@ -1310,7 +1330,8 @@ static async borrowFromVaultBound(
       return {
         success: true,
         vaultId: Number(vaultId),
-        blockIndex: result.Ok.length > 0 ? Number(result.Ok[0]) : undefined,
+        blockIndex: !isNativeXrpPrincipal(collateralType) && result.Ok.length > 0 ? Number(result.Ok[0]) : undefined,
+        xrpClaimId: recordWithdrawalClaim(ctx, vaultId, collateralType, result.Ok[0]),
         ...(ctx.assertCurrent() ? {} : { message: 'Vault closure confirmed for the previous wallet session. Reconnect that wallet to refresh its vault.' }),
       };
     } catch (error) {
@@ -1649,6 +1670,7 @@ static async repayAndCloseVaultBound(
   ctx: ActionBoundContext,
   vaultId: number,
   amountE8s: bigint,
+  collateralType?: string,
 ): Promise<VaultOperationResult> {
   return ApiClient.executeBoundRepayment(vaultId, async () => {
     let approvalMayHaveMutated = false;
@@ -1675,6 +1697,7 @@ static async repayAndCloseVaultBound(
           success: true,
           vaultId,
           blockIndex: Number(result.Ok.repay_block_index),
+          xrpClaimId: recordWithdrawalClaim(ctx, vaultId, collateralType, result.Ok.collateral_return_block_index[0]),
           message: `Vault #${vaultId} closed.`,
         };
       }

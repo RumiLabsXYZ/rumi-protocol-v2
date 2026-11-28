@@ -1,15 +1,26 @@
 import { mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MyVaults from '../../../routes/vaults/+page.svelte';
+import { currentWalletType, walletSessionGeneration } from '$lib/services/auth';
+import { Principal } from '@dfinity/principal';
+import type { Writable } from 'svelte/store';
+import { userVaults } from '$lib/stores/appDataStore';
+import { isConnected, principal } from '$lib/stores/wallet';
+import { rememberXrpWithdrawal } from '$lib/services/xrpWithdrawalReceipts';
 
 const mocks = vi.hoisted(() => ({
   read: vi.fn(),
   settle: vi.fn(),
+  payment: vi.fn(),
   context: { expectedPrincipalText: 'aaaaa-aa', assertCurrent: () => true },
 }));
 
 vi.mock('$lib/services/xrpVaultService', () => ({
   XrpVaultService: { readMyClaims: mocks.read, settleXrpClaim: mocks.settle },
+}));
+vi.mock('$lib/services/xrpWithdrawalPayment', async () => ({
+  ...(await vi.importActual<typeof import('$lib/services/xrpWithdrawalPayment')>('$lib/services/xrpWithdrawalPayment')),
+  readXrpWithdrawalPayment: mocks.payment,
 }));
 vi.mock('$lib/services/protocol/walletOperations', () => ({
   captureActionBoundContext: () => mocks.context,
@@ -26,7 +37,7 @@ vi.mock('$lib/stores/wallet', async () => {
 });
 vi.mock('$lib/services/auth', async () => {
   const { writable } = await import('svelte/store');
-  return { walletSessionGeneration: writable(1), currentWalletType: writable('internet-identity'), WALLET_TYPES: { OISY: 'oisy' } };
+  return { walletSessionGeneration: writable(1), currentWalletType: writable('internet-identity'), WALLET_TYPES: { OISY: 'oisy', INTERNET_IDENTITY: 'internet-identity', PLUG: 'plug' } };
 });
 vi.mock('$lib/stores/appDataStore', async () => {
   const { writable } = await import('svelte/store');
@@ -52,7 +63,7 @@ vi.mock('$lib/stores/developer', async () => {
   const { writable } = await import('svelte/store');
   return { developerAccess: writable(false) };
 });
-vi.mock('$lib/config', () => ({ isDevelopment: false, CANISTER_IDS: {} }));
+vi.mock('$lib/config', () => ({ isDevelopment: false, CANISTER_IDS: {}, CONFIG: { currentCanisterId: 'backend', isLocal: false } }));
 vi.mock('$lib/components/vault/VaultCard.svelte', () => ({ default: vi.fn() }));
 vi.mock('$lib/components/vault/XrplIcusdPanel.svelte', () => ({ default: vi.fn() }));
 
@@ -81,6 +92,14 @@ async function fill(input: HTMLInputElement, value: string) {
 }
 
 beforeEach(async () => {
+  localStorage.clear();
+  history.replaceState({}, '', '/vaults');
+  currentWalletType.set('oisy');
+  (principal as Writable<Principal | null>).set(Principal.fromText(mocks.context.expectedPrincipalText));
+  walletSessionGeneration.set(1);
+  (userVaults as unknown as Writable<unknown[]>).set([]);
+  (isConnected as Writable<boolean>).set(true);
+  mocks.payment.mockReset().mockRejectedValue(new Error('Awaiting validation'));
   mocks.read.mockReset().mockResolvedValue([claim]);
   mocks.settle.mockReset().mockResolvedValue({ success: true, data: { txHash: 'A'.repeat(64) } });
   target = document.createElement('main');
@@ -128,7 +147,8 @@ describe('XRP withdrawal claims on My Vaults', () => {
     await vi.waitFor(() => expect(button('Confirm settlement')).toBeUndefined());
     mocks.read.mockResolvedValue([]);
     await checkClaims();
-    await vi.waitFor(() => expect(target.textContent).not.toContain('275.174474'));
+    await vi.waitFor(() => expect(target.textContent).toContain('Withdrawal status needs checking'));
+    expect(target.textContent).not.toContain('Delivered on the XRP Ledger');
     expect(mocks.settle).toHaveBeenCalledTimes(2);
   });
 
@@ -162,4 +182,148 @@ describe('XRP withdrawal claims on My Vaults', () => {
     expect(button('Confirm settlement')?.disabled ?? true).toBe(true);
     expect(mocks.settle).not.toHaveBeenCalled();
   });
+});
+
+it('loads existing claims without a signer prompt for Internet Identity and restores exact claim recovery beside its vault', async () => {
+  const sibling = { ...claim, claimId: '21', drops: 100n };
+  mocks.read.mockResolvedValue([claim, sibling]);
+  (userVaults as unknown as Writable<unknown[]>).set([{ vaultId: 208, owner: mocks.context.expectedPrincipalText, collateralType: 'XRP' }]);
+  currentWalletType.set('internet-identity');
+  await vi.waitFor(() => expect(mocks.read).toHaveBeenCalledOnce());
+  const vault = target.querySelector('[data-vault-id="208"]')!;
+  const receipt = await vi.waitFor(() => {
+    const item = vault.querySelector<HTMLElement>('[aria-label="Withdrawal receipt for claim #20"]');
+    expect(item).not.toBeNull();
+    return item!;
+  });
+  expect(receipt.textContent).toContain('275.174474');
+  expect(receipt.querySelector('h3')?.textContent).toBe('275.174474 XRP awaiting a receiving address');
+  expect(receipt.textContent).toContain('Your XRP is still held for you. Enter the address where you want to receive it.');
+  expect(receipt.textContent).toContain('Vault 208 · Withdrawal #20');
+  expect(target.querySelector('#xrp-claims input')).toBeNull();
+  receipt.querySelector('button')!.click();
+  await vi.waitFor(() => expect(document.activeElement).toBe(target.querySelector('#withdrawal-claim-20 input')));
+  expect(target.querySelector('#withdrawal-claim-21')).toBeNull();
+  expect(mocks.read).toHaveBeenCalledTimes(2);
+  expect(mocks.settle).not.toHaveBeenCalled();
+});
+
+it('displays a saved receipt on reload and never substitutes a sibling withdrawal for a missing claim', async () => {
+  rememberXrpWithdrawal(mocks.context.expectedPrincipalText, 208, '20', claim.drops);
+  await unmount(page);
+  page = mount(MyVaults, { target });
+  await vi.waitFor(() => expect(button('Continue withdrawal')).toBeDefined());
+  expect(mocks.read).not.toHaveBeenCalled();
+  expect(target.textContent).toContain('Last known status');
+  expect(target.textContent).not.toContain('Your XRP is still held for you');
+  mocks.read.mockResolvedValue([{ ...claim, claimId: '21' }]);
+  button('Continue withdrawal')!.click();
+  await vi.waitFor(() => expect(target.textContent).toContain('Claim #20 is no longer outstanding'));
+  expect(target.querySelector('input')).toBeNull();
+  expect(mocks.settle).not.toHaveBeenCalled();
+});
+
+it('retains the verified delivered amount, receiving address, zero tag, and ledger link after the claim is cleared', async () => {
+  const hash = 'A'.repeat(64);
+  mocks.payment.mockResolvedValue({ hash, destination: address, destinationTag: 0, deliveredDrops: '275174454', feeDrops: '20' });
+  mocks.read.mockResolvedValue([{ ...claim, inFlight: true, inFlightTxHash: hash,
+    settlementDestination: address, settlementDestinationTag: 0 }]);
+  await checkClaims();
+  await vi.waitFor(() => expect(target.textContent).toContain('Delivered on the XRP Ledger'));
+  mocks.read.mockResolvedValue([]);
+  await checkClaims();
+  const receipt = target.querySelector('[aria-label="Withdrawal receipt for claim #20"]')!;
+  expect(receipt.textContent).toContain('275.174454 XRP');
+  expect(receipt.textContent).toContain(address);
+  expect(receipt.textContent).toContain('Destination tag 0');
+  expect(receipt.querySelector('a')?.href).toBe('https://xrpscan.com/tx/' + hash);
+  expect(mocks.settle).not.toHaveBeenCalled();
+});
+
+it('explains the direct receipt link while signed out without reading claim data', async () => {
+  history.replaceState({}, '', '/vaults#xrp-claims');
+  window.dispatchEvent(new Event('hashchange'));
+  (isConnected as Writable<boolean>).set(false);
+  await vi.waitFor(() => expect(target.querySelector('#xrp-claims')?.textContent).toContain('Connect the same wallet'));
+  expect(mocks.read).not.toHaveBeenCalled();
+  expect(mocks.settle).not.toHaveBeenCalled();
+});
+
+it('lets an Oisy borrower discover an uncached legacy withdrawal on a zero-collateral XRP vault', async () => {
+  (userVaults as unknown as Writable<unknown[]>).set([
+    { vaultId: 208, owner: mocks.context.expectedPrincipalText, collateralType: '5zjma-7dsov-wwsll-yojyc-23tbo-ruxmz-i', collateralAmount: 0 },
+    { vaultId: 210, owner: mocks.context.expectedPrincipalText, collateralType: 'ICP' },
+  ]);
+  await vi.waitFor(() => expect(button('Show XRP withdrawals')).toBeDefined());
+  expect(mocks.read).not.toHaveBeenCalled();
+  expect(target.querySelector('[data-vault-id="210"] button')).toBeNull();
+  button('Show XRP withdrawals')!.click();
+  await vi.waitFor(() => expect(document.activeElement?.id).toBe('xrp-receipt-20'));
+  const receipt = target.querySelector('[data-vault-id="208"] #xrp-receipt-20')!;
+  expect(receipt.textContent).toContain('275.174474 XRP awaiting a receiving address');
+  expect(receipt.textContent).not.toContain('Last known status');
+  receipt.querySelector('button')!.click();
+  await vi.waitFor(() => expect(document.activeElement).toBe(target.querySelector('#withdrawal-claim-20 input')));
+  expect(mocks.read).toHaveBeenCalledTimes(2);
+  expect(mocks.settle).not.toHaveBeenCalled();
+});
+
+it('refreshes a newly submitted payment on the public ledger without repeating the signed lookup or payout', async () => {
+  const hash = 'A'.repeat(64);
+  mocks.payment.mockRejectedValueOnce(new Error('Not validated yet')).mockResolvedValue({
+    hash, destination: address, destinationTag: null, deliveredDrops: '275174454', feeDrops: '20',
+  });
+  await checkClaims();
+  await vi.waitFor(() => expect(button('Settle claim')).toBeDefined());
+  await fill(target.querySelector('input')!, address);
+  vi.useFakeTimers();
+  try {
+    button('Settle claim')!.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mocks.payment).toHaveBeenCalledOnce();
+    expect(target.textContent).toContain('Payment awaiting XRP Ledger confirmation');
+    await vi.advanceTimersByTimeAsync(6000);
+    await tick();
+    expect(target.textContent).toContain('Delivered on the XRP Ledger');
+    expect(target.textContent).toContain('Destination tag None');
+    expect(button('Finish confirmation')).toBeDefined();
+    expect(target.textContent).toContain('Completed receipts are saved in this browser.');
+    expect(mocks.payment).toHaveBeenCalledTimes(2);
+    expect(mocks.read).toHaveBeenCalledOnce();
+    expect(mocks.settle).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('isolates checked state, busy state and late lookup replies between owner sessions', async () => {
+  const collateralType = '5zjma-7dsov-wwsll-yojyc-23tbo-ruxmz-i';
+  const original = mocks.context.expectedPrincipalText;
+  (userVaults as unknown as Writable<unknown[]>).set([{ vaultId: 208, owner: original, collateralType }]);
+  await checkClaims();
+  await vi.waitFor(() => expect(target.querySelector('#xrp-receipt-20')).not.toBeNull());
+  let finishOld!: (rows: typeof claim[]) => void;
+  mocks.read.mockImplementationOnce(() => new Promise(resolve => { finishOld = resolve; }));
+  await checkClaims();
+  expect(button('Check XRP claims')?.disabled).toBe(true);
+
+  const nextOwner = Principal.selfAuthenticating(new Uint8Array([7]));
+  walletSessionGeneration.set(2);
+  (principal as Writable<Principal | null>).set(nextOwner);
+  (userVaults as unknown as Writable<unknown[]>).set([{ vaultId: 209, owner: nextOwner.toText(), collateralType }]);
+  await vi.waitFor(() => expect(button('Show XRP withdrawals')?.disabled).toBe(false));
+  expect(target.querySelector('#xrp-receipt-20')).toBeNull();
+  let finishNew!: (rows: typeof claim[]) => void;
+  mocks.read.mockImplementationOnce(() => new Promise(resolve => { finishNew = resolve; }));
+  button('Show XRP withdrawals')!.click();
+  await tick();
+  expect(button('Check XRP claims')?.disabled).toBe(true);
+  finishOld([claim]);
+  await tick();
+  expect(button('Check XRP claims')?.disabled).toBe(true);
+  expect(target.querySelector('#xrp-receipt-20')).toBeNull();
+  finishNew([]);
+  await vi.waitFor(() => expect(button('Check XRP claims')?.disabled).toBe(false));
+  expect(target.textContent).toContain('No outstanding XRP withdrawals for vault 209');
+  expect(mocks.settle).not.toHaveBeenCalled();
 });

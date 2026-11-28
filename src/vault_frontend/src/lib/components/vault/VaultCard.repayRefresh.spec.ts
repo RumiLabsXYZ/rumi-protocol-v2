@@ -44,7 +44,8 @@ import {walletStore} from '../../stores/wallet';
 import {currentWalletType,walletSessionGeneration} from '$lib/services/auth';
 let component:ReturnType<typeof mount>|null=null,target:HTMLDivElement;
 const base={vaultId:33,owner:'rrkah-fqaaa-aaaaa-aaaaq-cai',borrowedIcusd:303.9384,icpMargin:200,collateralAmount:200,collateralType:'ryjl3-tyaaa-aaaaa-aaaba-cai'};
-let vaultInput=writable({...base});
+type TestVault = typeof base & { collateralSymbol?: string; collateralDecimals?: number };
+let vaultInput=writable<TestVault>({...base});
 const input=()=>target.querySelector<HTMLInputElement>('.action-input-repay')!;
 const max=()=>[...target.querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent?.trim().startsWith('Max:'))!;
 const submit=()=>target.querySelector<HTMLButtonElement>('.btn-submit-debt')!;
@@ -53,7 +54,7 @@ async function show(balance=30393000000n){
   component=mount(Harness,{target,props:{vaultInput}});await tick();await tick();
   [...target.querySelectorAll<HTMLButtonElement>('.pill-debt')].find(b=>b.textContent?.trim()==='Repay')!.click();await tick();
 }
-beforeEach(()=>{fx.withdraw.mockReset().mockReturnValue(new Promise(() => {}));fx.withdrawAndClose.mockReset().mockReturnValue(new Promise(() => {}));fx.borrow.mockReset().mockReturnValue(new Promise(() => {}));target=document.createElement('div');document.body.append(target);vaultInput=writable({...base});fx.repay.mockReset();fx.close.mockReset();fx.stable.mockReset().mockResolvedValue({success:true});fx.add.mockReset().mockResolvedValue({success:true});fx.openChannel.mockReset().mockResolvedValue(undefined);fx.closeOwned.mockReset().mockResolvedValue(undefined);fx.beginOwned.mockReset().mockImplementation((owner:Principal,assertCurrent:()=>void)=>({ready:fx.openChannel(owner).then(assertCurrent),close:fx.closeOwned}));fx.toastError.mockReset();fx.toastInfo.mockReset();fx.refreshVaults.mockReset().mockResolvedValue(undefined);currentWalletType.set('plug');walletSessionGeneration.set(0);});
+beforeEach(()=>{fx.withdraw.mockReset().mockReturnValue(new Promise(() => {}));fx.withdrawAndClose.mockReset().mockReturnValue(new Promise(() => {}));fx.borrow.mockReset().mockReturnValue(new Promise(() => {}));target=document.createElement('div');document.body.append(target);vaultInput=writable<TestVault>({...base});fx.repay.mockReset();fx.close.mockReset();fx.stable.mockReset().mockResolvedValue({success:true});fx.add.mockReset().mockResolvedValue({success:true});fx.openChannel.mockReset().mockResolvedValue(undefined);fx.closeOwned.mockReset().mockResolvedValue(undefined);fx.beginOwned.mockReset().mockImplementation((owner:Principal,assertCurrent:()=>void)=>({ready:fx.openChannel(owner).then(assertCurrent),close:fx.closeOwned}));fx.toastError.mockReset();fx.toastInfo.mockReset();fx.refreshVaults.mockReset().mockResolvedValue(undefined);currentWalletType.set('plug');walletSessionGeneration.set(0);});
 afterEach(async()=>{if(component)await unmount(component);component=null;target.remove();});
 it.each(['Withdraw & close', 'Keep vault open'])('keeps %s available after the debt changes', async (choice) => {
  vaultInput.set({...base, borrowedIcusd:60.01298575});
@@ -72,7 +73,9 @@ it.each(['Withdraw & close', 'Keep vault open'])('keeps %s available after the d
    expect(submit().disabled).toBe(false);
  }
  submit().click();await tick();
- expect(method).toHaveBeenCalledWith(expect.objectContaining({assertCurrent:expect.any(Function)}),33,6_001_299_000n);
+ const context = expect.objectContaining({assertCurrent:expect.any(Function)});
+ if (choice === 'Withdraw & close') expect(method).toHaveBeenCalledWith(context, 33, 6_001_299_000n, base.collateralType);
+ else expect(method).toHaveBeenCalledWith(context, 33, 6_001_299_000n);
  expect(choice === 'Withdraw & close' ? fx.repay : fx.close).not.toHaveBeenCalled();
 });
 
@@ -246,7 +249,7 @@ it.each(['0.049407', '0.049906', '0.000001'])(
    button.click();
    await tick();
    expect(fx.withdraw).toHaveBeenCalledWith(
-     expect.objectContaining({assertCurrent:expect.any(Function)}), 40, BigInt(amount.slice(2)));
+     expect.objectContaining({assertCurrent:expect.any(Function)}), 40, BigInt(amount.slice(2)), base.collateralType);
    expect(fx.withdrawAndClose).not.toHaveBeenCalled();
  }
 );
@@ -262,7 +265,7 @@ it('routes the displayed Max to Withdraw & Close when the vault has no debt', as
  expect(button.textContent?.trim()).toBe('Withdraw & Close');
  button.click();
  await tick();
- expect(fx.withdrawAndClose).toHaveBeenCalledWith(expect.objectContaining({assertCurrent:expect.any(Function)}), 40);
+ expect(fx.withdrawAndClose).toHaveBeenCalledWith(expect.objectContaining({assertCurrent:expect.any(Function)}), 40, base.collateralType);
  expect(fx.withdraw).not.toHaveBeenCalled();
 });
 
@@ -275,4 +278,17 @@ it('submits a typed borrow amount at exact icUSD precision', async () => {
  submit().click();
  await tick();
  expect(fx.borrow).toHaveBeenCalledWith(expect.objectContaining({assertCurrent:expect.any(Function)}), 33, 2_512_345_678n);
+});
+
+it('explains the receiving-address step before withdrawing from a native XRP vault', async () => {
+  vaultInput.set({...base, vaultId: 208, borrowedIcusd: 0, collateralType: '5zjma-7dsov-wwsll-yojyc-23tbo-ruxmz-i', collateralAmount: 275.174474,
+    collateralSymbol: 'XRP', collateralDecimals: 6});
+  await show();
+  await selectVaultAction('Withdraw');
+  expect(target.textContent).toContain('After withdrawing, choose the XRP receiving address for your claim.');
+  enterVaultAmount('25.123456');
+  await tick();
+  target.querySelector<HTMLButtonElement>('.btn-submit-collateral')!.click();
+  await tick();
+  expect(fx.withdraw).toHaveBeenCalledWith(expect.objectContaining({assertCurrent: expect.any(Function)}), 208, 25_123_456n, '5zjma-7dsov-wwsll-yojyc-23tbo-ruxmz-i');
 });
