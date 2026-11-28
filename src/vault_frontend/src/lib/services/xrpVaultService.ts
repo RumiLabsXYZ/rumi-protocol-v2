@@ -72,6 +72,8 @@ export interface XrpClaimView {
   inFlight: boolean;
   /** The in-flight Payment's local tx hash, if any. */
   inFlightTxHash: string | null;
+  settlementDestination?: string;
+  settlementDestinationTag?: number | null;
   quarantineReason: string | null;
 }
 
@@ -277,6 +279,8 @@ function toClaimView([claimId, c]: [bigint, XrpClaim]): XrpClaimView {
     vaultId: custodyNonce,
     inFlight: settlement !== null,
     inFlightTxHash: settlement ? settlement.tx_hash : null,
+    settlementDestination: settlement?.destination?.[0],
+    settlementDestinationTag: settlement?.destination?.[0] !== undefined ? settlement.destination_tag?.[0] ?? null : undefined,
     quarantineReason: c.quarantine_reason.length > 0 ? c.quarantine_reason[0] ?? null : null,
   };
 }

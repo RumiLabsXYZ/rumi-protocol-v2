@@ -23,6 +23,7 @@ export interface VaultOperationResult {
   error?: string;
   blockIndex?: number;
   feePaid?: number;
+  /** Exact native XRP claim ID from the collateral-return leg of a withdrawal or liquidation. */
   xrpClaimId?: string;
   message?: string;
   /** Confirmed top-up retained as a recovery liability; never a credited deposit or refund delivery. */
