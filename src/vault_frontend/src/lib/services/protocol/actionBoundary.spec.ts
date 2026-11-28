@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Principal } from '@dfinity/principal';
 import { get } from 'svelte/store';
+import { getXrpWithdrawalReceipts } from '../xrpWithdrawalReceipts';
+import { XRP_NATIVE_PRINCIPAL_TEXT } from '../xrpPayoutHelpers';
 
 /**
  * Boundary tests for the action-bound (identity/session-pinned) mutating
@@ -1403,6 +1405,38 @@ describe('saved request recovery adapter', () => {
 });
 
 describe('legacy vault action session boundary', () => {
+  it('records exact native XRP partial and full receipts without rounding or estimating the full amount', async () => {
+    const ctx = captureActionBoundContext(PRINCIPAL_A);
+    const claimId = 9_007_199_254_740_993n;
+    backendActor.withdraw_partial_collateral.mockResolvedValueOnce({ Ok: claimId });
+    backendActor.withdraw_and_close_vault.mockResolvedValueOnce({ Ok: [claimId + 1n] });
+    const partial = await ApiClient.withdrawPartialCollateralBound(ctx, 208, 275_174_474n, XRP_NATIVE_PRINCIPAL_TEXT);
+    const full = await ApiClient.withdrawCollateralAndCloseVaultBound(ctx, 208, XRP_NATIVE_PRINCIPAL_TEXT);
+    expect(partial.xrpClaimId).toBe(claimId.toString());
+    expect(full.xrpClaimId).toBe((claimId + 1n).toString());
+    const receipts = getXrpWithdrawalReceipts(PRINCIPAL_A);
+    expect(receipts.find(r => r.claimId === partial.xrpClaimId)).toMatchObject({vaultId: 208, grossDrops: '275174474', state: 'awaiting-address'});
+    const fullReceipt = receipts.find(r => r.claimId === full.xrpClaimId);
+    expect(fullReceipt).toMatchObject({vaultId: 208, state: 'awaiting-address'});
+    expect(fullReceipt?.grossDrops).toBeUndefined();
+  });
+
+  it('never turns a ledger transfer, absent close return or stale response into a borrower claim', async () => {
+    const ctx = captureActionBoundContext(PRINCIPAL_A);
+    expect((await ApiClient.withdrawPartialCollateralBound(ctx, 7, 100n, CKDOGE_LEDGER_ID)).blockIndex).toBe(56);
+    backendActor.withdraw_and_close_vault.mockResolvedValueOnce({Ok: []});
+    expect((await ApiClient.withdrawCollateralAndCloseVaultBound(ctx, 208, XRP_NATIVE_PRINCIPAL_TEXT)).xrpClaimId).toBeUndefined();
+    backendActor.withdraw_partial_collateral.mockImplementationOnce(async () => {
+      setLivePrincipal(PRINCIPAL_B);
+      return {Ok: 42n};
+    });
+    const stale = await ApiClient.withdrawPartialCollateralBound(ctx, 208, 100n, XRP_NATIVE_PRINCIPAL_TEXT);
+    expect(stale.success).toBe(true);
+    expect(stale.xrpClaimId).toBeUndefined();
+    expect(getXrpWithdrawalReceipts(PRINCIPAL_A)).toEqual([]);
+    expect(getXrpWithdrawalReceipts(PRINCIPAL_B)).toEqual([]);
+  });
+
   it.each([
     ['partial withdrawal', 'principal'] as const,
     ['withdraw and close', 'principal'] as const,

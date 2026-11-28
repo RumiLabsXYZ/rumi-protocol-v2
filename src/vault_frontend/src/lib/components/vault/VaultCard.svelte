@@ -23,7 +23,7 @@
   import MultiplierBadge from '../points/MultiplierBadge.svelte';
   import XrpExistingDeposit from './XrpExistingDeposit.svelte';
   import { seasonStore, earningActive } from '$lib/stores/seasonStore';
-  import { nativeXrpKeepOpenCloseCopy } from '$lib/utils/nativeXrpBorrowFlow';
+  import { isNativeXrpPrincipal } from '$lib/services/xrpPayoutHelpers';
   import { computeBorrowMax } from '$lib/utils/borrowLimits';
   import { computeSafeIcusdRepayMax, quoteFullIcusdRepayment, claimRepayMaximum, MIN_REPAY_E8S, repaymentPreview, normalizedRepaymentE8s } from '$lib/utils/repayLimits';
   import { getVaultCrTextColor, VAULT_CR_DANGER } from '$lib/utils/vaultHealth';
@@ -49,7 +49,7 @@
   // top up from (XRP uses verified Payment receipts) and withdraw/close produce a
   // settle-able XrpClaim rather than a wallet transfer — so the deposit/withdraw UX
   // differs from an ICRC vault. (Borrow/repay are pure icUSD and unchanged.)
-  $: isNativeXrp = vaultCollateralInfo?.custodyKind === 'NativeXrp';
+  $: isNativeXrp = isNativeXrpPrincipal(vaultCollateralType) || vaultCollateralInfo?.custodyKind === 'NativeXrp';
   // Easter egg themes for specific tokens (user can toggle off via localStorage)
   import { writable } from 'svelte/store';
   const easterEggsEnabled = writable(
@@ -741,6 +741,12 @@
     }
   }
 
+  function xrpWithdrawalMessage(claimId?: string): string {
+    return claimId !== undefined
+      ? `Claim #${claimId} is ready. Choose your XRP receiving address to collect it.`
+      : 'Check XRP withdrawal claims in My Vaults for the receiving-address step.';
+  }
+
   async function handleWithdrawPartial() {
     let amountRaw: bigint;
     try {
@@ -755,12 +761,12 @@
     clearMessages(); isProcessing = true;
     try {
       const ctx = captureActionBoundContext(vault.owner);
-      const result = await protocolService.withdrawPartialCollateralBound(ctx, vault.vaultId, amountRaw);
+      const result = await protocolService.withdrawPartialCollateralBound(ctx, vault.vaultId, amountRaw, vaultCollateralType);
       if (result.success) {
         // Native-XRP withdraw creates a settle-able XrpClaim (the XRP does NOT land in
         // an IC wallet) — say so and don't refresh an IC-side balance that won't change.
         const msg = isNativeXrp
-          ? `Withdrawal queued. A claim for ${amount} XRP was created. Open My Vaults and select Check XRP claims to enter your receiving address.`
+          ? xrpWithdrawalMessage(result.xrpClaimId)
           : result.oisyResilient
             ? `Withdrew ${amount} ${collateralSymbol} (wallet glitch ignored — operation confirmed on-chain).`
             : `Withdrew ${amount} ${collateralSymbol}`;
@@ -844,6 +850,8 @@
     }
     if (amountRaw <= 0n) { toastStore.error('Enter a valid amount', 8000); return; }
     const closeAtClick = isRepayAndClose;
+    const vaultIdAtClick = vault.vaultId;
+    const collateralAtClick = vaultCollateralType;
     const tokenAtClick = repayTokenType;
     // The fixed 0.1 icUSD floor still applies to partial repays (anti-spam guarantee on
     // the backend). The compound `repay_and_close_vault` path bypasses it so
@@ -878,7 +886,7 @@
       if (closeAtClick) {
         // Compound: repay full debt + withdraw all collateral + close vault in
         // one backend call (one Oisy consent screen instead of three).
-        result = await protocolService.repayAndCloseVaultBound(ctx, vault.vaultId, amountRaw);
+        result = await protocolService.repayAndCloseVaultBound(ctx, vaultIdAtClick, amountRaw, collateralAtClick);
       } else if (tokenAtClick === 'icUSD') {
         result = await protocolService.repayToVaultBound(ctx, vault.vaultId, amountRaw);
       } else {
@@ -887,7 +895,7 @@
       if (result.success) {
         const actionLabel = closeAtClick
           ? (isNativeXrp
-              ? `Repaid all debt and queued your withdrawable XRP for settlement. Select Check XRP claims in My Vaults. ${nativeXrpKeepOpenCloseCopy()}`
+              ? `Debt repaid. ${xrpWithdrawalMessage(result.xrpClaimId)}`
               : 'Repaid and closed vault')
           : 'Repayment confirmed.';
         const msg = result.oisyResilient
@@ -954,10 +962,10 @@
     clearMessages(); isWithdrawingAndClosing = true;
     try {
       const ctx = captureActionBoundContext(vault.owner);
-      const result = await protocolService.withdrawCollateralAndCloseVaultBound(ctx, vault.vaultId);
+      const result = await protocolService.withdrawCollateralAndCloseVaultBound(ctx, vault.vaultId, vaultCollateralType);
       if (result.success) {
         const msg = isNativeXrp
-          ? `Withdrawable XRP queued for settlement. Select Check XRP claims in My Vaults. ${nativeXrpKeepOpenCloseCopy()}`
+          ? xrpWithdrawalMessage(result.xrpClaimId)
           : result.oisyResilient
             ? 'Vault closed. Collateral returned. (Wallet glitch ignored — confirmed on-chain.)'
             : 'Vault closed. Collateral returned.';
@@ -1218,6 +1226,9 @@
                   placeholder="0.00" disabled={isProcessing} />
                 <span class="input-suffix">{collateralSymbol}</span>
               </div>
+              {#if isNativeXrp}
+                <p class="repay-close-hint">After withdrawing, choose the XRP receiving address for your claim.</p>
+              {/if}
               <div class="input-submit-row">
                 {#if withdrawAmount && parseFloat(withdrawAmount) > 0}
                   <span class="input-usd-hint">≈ ${formatNumber(parseFloat(withdrawAmount) * vaultCollateralPrice, 2)}</span>
@@ -1346,7 +1357,7 @@
                 </span>
               {:else if isNativeXrp && fullIcusdRepayWithCollateral}
                 <span class="repay-close-hint">
-                  Repays all debt, queues your withdrawable XRP for settlement, and keeps the vault open because the XRP account reserve remains locked.
+                  After repayment, choose the XRP receiving address for your withdrawal claim. The vault stays open with its XRP account reserve.
                 </span>
               {/if}
               <div class="input-submit-row">

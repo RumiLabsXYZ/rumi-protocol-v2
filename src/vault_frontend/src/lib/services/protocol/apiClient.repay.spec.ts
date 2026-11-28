@@ -14,6 +14,8 @@ vi.mock('./vaultOperationJournal',()=>({}));
 vi.mock('./oisyResilience',()=>({callWithOisyFalseNegativeGuard:(fn:()=>unknown)=>fn(),isOisyArrFalseNegative:()=>false,isOisyLandedSentinel:()=>false}));
 vi.mock('../repaymentOisySigner',()=>({getRepaymentOisySignerAgent:fx.ownedSigner}));
 vi.mock('../oisySigner',()=>({createOisyActor:fx.directActor}));
+import { XRP_NATIVE_PRINCIPAL_TEXT } from '../xrpPayoutHelpers';
+import { getXrpWithdrawalReceipts } from '../xrpWithdrawalReceipts';
 import { ApiClient, updateMinIcusdAmount } from './apiClient';
 import { walletOperations } from './walletOperations';
 const ctx={expectedPrincipalText:'aaaaa-aa',assertCurrent:()=>true};
@@ -158,4 +160,16 @@ it('retains the unknown-outcome guard after the OISY repayment dispatch',async()
  expect(result.ambiguous).toBe(true);expect(result.approvalMayHaveMutated).toBe(true);
  expect(result.error).toContain('Check the vault and ledger before retrying');
  expect(fx.repay).toHaveBeenCalledOnce();expect(fx.directApprove).toHaveBeenCalledOnce();
+});
+
+it('records only the XRP collateral claim from a compound repayment and withdrawal', async () => {
+  localStorage.clear();
+  const claim = 18_446_744_073_709_551_615n;
+  fx.close.mockResolvedValue({Ok: {repay_block_index: 123n, collateral_return_block_index: [claim]}});
+  const result = await ApiClient.repayAndCloseVaultBound(ctx, 208, 12_500_000n, XRP_NATIVE_PRINCIPAL_TEXT);
+  expect(result).toMatchObject({success: true, blockIndex: 123, xrpClaimId: claim.toString()});
+  expect(getXrpWithdrawalReceipts(ctx.expectedPrincipalText).map(r => r.claimId)).toEqual([claim.toString()]);
+  fx.close.mockResolvedValue({Ok: {repay_block_index: 124n, collateral_return_block_index: []}});
+  expect((await ApiClient.repayAndCloseVaultBound(ctx, 208, 12_500_000n, XRP_NATIVE_PRINCIPAL_TEXT)).xrpClaimId).toBeUndefined();
+  expect(getXrpWithdrawalReceipts(ctx.expectedPrincipalText)).toHaveLength(1);
 });
