@@ -200,7 +200,7 @@ it('pays exact LP units through the owned OISY agent and reports only Completed 
  expect(result.success).toBe(true);expect(result.receipt?.debt_reduction_e8s).toBe(25_000_004n);
  expect(fx.directApprove).toHaveBeenCalledWith(expect.objectContaining({amount:12_500_002n}));
  expect(fx.directActor).toHaveBeenCalledWith(threeLedger.toText(),expect.anything(),fx.directAgent);
- expect(fx.three).toHaveBeenCalledWith(expect.objectContaining({vault_id:33n,max_three_usd_e8s:12_500_002n,min_debt_reduction_e8s:24_750_004n}));
+ expect(fx.three).toHaveBeenCalledWith(expect.objectContaining({vault_id:33n,ledger:threeLedger,max_three_usd_e8s:12_500_002n,min_debt_reduction_e8s:24_750_004n}));
  expect(fx.repay).not.toHaveBeenCalled();expect(fx.close).not.toHaveBeenCalled();expect(readThreeUsdRepayment('aaaaa-aa')).toBeNull();
 });
 it('retains lost-reply arguments across reload and reuses their exact ID rather than allocating a new payment',async()=>{
@@ -273,4 +273,13 @@ it('reconciles only the chosen operation and proof through its bound signer, wit
  const receipt=await ApiClient.reconcileThreeUsdRepaymentBound(ctx,operation,90n);
  expect(receipt.phase).toEqual({Completed:null});expect(fx.reconcile).toHaveBeenCalledWith(operation,90n);
  expect(fx.three).not.toHaveBeenCalled();expect(fx.directApprove).not.toHaveBeenCalled();expect(readThreeUsdRepayment('aaaaa-aa')).toBeNull();
+});
+
+it('recovers an older retained ledger using its stored token rather than current pool configuration',async()=>{
+ const oldLedger=Principal.fromText('xevnm-gaaaa-aaaar-qafnq-cai');
+ const saved={...prepareThreeUsdRepayment(threeQuote()),ledger:oldLedger.toText(),stage:'submitted' as const};saveThreeUsdRepayment(saved);
+ fx.latest.mockResolvedValue([{...threeReceipt({operation_id:BigInt(saved.operationId),vault_id:33n,max_three_usd_e8s:12_500_002n},{Submitted:null}),ledger:oldLedger}]);
+ fx.three.mockImplementation(async args=>({Ok:{...threeReceipt(args),ledger:oldLedger}}));
+ const result=await ApiClient.repayToVaultWithThreeUsdBound(ctx,null,readThreeUsdRepayment('aaaaa-aa')!);
+ expect(result.success).toBe(true);expect(fx.three).toHaveBeenCalledWith(expect.objectContaining({ledger:oldLedger}));
 });

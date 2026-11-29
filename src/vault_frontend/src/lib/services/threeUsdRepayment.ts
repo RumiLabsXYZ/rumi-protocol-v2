@@ -1,4 +1,5 @@
 import { CONFIG } from '../config';
+import { Principal } from '@dfinity/principal';
 import type { ThreeUsdRepaymentQuote, ThreeUsdRepaymentReceipt } from '$declarations/rumi_protocol_backend/rumi_protocol_backend.did';
 
 export type { ThreeUsdRepaymentQuote, ThreeUsdRepaymentReceipt };
@@ -25,7 +26,9 @@ export function readThreeUsdRepayment(owner: string): SavedThreeUsdRepayment | n
   if (raw === null) return null;
   try {
     const saved = JSON.parse(raw) as SavedThreeUsdRepayment;
-    if (saved.owner === owner && saved.backend === CONFIG.currentCanisterId && saved.ledger === CONFIG.threePoolCanisterId &&
+    // Historical submitted requests retain their original ledger even if a later
+    // frontend configuration points new payments at another pool.
+    if (saved.owner === owner && saved.backend === CONFIG.currentCanisterId && Principal.fromText(saved.ledger).toText() === saved.ledger &&
         [saved.vaultId, saved.operationId, saved.maxThreeUsdE8s, saved.minDebtReductionE8s].every(validNat64) &&
         BigInt(saved.operationId) > 0n && BigInt(saved.maxThreeUsdE8s) > 0n && BigInt(saved.minDebtReductionE8s) > 0n &&
         ['prepared', 'submitted'].includes(saved.stage)) return saved;

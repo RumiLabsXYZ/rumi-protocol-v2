@@ -29,6 +29,8 @@ The UI never substitutes the wallet's displayed USD valuation for raw 3USD.
 - The existing click-owned OISY agent serves allowance, receipt lookup and
   repayment. Wallet/session/view changes stop undispatched calls.
 - Exact deployment/owner-bound operation arguments persist before approval.
+  The signed request explicitly names the quoted ledger; historical requests
+  retain their stored ledger for recovery after later configuration changes.
   A submitted or unknown request cannot be replaced with a fresh operation ID.
 - The latest backend receipt is checked before a new payment or exact retry.
   A completed retained operation returns its result without another debit.
@@ -54,7 +56,7 @@ node ../../node_modules/vitest/vitest.mjs run --config vitest.config.ts \
   src/lib/components/vault/VaultCard.repayRefresh.spec.ts --maxWorkers 1
 ```
 
-Result: **2 files, 63 tests passed** (29 API/service, 34 real-Svelte rendered).
+Result: **2 files, 64 tests passed** (30 API/service, 34 real-Svelte rendered).
 This includes existing icUSD/ckStable repayment regressions and new exact LP,
 quote, MAX, pending, replay, wallet-switch, cancellation and proof-recovery
 coverage. `git diff --check` passed. The two reported unused VaultCard CSS
