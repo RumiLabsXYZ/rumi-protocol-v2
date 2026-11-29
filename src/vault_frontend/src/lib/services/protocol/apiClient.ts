@@ -1675,7 +1675,12 @@ static async repayToVaultWithThreeUsdBound(
           clearThreeUsdRepayment(ctx.expectedPrincipalText, latest.operation_id);
           return { success: 'Completed' in latest.phase, error: latest.error[0] };
         }
-      } else if (latest && (!isThreeUsdReceiptFinal(latest) || (resume && latest.operation_id >= BigInt(resume.operationId)))) {
+      } else if (latest && !isThreeUsdReceiptFinal(latest)) {
+        // A different browser may have submitted it. Surface its recovery
+        // controls immediately instead of leaving an apparently usable Pay button.
+        receipt = latest;
+        return { success: false, ambiguous: true, error: 'A retained repayment must be resolved before another payment.' };
+      } else if (latest && resume && latest.operation_id >= BigInt(resume.operationId)) {
         throw new Error('A different retained repayment must be resolved before a new payment. Check the saved repayment.');
       }
       if (!resume) validateThreeUsdQuote(quote!, ctx.expectedPrincipalText, vaultId, quote!.max_three_usd_e8s);
