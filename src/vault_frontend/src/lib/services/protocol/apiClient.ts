@@ -33,6 +33,11 @@ import {
 import { pnp } from '../pnp';
 import { createOisyActor } from '../oisySigner';
 import { getRepaymentOisySignerAgent } from '../repaymentOisySigner';
+import {
+  readThreeUsdRepayment, saveThreeUsdRepayment, clearThreeUsdRepayment,
+  prepareThreeUsdRepayment, validateThreeUsdQuote, isThreeUsdReceiptFinal,
+  type SavedThreeUsdRepayment, type ThreeUsdRepaymentQuote, type ThreeUsdRepaymentReceipt,
+} from '../threeUsdRepayment';
 import { get } from 'svelte/store';
 import { QueryOperations } from './queryOperations';
 import { currentWalletType, walletSessionGeneration, WALLET_TYPES } from '../auth';
@@ -1613,6 +1618,113 @@ private static async ensureBoundRepaymentAllowance(
   );
   assertActionBoundContextCurrent(ctx);
   if (!approval.success) throw new Error(approval.error || 'Repayment approval failed');
+}
+
+/** Read-only replicated valuation: intentionally anonymous, despite being an update. */
+static async getThreeUsdRepaymentQuote(vaultId: number, maximum: bigint): Promise<ThreeUsdRepaymentQuote> {
+  if (!Number.isSafeInteger(vaultId) || vaultId < 0 || maximum <= 0n || maximum > NAT64_MAX) {
+    throw new Error('Enter a valid vault and positive 3USD maximum.');
+  }
+  const result = await publicActor.get_three_usd_repayment_quote(BigInt(vaultId), maximum);
+  if ('Err' in result) throw new Error(ApiClient.formatProtocolError(result.Err));
+  return result.Ok;
+}
+
+static async getMyThreeUsdRepaymentBound(ctx: ActionBoundContext): Promise<ThreeUsdRepaymentReceipt | null> {
+  const actor = await ApiClient.getBoundRepaymentActor(ctx);
+  assertActionBoundContextCurrent(ctx);
+  const result = await actor.get_my_three_usd_repayment();
+  assertActionBoundContextCurrent(ctx);
+  const receipt = result[0] ?? null;
+  if (receipt && isThreeUsdReceiptFinal(receipt)) clearThreeUsdRepayment(ctx.expectedPrincipalText, receipt.operation_id);
+  return receipt;
+}
+
+/** Retain exact arguments before any approval, including across reloads and lost replies. */
+static async repayToVaultWithThreeUsdBound(
+  ctx: ActionBoundContext,
+  quote: ThreeUsdRepaymentQuote | null,
+  resume?: SavedThreeUsdRepayment,
+): Promise<VaultOperationResult & { receipt?: ThreeUsdRepaymentReceipt }> {
+  const vaultId = Number(resume?.vaultId ?? quote?.vault_id);
+  let receipt: ThreeUsdRepaymentReceipt | undefined;
+  const result = await ApiClient.executeBoundRepayment(vaultId, async () => {
+    let approvalMayHaveMutated = false;
+    let repaymentDispatched = false;
+    try {
+      assertActionBoundContextCurrent(ctx);
+      const saved = readThreeUsdRepayment(ctx.expectedPrincipalText);
+      if (resume ? JSON.stringify(saved) !== JSON.stringify(resume) : saved !== null) {
+        throw new Error('A saved 3USD repayment must be checked or resumed with its exact original arguments.');
+      }
+      if (resume && (resume.owner !== ctx.expectedPrincipalText || resume.backend !== CONFIG.currentCanisterId || resume.ledger !== CONFIG.threePoolCanisterId)) {
+        throw new Error('The saved repayment belongs to another wallet or deployment.');
+      }
+      if (!resume) {
+        if (!quote) throw new Error('Refresh the 3USD quote before repayment.');
+        validateThreeUsdQuote(quote, ctx.expectedPrincipalText, vaultId, quote.max_three_usd_e8s);
+      }
+      const actor = await ApiClient.getBoundRepaymentActor(ctx);
+      assertActionBoundContextCurrent(ctx);
+      const latest = (await actor.get_my_three_usd_repayment())[0];
+      assertActionBoundContextCurrent(ctx);
+      if (latest && resume && latest.operation_id === BigInt(resume.operationId)) {
+        if (latest.vault_id !== BigInt(resume.vaultId) || latest.ledger.toText() !== resume.ledger) throw new Error('The retained receipt does not match the saved repayment. Contact support.');
+        if (isThreeUsdReceiptFinal(latest)) {
+          receipt = latest;
+          clearThreeUsdRepayment(ctx.expectedPrincipalText, latest.operation_id);
+          return { success: 'Completed' in latest.phase, error: latest.error[0] };
+        }
+      } else if (latest && (!isThreeUsdReceiptFinal(latest) || (resume && latest.operation_id >= BigInt(resume.operationId)))) {
+        throw new Error('A different retained repayment must be resolved before a new payment. Check the saved repayment.');
+      }
+      if (!resume) validateThreeUsdQuote(quote!, ctx.expectedPrincipalText, vaultId, quote!.max_three_usd_e8s);
+      const request = resume ?? prepareThreeUsdRepayment(quote!, latest?.operation_id ?? 0n);
+      saveThreeUsdRepayment(request);
+      await ApiClient.ensureBoundRepaymentAllowance(ctx, request.ledger, BigInt(request.maxThreeUsdE8s), () => { approvalMayHaveMutated = true; });
+      assertActionBoundContextCurrent(ctx);
+      if (JSON.stringify(readThreeUsdRepayment(ctx.expectedPrincipalText)) !== JSON.stringify(request)) {
+        throw new Error('The saved request changed or was cancelled during approval. No repayment was submitted.');
+      }
+      if (!resume) validateThreeUsdQuote(quote!, ctx.expectedPrincipalText, vaultId, BigInt(request.maxThreeUsdE8s));
+      saveThreeUsdRepayment({ ...request, stage: 'submitted' });
+      repaymentDispatched = true;
+      const reply = await actor.repay_to_vault_with_three_usd({
+        vault_id: BigInt(request.vaultId), operation_id: BigInt(request.operationId),
+        max_three_usd_e8s: BigInt(request.maxThreeUsdE8s), min_debt_reduction_e8s: BigInt(request.minDebtReductionE8s),
+      });
+      repaymentDispatched = false;
+      if ('Err' in reply) return { success: false, approvalMayHaveMutated, error: ApiClient.formatProtocolError(reply.Err) };
+      const returned = reply.Ok;
+      if (returned.operation_id !== BigInt(request.operationId) || returned.vault_id !== BigInt(request.vaultId) ||
+          returned.ledger.toText() !== request.ledger || returned.three_usd_amount_e8s > BigInt(request.maxThreeUsdE8s)) {
+        throw new Error('The returned receipt does not match the saved payment. Check its status before taking another action.');
+      }
+      receipt = returned;
+      if (isThreeUsdReceiptFinal(receipt)) clearThreeUsdRepayment(ctx.expectedPrincipalText, receipt.operation_id);
+      return {
+        success: 'Completed' in receipt.phase,
+        ambiguous: !isThreeUsdReceiptFinal(receipt), approvalMayHaveMutated,
+        error: receipt.error[0],
+      };
+    } catch (error) {
+      return { success: false, ambiguous: repaymentDispatched, approvalMayHaveMutated,
+        error: error instanceof Error ? error.message : 'The repayment outcome could not be confirmed. Check its saved status.' };
+    }
+  });
+  return { ...result, receipt };
+}
+
+/** Verify a ledger block for the retained operation; this never starts a fresh payment. */
+static async reconcileThreeUsdRepaymentBound(ctx: ActionBoundContext, operationId: bigint, blockIndex: bigint): Promise<ThreeUsdRepaymentReceipt> {
+  const actor = await ApiClient.getBoundRepaymentActor(ctx);
+  assertActionBoundContextCurrent(ctx);
+  const reply = await actor.reconcile_three_usd_repayment(operationId, blockIndex);
+  assertActionBoundContextCurrent(ctx);
+  if ('Err' in reply) throw new Error(ApiClient.formatProtocolError(reply.Err));
+  if (reply.Ok.operation_id !== operationId) throw new Error('The reconciliation returned a different operation.');
+  if (isThreeUsdReceiptFinal(reply.Ok)) clearThreeUsdRepayment(ctx.expectedPrincipalText, operationId);
+  return reply.Ok;
 }
 
 /** Exact, wallet-session-bound icUSD repayment. */
