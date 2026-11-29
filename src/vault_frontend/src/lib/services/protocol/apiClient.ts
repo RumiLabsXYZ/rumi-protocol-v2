@@ -1657,7 +1657,7 @@ static async repayToVaultWithThreeUsdBound(
       if (resume ? JSON.stringify(saved) !== JSON.stringify(resume) : saved !== null) {
         throw new Error('A saved 3USD repayment must be checked or resumed with its exact original arguments.');
       }
-      if (resume && (resume.owner !== ctx.expectedPrincipalText || resume.backend !== CONFIG.currentCanisterId || resume.ledger !== CONFIG.threePoolCanisterId)) {
+      if (resume && (resume.owner !== ctx.expectedPrincipalText || resume.backend !== CONFIG.currentCanisterId)) {
         throw new Error('The saved repayment belongs to another wallet or deployment.');
       }
       if (!resume) {
@@ -1691,6 +1691,7 @@ static async repayToVaultWithThreeUsdBound(
       repaymentDispatched = true;
       const reply = await actor.repay_to_vault_with_three_usd({
         vault_id: BigInt(request.vaultId), operation_id: BigInt(request.operationId),
+        ledger: Principal.fromText(request.ledger),
         max_three_usd_e8s: BigInt(request.maxThreeUsdE8s), min_debt_reduction_e8s: BigInt(request.minDebtReductionE8s),
       });
       repaymentDispatched = false;
