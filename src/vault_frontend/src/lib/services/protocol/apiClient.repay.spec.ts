@@ -262,7 +262,8 @@ it('does not dispatch a request cancelled in another view during approval',async
 });
 it('will not start a new ID while the backend retains another unresolved repayment',async()=>{
  fx.latest.mockResolvedValue([threeReceipt({operation_id:9n,vault_id:33n,max_three_usd_e8s:1n},{NeedsReconciliation:null})]);
- expect((await ApiClient.repayToVaultWithThreeUsdBound(ctx,threeQuote())).success).toBe(false);
+ const result=await ApiClient.repayToVaultWithThreeUsdBound(ctx,threeQuote());
+ expect(result.success).toBe(false);expect(result.receipt?.phase).toEqual({NeedsReconciliation:null});
  expect(fx.three).not.toHaveBeenCalled();expect(walletOperations.approveCollateralTransferBound).not.toHaveBeenCalled();
 });
 
