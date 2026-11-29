@@ -22,6 +22,7 @@
   import { runConfirmedActionRefresh } from '../../services/protocol/postActionRefresh';
   import MultiplierBadge from '../points/MultiplierBadge.svelte';
   import XrpExistingDeposit from './XrpExistingDeposit.svelte';
+  import ThreeUsdRepayment from './ThreeUsdRepayment.svelte';
   import { seasonStore, earningActive } from '$lib/stores/seasonStore';
   import { isNativeXrpPrincipal } from '$lib/services/xrpPayoutHelpers';
   import { computeBorrowMax } from '$lib/utils/borrowLimits';
@@ -125,7 +126,7 @@
         : null;
 
   // Token type for repayment
-  let repayTokenType: 'icUSD' | 'CKUSDT' | 'CKUSDC' = 'icUSD';
+  let repayTokenType: 'icUSD' | 'CKUSDT' | 'CKUSDC' | 'THREEUSD' = 'icUSD';
 
   // Wallet balances for input caps
   $: walletIcp = $walletStore.tokenBalances?.ICP
@@ -446,9 +447,9 @@
   function onTokenChange() { repayAmount = ''; repayMaxSelected = false; repayQuote = null; clearMessages(); }
 
   $: repayTokenLabel = repayTokenType === 'icUSD' ? 'icUSD'
-    : repayTokenType === 'CKUSDT' ? 'ckUSDT' : 'ckUSDC';
+    : repayTokenType === 'CKUSDT' ? 'ckUSDT' : repayTokenType === 'THREEUSD' ? '3USD' : 'ckUSDC';
 
-  function selectToken(token: 'icUSD' | 'CKUSDT' | 'CKUSDC') {
+  function selectToken(token: 'icUSD' | 'CKUSDT' | 'CKUSDC' | 'THREEUSD') {
     if (bitcoinOnly && token !== 'icUSD') return;
     repayTokenType = token;
     hasChangedToken = true;
@@ -599,7 +600,7 @@
       fullIcusdRepayWithCollateral
       && (isNativeXrp || closeOnFullRepay || !canKeepVaultOpenOnFullRepay);
 
-  $: repayPreviewEligible = !repayOverMax && (Number(repayAmount) >= MIN_REPAY || isRepayAndClose || claimFullRepaySelected);
+  $: repayPreviewEligible = repayTokenType !== 'THREEUSD' && !repayOverMax && (Number(repayAmount) >= MIN_REPAY || isRepayAndClose || claimFullRepaySelected);
 
   function clearMessages() { /* toasts auto-dismiss */ }
 
@@ -889,8 +890,10 @@
         result = await protocolService.repayAndCloseVaultBound(ctx, vaultIdAtClick, amountRaw, collateralAtClick);
       } else if (tokenAtClick === 'icUSD') {
         result = await protocolService.repayToVaultBound(ctx, vault.vaultId, amountRaw);
-      } else {
+      } else if (tokenAtClick === 'CKUSDT' || tokenAtClick === 'CKUSDC') {
         result = await protocolService.repayToVaultWithStableBound(ctx, vault.vaultId, amountRaw, tokenAtClick);
+      } else {
+        throw new Error('Use the 3USD repayment preview.');
       }
       if (result.success) {
         const actionLabel = closeAtClick
@@ -1285,14 +1288,15 @@
               </div>
 
             {:else if activeAction === 'repay'}
-              {#if isRedemptionClaim}<span class="repay-close-hint">The entered amount is the maximum payment. Max includes a small buffer for accrued interest, bounded by your available balance. The protocol charges the actual debt, up to that maximum. Keep enough balance and allowance for fees; refresh if the outcome is unclear.</span>{/if}
+              {#if isRedemptionClaim && repayTokenType !== 'THREEUSD'}<span class="repay-close-hint">The entered amount is the maximum payment. Max includes a small buffer for accrued interest, bounded by your available balance. The protocol charges the actual debt, up to that maximum. Keep enough balance and allowance for fees; refresh if the outcome is unclear.</span>{/if}
               <div class="input-header">
                 <span class="input-label">Repay Debt {#if $earningActive}<MultiplierBadge multiplier={5} comingSoon label="5× soon" />{/if}</span>
-                {#if repayInputMax}
+                {#if repayTokenType !== 'THREEUSD' && repayInputMax}
                   <button class="max-text" on:click={setMaxRepay} disabled={isProcessing}>Max: {repayInputMax}</button>
                 {/if}
               </div>
               <div class="action-input-row">
+                {#if repayTokenType !== 'THREEUSD'}
                 <input type="number" class="action-input action-input-repay" value={repayAmount}
                   on:input={(event) => {
                     repayAmount = event.currentTarget.value;
@@ -1300,6 +1304,7 @@
                   }}
                   on:blur={() => clampInput('repay')}
                   placeholder="0.00" min="0" max={repayInputMax} step={repayInputStep} inputmode="decimal" disabled={isProcessing} />
+                {/if}
                 {#if bitcoinOnly}
                   <span class="token-selector" aria-label="Repayment token: icUSD">
                     <span class="token-dot token-dot-icusd"></span> icUSD
@@ -1328,10 +1333,17 @@
                         on:click={() => selectToken('CKUSDC')}>
                         <span class="token-dot token-dot-ckusdc"></span> ckUSDC
                       </button>
+                      <button class="token-option" class:token-option-active={repayTokenType === 'THREEUSD'}
+                        on:click={() => selectToken('THREEUSD')}>
+                        <span class="token-dot token-dot-icusd"></span> 3USD
+                      </button>
                     </div>
                   {/if}
                 {/if}
               </div>
+              {#if repayTokenType === 'THREEUSD'}
+                <ThreeUsdRepayment vaultId={vault.vaultId} owner={vault.owner} bind:busy={isProcessing} on:updated={() => dispatch('updated')} />
+              {:else}
               {#if repayOverMax}
                 <p class="repay-close-hint" role="status">{quoteDebtE8s === 0n ? 'This vault has no debt to repay.' : 'Enter a lower amount or reopen Repay for a new quote.'}</p>
               {/if}
@@ -1355,7 +1367,7 @@
               {/if}
               <div class="input-submit-row">
                 {#if !bitcoinOnly && !hasChangedToken}
-                  <span class="token-hint">Click token name to pay with ckUSDT or ckUSDC</span>
+                  <span class="token-hint">Click token name to pay with ckUSDT, ckUSDC or 3USD</span>
                 {/if}
                 {#if isNativeXrp}
                   <button type="button" class="btn-xrpl-repay" data-testid="repay-from-xrpl"
@@ -1376,6 +1388,7 @@
                   {/if}
                 </button>
               </div>
+              {/if}
             {/if}
           </div>
         {/if}

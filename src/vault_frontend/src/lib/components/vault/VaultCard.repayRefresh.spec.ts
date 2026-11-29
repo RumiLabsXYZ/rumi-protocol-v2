@@ -5,7 +5,7 @@ import { Principal } from '@dfinity/principal';
 vi.mock('$lib/services/auth',async()=>{const {writable}=await import('svelte/store');return {currentWalletType:writable('plug'),walletSessionGeneration:writable(0),WALLET_TYPES:{OISY:'oisy'}};});
 vi.mock('$lib/services/oisySigner',()=>({openOisySignerChannel:fx.openChannel}));
 vi.mock('$lib/services/repaymentOisySigner',()=>({beginRepaymentOisyAction:fx.beginOwned}));
-const fx = vi.hoisted(() => ({ repay: vi.fn(), close: vi.fn(), stable: vi.fn(), add: vi.fn(), openChannel: vi.fn(), beginOwned:vi.fn(), closeOwned:vi.fn(), toastError:vi.fn(), toastInfo:vi.fn(), refreshVaults:vi.fn(), withdraw:vi.fn(), withdrawAndClose:vi.fn(), borrow:vi.fn() }));
+const fx = vi.hoisted(() => ({ repay: vi.fn(), close: vi.fn(), stable: vi.fn(), add: vi.fn(), openChannel: vi.fn(), beginOwned:vi.fn(), closeOwned:vi.fn(), toastError:vi.fn(), toastInfo:vi.fn(), refreshVaults:vi.fn(), withdraw:vi.fn(), withdrawAndClose:vi.fn(), borrow:vi.fn(), threeQuote:vi.fn(), threePay:vi.fn(), threeLatest:vi.fn(), threeReconcile:vi.fn() }));
 vi.mock('../../stores/wallet', async () => {
   const { writable } = await import('svelte/store');
   return { walletStore: Object.assign(writable({principal:null,tokenBalances:{}}), {refreshBalance:vi.fn()}) };
@@ -21,7 +21,7 @@ vi.mock('../../stores/seasonStore', async () => {
   const {writable}=await import('svelte/store');
   return {seasonStore:{ensureLoaded:()=>{}},earningActive:writable(false)};
 });
-vi.mock('../../services/protocol', () => ({protocolService:{getProtocolStatus:async()=>({minIcusdAmount:500000000,ckstableRepayFee:0.01}),addMarginToVaultBound:fx.add,repayToVaultBound:fx.repay,repayAndCloseVaultBound:fx.close,repayToVaultWithStableBound:fx.stable,withdrawPartialCollateralBound:fx.withdraw,withdrawCollateralAndCloseVaultBound:fx.withdrawAndClose,borrowFromVaultBound:fx.borrow}}));
+vi.mock('../../services/protocol', () => ({protocolService:{getProtocolStatus:async()=>({minIcusdAmount:500000000,ckstableRepayFee:0.01}),addMarginToVaultBound:fx.add,repayToVaultBound:fx.repay,repayAndCloseVaultBound:fx.close,repayToVaultWithStableBound:fx.stable,withdrawPartialCollateralBound:fx.withdraw,withdrawCollateralAndCloseVaultBound:fx.withdrawAndClose,borrowFromVaultBound:fx.borrow,getThreeUsdRepaymentQuote:fx.threeQuote,repayToVaultWithThreeUsdBound:fx.threePay,getMyThreeUsdRepaymentBound:fx.threeLatest,reconcileThreeUsdRepaymentBound:fx.threeReconcile}}));
 vi.mock('../../services/ProtocolManager', () => ({protocolManager:{repayToVault:fx.repay,repayAndCloseVault:fx.close}}));
 vi.mock('../../services/protocol/apiClient', () => ({
   ApiClient:{getVaultInterestRate:async()=>0},
@@ -42,6 +42,8 @@ vi.mock('./XrpExistingDeposit.svelte',async()=>({default:(await import('../../..
 import Harness from '../../../tests/vault-recovery-fixtures/RepayCard.svelte';
 import {walletStore} from '../../stores/wallet';
 import {currentWalletType,walletSessionGeneration} from '$lib/services/auth';
+import { CONFIG } from '../../config';
+import { prepareThreeUsdRepayment, saveThreeUsdRepayment } from '../../services/threeUsdRepayment';
 let component:ReturnType<typeof mount>|null=null,target:HTMLDivElement;
 const base={vaultId:33,owner:'rrkah-fqaaa-aaaaa-aaaaq-cai',borrowedIcusd:303.9384,icpMargin:200,collateralAmount:200,collateralType:'ryjl3-tyaaa-aaaaa-aaaba-cai'};
 type TestVault = typeof base & { collateralSymbol?: string; collateralDecimals?: number };
@@ -50,11 +52,11 @@ const input=()=>target.querySelector<HTMLInputElement>('.action-input-repay')!;
 const max=()=>[...target.querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent?.trim().startsWith('Max:'))!;
 const submit=()=>target.querySelector<HTMLButtonElement>('.btn-submit-debt')!;
 async function show(balance=30393000000n){
-  (walletStore as any).set({isConnected:true,loading:false,principal:Principal.fromText('rrkah-fqaaa-aaaaa-aaaaq-cai'),tokenBalances:{ICUSD:{raw:balance,formatted:String(Number(balance)/1e8)},CKUSDC:{raw:2000000n,formatted:'2.0'}}});
+  (walletStore as any).set({isConnected:true,loading:false,principal:Principal.fromText('rrkah-fqaaa-aaaaa-aaaaq-cai'),tokenBalances:{ICUSD:{raw:balance,formatted:String(Number(balance)/1e8)},CKUSDC:{raw:2000000n,formatted:'2.0'},THREEUSD:{raw:10_000_000_000n,formatted:'100'}}});
   component=mount(Harness,{target,props:{vaultInput}});await tick();await tick();
   [...target.querySelectorAll<HTMLButtonElement>('.pill-debt')].find(b=>b.textContent?.trim()==='Repay')!.click();await tick();
 }
-beforeEach(()=>{fx.withdraw.mockReset().mockReturnValue(new Promise(() => {}));fx.withdrawAndClose.mockReset().mockReturnValue(new Promise(() => {}));fx.borrow.mockReset().mockReturnValue(new Promise(() => {}));target=document.createElement('div');document.body.append(target);vaultInput=writable<TestVault>({...base});fx.repay.mockReset();fx.close.mockReset();fx.stable.mockReset().mockResolvedValue({success:true});fx.add.mockReset().mockResolvedValue({success:true});fx.openChannel.mockReset().mockResolvedValue(undefined);fx.closeOwned.mockReset().mockResolvedValue(undefined);fx.beginOwned.mockReset().mockImplementation((owner:Principal,assertCurrent:()=>void)=>({ready:fx.openChannel(owner).then(assertCurrent),close:fx.closeOwned}));fx.toastError.mockReset();fx.toastInfo.mockReset();fx.refreshVaults.mockReset().mockResolvedValue(undefined);currentWalletType.set('plug');walletSessionGeneration.set(0);});
+beforeEach(()=>{localStorage.clear(); fx.threePay.mockReset();fx.threeLatest.mockReset().mockResolvedValue(null);fx.threeReconcile.mockReset();fx.threeQuote.mockReset().mockImplementation(async (id:number,max:bigint)=>makeThreeQuote(id,max));fx.withdraw.mockReset().mockReturnValue(new Promise(() => {}));fx.withdrawAndClose.mockReset().mockReturnValue(new Promise(() => {}));fx.borrow.mockReset().mockReturnValue(new Promise(() => {}));target=document.createElement('div');document.body.append(target);vaultInput=writable<TestVault>({...base});fx.repay.mockReset();fx.close.mockReset();fx.stable.mockReset().mockResolvedValue({success:true});fx.add.mockReset().mockResolvedValue({success:true});fx.openChannel.mockReset().mockResolvedValue(undefined);fx.closeOwned.mockReset().mockResolvedValue(undefined);fx.beginOwned.mockReset().mockImplementation((owner:Principal,assertCurrent:()=>void)=>({ready:fx.openChannel(owner).then(assertCurrent),close:fx.closeOwned}));fx.toastError.mockReset();fx.toastInfo.mockReset();fx.refreshVaults.mockReset().mockResolvedValue(undefined);currentWalletType.set('plug');walletSessionGeneration.set(0);});
 afterEach(async()=>{if(component)await unmount(component);component=null;target.remove();});
 it.each(['Withdraw & close', 'Keep vault open'])('keeps %s available after the debt changes', async (choice) => {
  vaultInput.set({...base, borrowedIcusd:60.01298575});
@@ -291,4 +293,101 @@ it('explains the receiving-address step before withdrawing from a native XRP vau
   target.querySelector<HTMLButtonElement>('.btn-submit-collateral')!.click();
   await tick();
   expect(fx.withdraw).toHaveBeenCalledWith(expect.objectContaining({assertCurrent: expect.any(Function)}), 208, 25_123_456n, '5zjma-7dsov-wwsll-yojyc-23tbo-ruxmz-i');
+});
+
+function makeThreeQuote(id:number,max:bigint) {
+ const amount=max<500_000_000n?max:500_000_000n;
+ return {vault_id:BigInt(id),owner:Principal.fromText(base.owner),ledger:Principal.fromText(CONFIG.threePoolCanisterId),
+ max_three_usd_e8s:max,three_usd_amount_e8s:amount,debt_reduction_e8s:amount*2n,debt_e8s:1_000_000_000n,
+ virtual_price_e18:2_000_000_000_000_000_000n,ledger_fee_e8s:0n,expires_at_ns:BigInt(Date.now()+60000)*1_000_000n};
+}
+async function chooseThree() {
+ target.querySelector<HTMLButtonElement>('.token-selector')!.click();await tick();
+ [...target.querySelectorAll<HTMLButtonElement>('.token-option')].find(b=>b.textContent?.trim()==='3USD')!.click();await tick();await tick();
+}
+const threeButton=(label:string)=>[...target.querySelectorAll<HTMLButtonElement>('.three-usd-repayment button')].find(b=>b.textContent?.trim()===label)!;
+async function threeInput(value:string){const field=target.querySelector<HTMLInputElement>('[aria-label="Maximum 3USD to pay"]')!;field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));await tick();}
+it('offers a 3USD rail and renders LP input separately from quoted icUSD coverage',async()=>{
+ await show();await chooseThree();await threeInput('0.12500002');threeButton('Preview repayment').click();
+ await vi.waitFor(()=>expect(target.textContent).toContain('0.25000004 icUSD'));
+ expect(fx.threeQuote).toHaveBeenCalledWith(33,12_500_002n);
+ expect(target.textContent).toContain('0.12500002 3USD');expect(target.textContent).toContain('Wallet balance: 100 3USD');
+ expect(target.querySelector('[role="radiogroup"]')).toBeNull();expect(target.querySelector('.btn-submit-debt')).toBeNull();
+ expect(threeButton('Repay with 3USD').disabled).toBe(false);
+});
+it('MAX uses a small LP buffer capped by the raw wallet balance and never the wallet USD valuation',async()=>{
+ await show();await chooseThree();threeButton('MAX').click();
+ await vi.waitFor(()=>expect(target.querySelector<HTMLInputElement>('[aria-label="Maximum 3USD to pay"]')?.value).toBe('5.01'));
+ await vi.waitFor(()=>expect(threeButton('Repay with 3USD').disabled).toBe(false));
+ expect(fx.threeQuote).toHaveBeenNthCalledWith(1,33,10_000_000_000n);expect(fx.threeQuote).toHaveBeenNthCalledWith(2,33,501_000_000n);
+ expect(target.textContent).toContain('5 3USD');expect(target.textContent).toContain('10 icUSD');
+});
+it('requires a fresh preview after input changes or quote expiry',async()=>{
+ await show();await chooseThree();await threeInput('1');threeButton('Preview repayment').click();
+ await vi.waitFor(()=>expect(threeButton('Repay with 3USD').disabled).toBe(false));
+ await threeInput('2');expect(threeButton('Repay with 3USD').disabled).toBe(true);
+ fx.threeQuote.mockImplementationOnce(async (id,max)=>({...makeThreeQuote(id,max),expires_at_ns:1n}));
+ threeButton('Preview repayment').click();await vi.waitFor(()=>expect(target.textContent).toContain('expired'));
+ expect(threeButton('Repay with 3USD').disabled).toBe(true);expect(fx.threePay).not.toHaveBeenCalled();
+});
+it('opens its owned OISY channel before 3USD payment and keeps pending separate from confirmed debt reduction',async()=>{
+ currentWalletType.set('oisy');fx.threePay.mockResolvedValue({success:false,receipt:{operation_id:5n,vault_id:33n,ledger:Principal.fromText(CONFIG.threePoolCanisterId),three_usd_amount_e8s:100_000_000n,debt_reduction_e8s:200_000_000n,phase:{Submitted:null},block_index:[],error:[]}});
+ await show();await chooseThree();await threeInput('1');threeButton('Preview repayment').click();
+ await vi.waitFor(()=>expect(threeButton('Repay with 3USD').disabled).toBe(false));threeButton('Repay with 3USD').click();
+ await vi.waitFor(()=>expect(fx.threePay).toHaveBeenCalledOnce());
+ expect(fx.openChannel.mock.invocationCallOrder[0]).toBeLessThan(fx.threePay.mock.invocationCallOrder[0]);
+ await vi.waitFor(()=>expect(target.textContent).toContain('pending'));
+ expect(target.textContent).not.toContain('Repayment confirmed:');expect(threeButton('Repay with 3USD').disabled).toBe(true);
+ expect(fx.close).not.toHaveBeenCalled();expect(fx.repay).not.toHaveBeenCalled();
+});
+it('restores a submitted 3USD request after remount and offers only its exact retry',async()=>{
+ const q=makeThreeQuote(33,100_000_000n);const saved={...prepareThreeUsdRepayment(q),stage:'submitted' as const};saveThreeUsdRepayment(saved);
+ await show();await chooseThree();expect(target.textContent).toContain(`Saved request #${saved.operationId}`);
+ expect(threeButton('Repay with 3USD').disabled).toBe(true);expect(threeButton('Cancel unsubmitted request')).toBeUndefined();
+ fx.threePay.mockResolvedValue({success:false,error:'still pending'});threeButton('Retry saved request only').click();
+ await vi.waitFor(()=>expect(fx.threePay).toHaveBeenCalledWith(expect.objectContaining({assertCurrent:expect.any(Function)}),null,saved));
+});
+it('does not submit 3USD after the wallet reconnects during popup opening',async()=>{
+ currentWalletType.set('oisy');let release!:()=>void;fx.openChannel.mockImplementationOnce(()=>new Promise<void>(r=>release=r));
+ await show();await chooseThree();await threeInput('1');threeButton('Preview repayment').click();
+ await vi.waitFor(()=>expect(threeButton('Repay with 3USD').disabled).toBe(false));threeButton('Repay with 3USD').click();
+ walletSessionGeneration.set(1);await tick();release();await vi.waitFor(()=>expect(fx.closeOwned).toHaveBeenCalledOnce());
+ expect(fx.threePay).not.toHaveBeenCalled();
+});
+
+it('keeps a confirmed 3USD repayment confirmed when display refresh fails',async()=>{
+ const {vaultStore}=await import('../../stores/vaultStore');
+ vi.mocked(vaultStore.refreshVault).mockRejectedValueOnce(new Error('refresh unavailable'));
+ fx.threePay.mockResolvedValue({success:true,receipt:{operation_id:6n,vault_id:33n,ledger:Principal.fromText(CONFIG.threePoolCanisterId),three_usd_amount_e8s:100_000_000n,debt_reduction_e8s:200_000_000n,phase:{Completed:null},block_index:[90n],error:[]}});
+ await show();await chooseThree();await threeInput('1');threeButton('Preview repayment').click();
+ await vi.waitFor(()=>expect(threeButton('Repay with 3USD').disabled).toBe(false));threeButton('Repay with 3USD').click();
+ await vi.waitFor(()=>expect(target.textContent).toContain('Repayment confirmed: 1 3USD paid; 2 icUSD debt cleared.'));
+ await vi.waitFor(()=>expect(target.textContent).toContain('Do not submit the financial action again.'));
+ expect(fx.threePay).toHaveBeenCalledOnce();expect(fx.close).not.toHaveBeenCalled();
+});
+it('lets the owner cancel only an unsubmitted saved request and explains the remaining allowance',async()=>{
+ const saved=prepareThreeUsdRepayment(makeThreeQuote(33,100_000_000n));saveThreeUsdRepayment(saved);
+ await show();await chooseThree();threeButton('Cancel unsubmitted request').click();await tick();
+ expect(target.textContent).toContain('Any token allowance remains; no repayment was sent.');
+ expect(target.textContent).not.toContain('Saved request #');expect(fx.threePay).not.toHaveBeenCalled();
+});
+it('discarding a stale preview while editing does not leave quoting permanently disabled',async()=>{
+ let release!:(value:any)=>void;fx.threeQuote.mockImplementationOnce(()=>new Promise(r=>release=r));
+ await show();await chooseThree();await threeInput('1');threeButton('Preview repayment').click();await tick();
+ await threeInput('2');release(makeThreeQuote(33,100_000_000n));await tick();await tick();
+ expect(threeButton('Preview repayment').disabled).toBe(false);expect(threeButton('Repay with 3USD').disabled).toBe(true);
+ threeButton('Preview repayment').click();await vi.waitFor(()=>expect(threeButton('Repay with 3USD').disabled).toBe(false));
+ expect(fx.threeQuote).toHaveBeenLastCalledWith(33,200_000_000n);
+});
+
+it('shows held-transfer proof recovery and verifies that block without starting another payment',async()=>{
+ const receipt={operation_id:7n,vault_id:33n,ledger:Principal.fromText(CONFIG.threePoolCanisterId),three_usd_amount_e8s:100_000_000n,debt_reduction_e8s:200_000_000n,phase:{NeedsReconciliation:null},block_index:[],error:['Proof required']};
+ fx.threeLatest.mockResolvedValue(receipt);fx.threeReconcile.mockResolvedValue({...receipt,phase:{Completed:null},block_index:[90n],error:[]});
+ await show();await chooseThree();threeButton('Check saved repayment').click();
+ await vi.waitFor(()=>expect(target.textContent).toContain('A transfer proof is needed.'));
+ expect(threeButton('Repay with 3USD').disabled).toBe(true);expect(threeButton('Retry saved request only')).toBeUndefined();
+ const proof=target.querySelector<HTMLInputElement>('#three-usd-block-33')!;proof.value='90';proof.dispatchEvent(new Event('input',{bubbles:true}));await tick();
+ threeButton('Verify payment block').click();await vi.waitFor(()=>expect(fx.threeReconcile).toHaveBeenCalledWith(expect.objectContaining({assertCurrent:expect.any(Function)}),7n,90n));
+ await vi.waitFor(()=>expect(target.textContent).toContain('Repayment confirmed:'));
+ expect(fx.threePay).not.toHaveBeenCalled();
 });
