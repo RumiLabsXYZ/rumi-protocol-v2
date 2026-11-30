@@ -361,7 +361,7 @@ it('keeps a confirmed 3USD repayment confirmed when display refresh fails',async
  fx.threePay.mockResolvedValue({success:true,receipt:{operation_id:6n,vault_id:33n,ledger:Principal.fromText(CONFIG.threePoolCanisterId),three_usd_amount_e8s:100_000_000n,debt_reduction_e8s:200_000_000n,phase:{Completed:null},block_index:[90n],error:[]}});
  await show();await chooseThree();await threeInput('1');threeButton('Preview repayment').click();
  await vi.waitFor(()=>expect(threeButton('Repay with 3USD').disabled).toBe(false));threeButton('Repay with 3USD').click();
- await vi.waitFor(()=>expect(target.textContent).toContain('Repayment confirmed: 1 3USD paid; 2 icUSD debt cleared.'));
+ await vi.waitFor(()=>expect(target.textContent).toContain('Repayment confirmed: 1 3USD paid; 2 icUSD applied to debt.'));
  await vi.waitFor(()=>expect(target.textContent).toContain('Do not submit the financial action again.'));
  expect(fx.threePay).toHaveBeenCalledOnce();expect(fx.close).not.toHaveBeenCalled();
 });

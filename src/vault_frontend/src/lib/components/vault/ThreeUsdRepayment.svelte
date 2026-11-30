@@ -89,7 +89,7 @@
     if (!value) {
       message = saved ? 'No backend receipt was found. Keep this request and retry only its saved arguments.' : 'No retained 3USD repayment was found.';
     } else if ('Completed' in value.phase) {
-      message = `Repayment confirmed: ${format(value.three_usd_amount_e8s)} 3USD paid; ${format(value.debt_reduction_e8s)} icUSD debt cleared. The vault and collateral remain open.`;
+      message = `Repayment confirmed: ${format(value.three_usd_amount_e8s)} 3USD paid; ${format(value.debt_reduction_e8s)} icUSD applied to debt. The vault and collateral remain open.`;
       quote = null; amount = '';
       await runConfirmedActionRefresh('3USD repayment', ctx, async () => {
         await vaultStore.refreshVault(Number(value.vault_id), ctx);
