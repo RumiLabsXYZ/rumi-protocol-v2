@@ -456,6 +456,7 @@ pub fn three_usd_default_account_required_balance(ledger: Principal) -> Option<u
         if !refunds_consistent {
             return None;
         }
+        let borrower_backing = crate::three_usd_repayment::default_account_obligation(s, ledger)?;
         let backing = s.sp_three_usd_reserve_absorb_results_by_proof.values()
             .filter(|stored| stored.ledger == ledger
                 && stored.proof.ledger_kind == crate::icrc3_proof::SpProofLedger::ThreePoolTransferDefault)
@@ -472,7 +473,7 @@ pub fn three_usd_default_account_required_balance(ledger: Principal) -> Option<u
             .try_fold(0u128, |sum, journal| {
                 sum.checked_add(u128::from(journal.protocol_refund_fee_reserve_e8s))
             })?;
-        backing.checked_add(reservations)
+        backing.checked_add(reservations)?.checked_add(borrower_backing)
     })
 }
 
@@ -1150,7 +1151,8 @@ pub fn three_usd_legacy_refund_fee_buffer_sufficient(
             total.checked_add(u128::from(realized))
         })?;
     let hashed_account_reserve_floor =
-        u128::from(state.protocol_3usd_reserves).checked_sub(v2_default_account_backing)?;
+        u128::from(state.protocol_3usd_reserves).checked_sub(v2_default_account_backing)?
+            .checked_sub(u128::from(state.borrower_3usd_reserves_by_ledger.values().copied().try_fold(0u64, |sum, value| sum.checked_add(value))?))?;
     let unresolved_refunds = state
         .pending_3usd_refunds
         .values()

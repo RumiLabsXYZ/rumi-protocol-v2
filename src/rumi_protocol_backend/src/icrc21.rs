@@ -1,7 +1,7 @@
 // ICRC-21 Consent Message Support for Oisy Wallet Integration
 // This module implements the ICRC-21 standard for human-readable consent messages
 
-use candid::{CandidType, Decode, Deserialize, Principal};
+use candid::{CandidType, Decode, Deserialize, Nat, Principal};
 use crate::vault::{
     AddMarginV2Args, OpenVaultAndBorrowV2Args, OpenVaultV2Args, VaultArg, VaultOperationIdArg,
 };
@@ -560,6 +560,18 @@ fn generate_consent_message_for_caller(
             }
         }
         
+        "repay_to_vault_with_three_usd" => {
+            let request = Decode!(arg, crate::three_usd_repayment::ThreeUsdRepaymentArg)
+                .map_err(|_| "Invalid 3USD repayment arguments".to_string())?;
+            Ok(format!("## Repay with 3USD\n\nAuthorize up to **{} 3USD** to repay vault #{} from ledger {}. The actual payment is capped at the current debt and valued at the pool virtual price, with at least **{} icUSD** of debt reduction unless less debt remains. No liquidation penalty or collateral transfer is included. A full repayment keeps your vault open. Operation #{} reuses its exact payment on retry.",
+                format!("{}.{:08}", request.max_three_usd_e8s / 100_000_000, request.max_three_usd_e8s % 100_000_000), request.vault_id, request.ledger,
+                format!("{}.{:08}", request.min_debt_reduction_e8s / 100_000_000, request.min_debt_reduction_e8s % 100_000_000), request.operation_id))
+        }
+        "reconcile_three_usd_repayment" => {
+            let (operation_id, block_index) = candid::decode_args::<(u64, Nat)>(arg)
+                .map_err(|_| "Invalid 3USD repayment receipt arguments".to_string())?;
+            Ok(format!("## Check 3USD repayment receipt\n\nVerify ledger block {block_index} for your existing repayment operation #{operation_id}. Only an exact payment proof can reduce the reserved vault debt. No new token transfer is submitted."))
+        }
         "repay_to_vault_with_stable" => {
             let arg = Decode!(arg, crate::VaultArgWithToken).map_err(|_| "Invalid stable repayment arguments".to_string())?;
             if crate::state::read_state(|s| s.has_pending_nicp_claim(arg.vault_id)) {
@@ -1119,6 +1131,21 @@ pub struct StandardRecord {
 mod tests {
     use super::*;
     use candid::Encode;
+
+    #[test]
+    fn three_usd_repayment_consent_binds_token_limit_vault_and_minimum_credit() {
+        let request = crate::three_usd_repayment::ThreeUsdRepaymentArg {
+            vault_id: 51, operation_id: 9, ledger: sample_ct(), max_three_usd_e8s: 123_000_000,
+            min_debt_reduction_e8s: 100_000_000,
+        };
+        let message = generate_consent_message("repay_to_vault_with_three_usd", &Encode!(&request).unwrap()).unwrap();
+        assert!(message.contains("1.23000000 3USD"));
+        assert!(message.contains("vault #51"));
+        assert!(message.contains(&sample_ct().to_text()));
+        assert!(message.contains("1.00000000 icUSD"));
+        assert!(message.contains("keeps your vault open"));
+        assert!(generate_consent_message("repay_to_vault_with_three_usd", &[]).is_err());
+    }
 
     // A stand-in ledger principal for decode round-trip tests (ckBTC ledger).
     fn sample_ct() -> Principal {

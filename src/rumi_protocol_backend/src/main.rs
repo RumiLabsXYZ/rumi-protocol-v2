@@ -449,7 +449,7 @@ fn inspect_message() {
                 ic_cdk::api::call::accept_message();
             }
         }
-        "icrc10_supported_standards" | "prepare_redemption_offer" => {
+        "icrc10_supported_standards" | "prepare_redemption_offer" | "get_three_usd_repayment_quote" => {
             ic_cdk::api::call::accept_message();
         }
         // M2 EVM-native self-serve: authority is the EIP-712 signature, so the IC
@@ -6973,6 +6973,33 @@ async fn repay_to_vault(arg: VaultArg) -> Result<u64, ProtocolError> {
     check_postcondition(rumi_protocol_backend::vault::repay_to_vault(arg).await)
 }
 
+/// Replicated quote only; no debit or vault mutation.
+#[candid_method(update)]
+#[update]
+async fn get_three_usd_repayment_quote(vault_id: u64, max_three_usd_e8s: u64) -> Result<rumi_protocol_backend::three_usd_repayment::ThreeUsdRepaymentQuote, ProtocolError> {
+    rumi_protocol_backend::three_usd_repayment::quote(vault_id, max_three_usd_e8s).await
+}
+
+#[candid_method(update)]
+#[update]
+async fn repay_to_vault_with_three_usd(arg: rumi_protocol_backend::three_usd_repayment::ThreeUsdRepaymentArg) -> Result<rumi_protocol_backend::three_usd_repayment::ThreeUsdRepaymentReceipt, ProtocolError> {
+    validate_authenticated_not_frozen()?;
+    check_postcondition(rumi_protocol_backend::three_usd_repayment::execute(arg).await)
+}
+
+#[candid_method(query)]
+#[query]
+fn get_my_three_usd_repayment() -> Option<rumi_protocol_backend::three_usd_repayment::ThreeUsdRepaymentReceipt> {
+    read_state(|s| s.three_usd_repayments.get(&ic_cdk::caller()).map(|j| j.receipt.clone()))
+}
+
+#[candid_method(update)]
+#[update]
+async fn reconcile_three_usd_repayment(operation_id: u64, block_index: candid::Nat) -> Result<rumi_protocol_backend::three_usd_repayment::ThreeUsdRepaymentReceipt, ProtocolError> {
+    if ic_cdk::caller() == Principal::anonymous() { return Err(ProtocolError::AnonymousCallerNotAllowed); }
+    check_postcondition(rumi_protocol_backend::three_usd_repayment::reconcile(operation_id, block_index).await)
+}
+
 /// Repay vault debt using ckUSDT or ckUSDC (1:1 with icUSD)
 #[candid_method(update)]
 #[update]
@@ -8349,7 +8376,8 @@ async fn stability_pool_liquidate_with_reserves_v2(
                 .try_fold(0u128, |sum, (_, journal)| {
                     sum.checked_add(u128::from(journal.protocol_refund_fee_reserve_e8s))
                 })?;
-            Some((committed, reserved))
+            let borrower = rumi_protocol_backend::three_usd_repayment::default_account_obligation(s, three_usd_ledger)?;
+            Some((committed.checked_add(borrower)?, reserved))
         });
         let Some((committed_backing, other_reservations)) = liability_totals else {
             let reason = "3USD backing/refund liability totals overflow; admission held".to_string();

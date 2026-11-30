@@ -1535,6 +1535,7 @@ pub mod nicp_redemption;
 pub mod payout_history;
 pub mod state;
 pub mod three_usd_inventory;
+pub mod three_usd_repayment;
 pub mod storage;
 pub mod treasury;
 pub mod vault;

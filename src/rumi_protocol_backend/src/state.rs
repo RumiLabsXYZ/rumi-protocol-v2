@@ -4182,6 +4182,11 @@ pub struct State {
     /// separately. Historical events retain their recorded gross amounts since
     /// old payloads lack the denominator needed to infer a safe refund value.
     pub protocol_3usd_reserves: u64,
+    #[serde(default)]
+    pub borrower_3usd_reserves_by_ledger: BTreeMap<Principal, u64>,
+    /// One retained monotonically identified borrower repayment per owner.
+    #[serde(default)]
+    pub three_usd_repayments: BTreeMap<Principal, crate::three_usd_repayment::Journal>,
 
     // Admin mint cooldown tracking
     pub last_admin_mint_time: u64,
@@ -4991,6 +4996,8 @@ impl Default for State {
             reserve_redemption_fee: DEFAULT_RESERVE_REDEMPTION_FEE,
             icpswap_routing_enabled: false,
             protocol_3usd_reserves: 0,
+            borrower_3usd_reserves_by_ledger: BTreeMap::new(),
+            three_usd_repayments: BTreeMap::new(),
             last_admin_mint_time: 0,
             collateral_configs: BTreeMap::new(),
             collateral_to_vault_ids: BTreeMap::new(),
@@ -5212,6 +5219,8 @@ impl From<InitArg> for State {
             // ICPswap routing kill switch — default off, admin flips via set_icpswap_routing_enabled
             icpswap_routing_enabled: false,
             protocol_3usd_reserves: 0,
+            borrower_3usd_reserves_by_ledger: BTreeMap::new(),
+            three_usd_repayments: BTreeMap::new(),
 
             // Admin mint cooldown
             last_admin_mint_time: 0,
@@ -6236,6 +6245,7 @@ impl State {
         self.sp_liquidation_journals
             .values()
             .any(|journal| journal.vault_id == vault_id && journal.phase.blocks_vault())
+            || self.three_usd_repayments.values().any(|j| j.request.vault_id == vault_id && j.blocks_vault())
     }
 
     pub fn vault_operation_status(&self, owner: Principal) -> VaultOperationStatus {

@@ -259,7 +259,7 @@ impl VaultLiquidationGuard {
     /// flight; the caller should back off (the stability pool, per project
     /// rule, must NOT retry — it falls through to manual, which is correct).
     pub fn new(vault_id: u64) -> Result<Self, crate::ProtocolError> {
-        Self::acquire(vault_id, None, false, None, false, true)
+        Self::acquire(vault_id, None, false, None, false, true, None)
     }
 
     /// Per-vault lock for settling an EXISTING XRP claim (`settle_xrp_claim`). The
@@ -271,7 +271,7 @@ impl VaultLiquidationGuard {
     /// other guard (nICP claim fence, push sweeps, SP journals, pending borrow mints,
     /// in-flight operations) still does.
     pub fn new_for_claim_settlement(vault_id: u64) -> Result<Self, crate::ProtocolError> {
-        Self::acquire(vault_id, None, false, None, false, false)
+        Self::acquire(vault_id, None, false, None, false, false, None)
     }
 
     /// Acquire the lock only for the exact caller/vault add-margin retry whose
@@ -281,7 +281,7 @@ impl VaultLiquidationGuard {
         vault_id: u64,
         owner: Principal,
     ) -> Result<Self, crate::ProtocolError> {
-        Self::acquire(vault_id, Some(owner), false, None, false, true)
+        Self::acquire(vault_id, Some(owner), false, None, false, true, None)
     }
 
     /// Only the already-authorized exact borrow retry may pass its own
@@ -298,7 +298,7 @@ impl VaultLiquidationGuard {
                 "Vault #{vault_id} has an unresolved bot liquidation; retry after it settles"
             )));
         }
-        Self::acquire(vault_id, None, true, None, false, true)
+        Self::acquire(vault_id, None, true, None, false, true, None)
     }
 
     /// Acquire a vault for the exact caller-owned ordinary SP journal. A
@@ -311,20 +311,24 @@ impl VaultLiquidationGuard {
         caller: Principal,
         request_id: [u8; 32],
     ) -> Result<Self, crate::ProtocolError> {
-        Self::acquire(vault_id, None, false, Some((caller, request_id)), false, true)
+        Self::acquire(vault_id, None, false, Some((caller, request_id)), false, true, None)
     }
 
     /// Only the debt-repayment entry points may bypass the collateral-claim fence.
     /// The XRPL icUSD exclusion still applies: debt must not change while an XRPL
     /// borrow mint or repayment burn on this vault is unresolved.
     pub(crate) fn new_for_nicp_repayment(vault_id: u64) -> Result<Self, crate::ProtocolError> {
-        Self::acquire(vault_id, None, false, None, true, true)
+        Self::acquire(vault_id, None, false, None, true, true, None)
     }
 
     /// Dedicated migration/reconciliation module, never an ordinary payout path.
     /// The XRPL icUSD exclusion still applies.
     pub(crate) fn new_for_nicp_claim(vault_id: u64) -> Result<Self, crate::ProtocolError> {
-        Self::acquire(vault_id, None, false, None, true, true)
+        Self::acquire(vault_id, None, false, None, true, true, None)
+    }
+
+    pub(crate) fn new_for_three_usd_repayment(vault_id: u64, owner: Principal, operation_id: u64) -> Result<Self, crate::ProtocolError> {
+        Self::acquire(vault_id, None, false, None, true, true, Some((owner, operation_id)))
     }
 
     fn acquire(
@@ -336,7 +340,12 @@ impl VaultLiquidationGuard {
         sp_retry: Option<(Principal, [u8; 32])>,
         allow_nicp_claim: bool,
         respect_xrpl_exclusion: bool,
+        three_usd_retry: Option<(Principal, u64)>,
     ) -> Result<Self, crate::ProtocolError> {
+        let pending_three_usd = read_state(|s| s.three_usd_repayments.values().filter(|j| j.request.vault_id == vault_id && j.blocks_vault()).map(|j| (j.owner, j.request.operation_id)).collect::<Vec<_>>());
+        if !pending_three_usd.is_empty() && !(pending_three_usd.len() == 1 && three_usd_retry == Some(pending_three_usd[0])) {
+            return Err(crate::ProtocolError::TemporarilyUnavailable(format!("Vault #{vault_id} has an unresolved 3USD repayment; reconcile its exact payment")));
+        }
         if !allow_nicp_claim && read_state(|s| s.has_pending_nicp_claim(vault_id)) {
             return Err(crate::ProtocolError::TemporarilyUnavailable(format!(
                 "Vault #{vault_id} collateral is reserved for protocol-controlled nICP redemption; only debt repayment is available"

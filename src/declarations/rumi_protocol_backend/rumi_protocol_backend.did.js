@@ -843,7 +843,13 @@ export const idlFactory = ({ IDL }) => {
     'min_size_e8s' : IDL.Opt(IDL.Nat64),
     'admin_labels' : IDL.Opt(IDL.Vec(IDL.Text)),
   });
+  const ThreeUsdRepaymentPayment = IDL.Record({
+    'operation_id' : IDL.Nat64,
+    'amount_e8s' : IDL.Nat64,
+    'ledger' : IDL.Principal,
+  });
   const RepaymentSettlement = IDL.Record({
+    'three_usd_payment' : IDL.Opt(ThreeUsdRepaymentPayment),
     'interest_before' : IDL.Nat64,
     'last_accrual_time' : IDL.Nat64,
     'debt_before' : IDL.Nat64,
@@ -1502,6 +1508,22 @@ export const idlFactory = ({ IDL }) => {
     'burn_block_index' : IDL.Nat64,
     'held_for_manual_retry' : IDL.Bool,
   });
+  const ThreeUsdRepaymentPhase = IDL.Variant({
+    'Rejected' : IDL.Null,
+    'NeedsReconciliation' : IDL.Null,
+    'Submitted' : IDL.Null,
+    'Completed' : IDL.Null,
+  });
+  const ThreeUsdRepaymentReceipt = IDL.Record({
+    'block_index' : IDL.Opt(IDL.Nat),
+    'operation_id' : IDL.Nat64,
+    'vault_id' : IDL.Nat64,
+    'error' : IDL.Opt(IDL.Text),
+    'three_usd_amount_e8s' : IDL.Nat64,
+    'debt_reduction_e8s' : IDL.Nat64,
+    'ledger' : IDL.Principal,
+    'phase' : ThreeUsdRepaymentPhase,
+  });
   const XrpSettlement = IDL.Record({
     'destination' : IDL.Opt(IDL.Text),
     'source_sequence' : IDL.Opt(IDL.Nat32),
@@ -1964,6 +1986,22 @@ export const idlFactory = ({ IDL }) => {
     'total_e8s' : IDL.Nat,
     'per_chain' : IDL.Vec(SupplyAuditEntry),
   });
+  const ThreeUsdRepaymentQuote = IDL.Record({
+    'max_three_usd_e8s' : IDL.Nat64,
+    'owner' : IDL.Principal,
+    'vault_id' : IDL.Nat64,
+    'three_usd_amount_e8s' : IDL.Nat64,
+    'ledger_fee_e8s' : IDL.Nat64,
+    'debt_reduction_e8s' : IDL.Nat64,
+    'ledger' : IDL.Principal,
+    'expires_at_ns' : IDL.Nat64,
+    'virtual_price_e18' : IDL.Nat,
+    'debt_e8s' : IDL.Nat64,
+  });
+  const Result_23 = IDL.Variant({
+    'Ok' : ThreeUsdRepaymentQuote,
+    'Err' : ProtocolError,
+  });
   const ThreeUsdReserveIngressKey = IDL.Record({
     'vault_id' : IDL.Nat64,
     'absorb_id' : IDL.Nat64,
@@ -2153,7 +2191,7 @@ export const idlFactory = ({ IDL }) => {
     'entries' : IDL.Vec(ThreeUsdReserveInventoryEntry),
     'next_cursor' : IDL.Opt(ThreeUsdReserveInventoryCursor),
   });
-  const Result_23 = IDL.Variant({
+  const Result_24 = IDL.Variant({
     'Ok' : ThreeUsdReserveInventoryPage,
     'Err' : ProtocolError,
   });
@@ -2184,11 +2222,11 @@ export const idlFactory = ({ IDL }) => {
     'created_at_time' : IDL.Nat64,
     'amount' : IDL.Nat,
   });
-  const Result_24 = IDL.Variant({
+  const Result_25 = IDL.Variant({
     'Ok' : IDL.Vec(UnsupportedIcrcReceipt),
     'Err' : IDL.Text,
   });
-  const Result_25 = IDL.Variant({ 'Ok' : IDL.Float64, 'Err' : ProtocolError });
+  const Result_26 = IDL.Variant({ 'Ok' : IDL.Float64, 'Err' : ProtocolError });
   const AddMarginRecovery = IDL.Record({
     'payout_operation_id' : IDL.Nat,
     'block_index' : IDL.Nat64,
@@ -2232,11 +2270,11 @@ export const idlFactory = ({ IDL }) => {
     'active' : IDL.Opt(VaultOperationView),
     'acknowledged_through' : IDL.Nat64,
   });
-  const Result_26 = IDL.Variant({
+  const Result_27 = IDL.Variant({
     'Ok' : VaultOperationStatus,
     'Err' : ProtocolError,
   });
-  const Result_27 = IDL.Variant({
+  const Result_28 = IDL.Variant({
     'Ok' : IDL.Vec(IDL.Principal),
     'Err' : ProtocolError,
   });
@@ -2247,7 +2285,7 @@ export const idlFactory = ({ IDL }) => {
     'opening_ledger_index' : IDL.Nat64,
     'receipt_limit' : IDL.Nat64,
   });
-  const Result_28 = IDL.Variant({
+  const Result_29 = IDL.Variant({
     'Ok' : XrpVaultDepositAddress,
     'Err' : ProtocolError,
   });
@@ -2275,7 +2313,7 @@ export const idlFactory = ({ IDL }) => {
     'ic_fee_reserve_e8s' : IDL.Nat,
     'r_e8s' : IDL.Nat,
   });
-  const Result_29 = IDL.Variant({
+  const Result_30 = IDL.Variant({
     'Ok' : CoverageReport,
     'Err' : XrplIcusdError,
   });
@@ -2288,11 +2326,11 @@ export const idlFactory = ({ IDL }) => {
     'amount' : IDL.Text,
     'reason' : IDL.Text,
   });
-  const Result_30 = IDL.Variant({
+  const Result_31 = IDL.Variant({
     'Ok' : IDL.Vec(QuarantinedReceiptView),
     'Err' : XrplIcusdError,
   });
-  const Result_31 = IDL.Variant({ 'Ok' : IDL.Bool, 'Err' : ProtocolError });
+  const Result_32 = IDL.Variant({ 'Ok' : IDL.Bool, 'Err' : ProtocolError });
   const HttpRequest = IDL.Record({
     'url' : IDL.Text,
     'method' : IDL.Text,
@@ -2343,7 +2381,7 @@ export const idlFactory = ({ IDL }) => {
     'UnsupportedCanisterCall' : ErrorInfo,
     'ConsentMessageUnavailable' : ErrorInfo,
   });
-  const Result_32 = IDL.Variant({ 'Ok' : ConsentInfo, 'Err' : Icrc21Error });
+  const Result_33 = IDL.Variant({ 'Ok' : ConsentInfo, 'Err' : Icrc21Error });
   const Icrc28TrustedOriginsResponse = IDL.Record({
     'trusted_origins' : IDL.Vec(IDL.Text),
   });
@@ -2368,12 +2406,12 @@ export const idlFactory = ({ IDL }) => {
     'operation_id' : IDL.Nat64,
     'tx_hash' : IDL.Text,
   });
-  const Result_33 = IDL.Variant({ 'Ok' : ChainVaultV1, 'Err' : ProtocolError });
+  const Result_34 = IDL.Variant({ 'Ok' : ChainVaultV1, 'Err' : ProtocolError });
   const OpenVaultSuccess = IDL.Record({
     'block_index' : IDL.Nat64,
     'vault_id' : IDL.Nat64,
   });
-  const Result_34 = IDL.Variant({
+  const Result_35 = IDL.Variant({
     'Ok' : OpenVaultSuccess,
     'Err' : ProtocolError,
   });
@@ -2393,7 +2431,7 @@ export const idlFactory = ({ IDL }) => {
     'custody_address' : IDL.Text,
     'vault_id' : IDL.Nat64,
   });
-  const Result_35 = IDL.Variant({
+  const Result_36 = IDL.Variant({
     'Ok' : XrpVaultOpenInfo,
     'Err' : ProtocolError,
   });
@@ -2407,7 +2445,7 @@ export const idlFactory = ({ IDL }) => {
     'HeldUnsupportedOrLegacy' : IDL.Null,
     'Settled' : IDL.Null,
   });
-  const Result_36 = IDL.Variant({
+  const Result_37 = IDL.Variant({
     'Ok' : OperatorPayoutRecoveryStatus,
     'Err' : ProtocolError,
   });
@@ -2421,7 +2459,7 @@ export const idlFactory = ({ IDL }) => {
     'ledger' : IDL.Principal,
     'op_nonce' : IDL.Nat,
   });
-  const Result_37 = IDL.Variant({
+  const Result_38 = IDL.Variant({
     'Ok' : LegacySpBurnCompensationIdentity,
     'Err' : ProtocolError,
   });
@@ -2438,7 +2476,7 @@ export const idlFactory = ({ IDL }) => {
       'retry_after_ns' : IDL.Nat64,
     }),
   });
-  const Result_38 = IDL.Variant({
+  const Result_39 = IDL.Variant({
     'Ok' : PreparedRedemptionOffer,
     'Err' : RedemptionOfferRefreshError,
   });
@@ -2467,7 +2505,7 @@ export const idlFactory = ({ IDL }) => {
     'payer' : IDL.Text,
     'max_e8s' : IDL.Nat64,
   });
-  const Result_39 = IDL.Variant({
+  const Result_40 = IDL.Variant({
     'Ok' : RepaymentIntentView,
     'Err' : XrplIcusdError,
   });
@@ -2483,12 +2521,16 @@ export const idlFactory = ({ IDL }) => {
     'chain_id' : IDL.Nat32,
     'onchain_total_supply_e8s' : IDL.Nat,
   });
-  const Result_40 = IDL.Variant({
+  const Result_41 = IDL.Variant({
     'Ok' : ChainSupplyReconciliation,
     'Err' : ProtocolError,
   });
-  const Result_41 = IDL.Variant({ 'Ok' : CkSolIcpPayment, 'Err' : IDL.Text });
-  const Result_42 = IDL.Variant({
+  const Result_42 = IDL.Variant({ 'Ok' : CkSolIcpPayment, 'Err' : IDL.Text });
+  const Result_43 = IDL.Variant({
+    'Ok' : ThreeUsdRepaymentReceipt,
+    'Err' : ProtocolError,
+  });
+  const Result_44 = IDL.Variant({
     'Ok' : QuarantinedReceiptView,
     'Err' : XrplIcusdError,
   });
@@ -2507,7 +2549,7 @@ export const idlFactory = ({ IDL }) => {
     'collateral_type' : IDL.Principal,
     'symbol' : IDL.Text,
   });
-  const Result_43 = IDL.Variant({
+  const Result_45 = IDL.Variant({
     'Ok' : RedemptionResult,
     'Err' : RedemptionError,
   });
@@ -2518,7 +2560,7 @@ export const idlFactory = ({ IDL }) => {
     'fee_amount' : IDL.Nat64,
     'stable_amount_sent' : IDL.Nat64,
   });
-  const Result_44 = IDL.Variant({
+  const Result_46 = IDL.Variant({
     'Ok' : ReserveRedemptionResult,
     'Err' : ProtocolError,
   });
@@ -2527,7 +2569,7 @@ export const idlFactory = ({ IDL }) => {
     'chain_id' : IDL.Nat32,
     'balance_e18' : IDL.Nat,
   });
-  const Result_45 = IDL.Variant({
+  const Result_47 = IDL.Variant({
     'Ok' : ChainHotWalletBalanceRefresh,
     'Err' : ProtocolError,
   });
@@ -2541,7 +2583,7 @@ export const idlFactory = ({ IDL }) => {
     'refund_block_index' : IDL.Nat64,
     'refund_created_at_time' : IDL.Nat64,
   });
-  const Result_46 = IDL.Variant({
+  const Result_48 = IDL.Variant({
     'Ok' : SpBurnRefundReceipt,
     'Err' : ProtocolError,
   });
@@ -2567,15 +2609,22 @@ export const idlFactory = ({ IDL }) => {
     'collateral_return_block_index' : IDL.Opt(IDL.Nat64),
     'repay_block_index' : IDL.Nat64,
   });
-  const Result_47 = IDL.Variant({
+  const Result_49 = IDL.Variant({
     'Ok' : RepayAndCloseSuccess,
     'Err' : ProtocolError,
+  });
+  const ThreeUsdRepaymentArg = IDL.Record({
+    'max_three_usd_e8s' : IDL.Nat64,
+    'operation_id' : IDL.Nat64,
+    'vault_id' : IDL.Nat64,
+    'ledger' : IDL.Principal,
+    'min_debt_reduction_e8s' : IDL.Nat64,
   });
   const ResolveClaimArg = IDL.Record({
     'action' : ClaimAction,
     'operation_id' : IDL.Nat64,
   });
-  const Result_48 = IDL.Variant({
+  const Result_50 = IDL.Variant({
     'Ok' : ThreeUsdReserveIngressV2StatusView,
     'Err' : ProtocolError,
   });
@@ -2594,7 +2643,7 @@ export const idlFactory = ({ IDL }) => {
     'setup' : IssuerSetupState,
     'attempt_status' : IDL.Opt(AttemptStatus),
   });
-  const Result_49 = IDL.Variant({
+  const Result_51 = IDL.Variant({
     'Ok' : IssuerSetupStatus,
     'Err' : XrplIcusdError,
   });
@@ -2621,7 +2670,7 @@ export const idlFactory = ({ IDL }) => {
     'reserve_tx_hash' : IDL.Text,
     'reserve_transfer_log_index' : IDL.Nat64,
   });
-  const Result_50 = IDL.Variant({
+  const Result_52 = IDL.Variant({
     'Ok' : IDL.Vec(IDL.Nat8),
     'Err' : ProtocolError,
   });
@@ -2685,7 +2734,7 @@ export const idlFactory = ({ IDL }) => {
     'collateral_payout_net_raw' : IDL.Nat64,
     'debt_e8s' : IDL.Nat64,
   });
-  const Result_51 = IDL.Variant({
+  const Result_53 = IDL.Variant({
     'Ok' : SpLiquidationReceipt,
     'Err' : ProtocolError,
   });
@@ -2696,7 +2745,7 @@ export const idlFactory = ({ IDL }) => {
     'vault_id' : IDL.Nat64,
     'payment' : SpLiquidationPayment,
   });
-  const Result_52 = IDL.Variant({
+  const Result_54 = IDL.Variant({
     'Ok' : StabilityPoolLiquidationResult,
     'Err' : ProtocolError,
   });
@@ -2711,7 +2760,7 @@ export const idlFactory = ({ IDL }) => {
     'chain_id' : IDL.Nat32,
     'success' : IDL.Bool,
   });
-  const Result_53 = IDL.Variant({
+  const Result_55 = IDL.Variant({
     'Ok' : ChainStabilityPoolLiquidationResult,
     'Err' : ProtocolError,
   });
@@ -2743,7 +2792,7 @@ export const idlFactory = ({ IDL }) => {
     'collateral_received_drops' : IDL.Nat64,
     'success' : IDL.Bool,
   });
-  const Result_54 = IDL.Variant({
+  const Result_56 = IDL.Variant({
     'Ok' : XrpSpAbsorbResult,
     'Err' : ProtocolError,
   });
@@ -2754,7 +2803,7 @@ export const idlFactory = ({ IDL }) => {
     'collateral_received_drops' : IDL.Nat64,
     'expires_at_ns' : IDL.Nat64,
   });
-  const Result_55 = IDL.Variant({
+  const Result_57 = IDL.Variant({
     'Ok' : XrpSpAbsorbPreflight,
     'Err' : ProtocolError,
   });
@@ -2764,13 +2813,13 @@ export const idlFactory = ({ IDL }) => {
     'Accepted' : XrpSpAbsorbResult,
     'RefundJournaled' : IDL.Null,
   });
-  const Result_56 = IDL.Variant({
+  const Result_58 = IDL.Variant({
     'Ok' : XrpSpAbsorbStatus,
     'Err' : ProtocolError,
   });
-  const Result_57 = IDL.Variant({ 'Ok' : IDL.Nat64, 'Err' : IDL.Text });
-  const Result_58 = IDL.Variant({ 'Ok' : IDL.Nat32, 'Err' : ProtocolError });
-  const Result_59 = IDL.Variant({ 'Ok' : Account, 'Err' : XrplIcusdError });
+  const Result_59 = IDL.Variant({ 'Ok' : IDL.Nat64, 'Err' : IDL.Text });
+  const Result_60 = IDL.Variant({ 'Ok' : IDL.Nat32, 'Err' : ProtocolError });
+  const Result_61 = IDL.Variant({ 'Ok' : Account, 'Err' : XrplIcusdError });
   return IDL.Service({
     'ack_vault_operation' : IDL.Func([VaultOperationIdArg], [Result], []),
     'acknowledge_three_usd_reserve_v2_client' : IDL.Func([], [Result_1], []),
@@ -3132,6 +3181,11 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Vec(PendingIcusdRefundView)],
         ['query'],
       ),
+    'get_my_three_usd_repayment' : IDL.Func(
+        [],
+        [IDL.Opt(ThreeUsdRepaymentReceipt)],
+        ['query'],
+      ),
     'get_my_xrp_claims' : IDL.Func(
         [],
         [IDL.Vec(IDL.Tuple(IDL.Nat64, XrpClaim))],
@@ -3290,6 +3344,11 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Opt(IDL.Principal)],
         ['query'],
       ),
+    'get_three_usd_repayment_quote' : IDL.Func(
+        [IDL.Nat64, IDL.Nat64],
+        [Result_23],
+        [],
+      ),
     'get_three_usd_reserve_ingress_enabled' : IDL.Func(
         [],
         [IDL.Bool],
@@ -3297,7 +3356,7 @@ export const idlFactory = ({ IDL }) => {
       ),
     'get_three_usd_reserve_inventory_page' : IDL.Func(
         [IDL.Opt(ThreeUsdReserveInventoryCursor), IDL.Nat16],
-        [Result_23],
+        [Result_24],
         ['query'],
       ),
     'get_treasury_principal' : IDL.Func(
@@ -3306,7 +3365,7 @@ export const idlFactory = ({ IDL }) => {
         ['query'],
       ),
     'get_treasury_stats' : IDL.Func([], [TreasuryStats], ['query']),
-    'get_unsupported_icrc_receipts' : IDL.Func([], [Result_24], ['query']),
+    'get_unsupported_icrc_receipts' : IDL.Func([], [Result_25], ['query']),
     'get_vault_count' : IDL.Func([], [IDL.Nat64], ['query']),
     'get_vault_history' : IDL.Func(
         [IDL.Nat64],
@@ -3318,8 +3377,8 @@ export const idlFactory = ({ IDL }) => {
         [GetEventsFilteredResponse],
         ['query'],
       ),
-    'get_vault_interest_rate' : IDL.Func([IDL.Nat64], [Result_25], ['query']),
-    'get_vault_operation_status' : IDL.Func([], [Result_26], ['query']),
+    'get_vault_interest_rate' : IDL.Func([IDL.Nat64], [Result_26], ['query']),
+    'get_vault_operation_status' : IDL.Func([], [Result_27], ['query']),
     'get_vaults' : IDL.Func(
         [IDL.Opt(IDL.Principal)],
         [IDL.Vec(CandidVault)],
@@ -3335,7 +3394,7 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Vec(IDL.Tuple(IDL.Nat64, XrpClaim))],
         ['query'],
       ),
-    'get_xrp_open_permits' : IDL.Func([], [Result_27], ['query']),
+    'get_xrp_open_permits' : IDL.Func([], [Result_28], ['query']),
     'get_xrp_pending_deposits' : IDL.Func(
         [],
         [IDL.Vec(IDL.Tuple(IDL.Nat64, XrpPendingDeposit))],
@@ -3349,14 +3408,14 @@ export const idlFactory = ({ IDL }) => {
     'get_xrp_schnorr_key_name' : IDL.Func([], [IDL.Text], ['query']),
     'get_xrp_vault_deposit_address' : IDL.Func(
         [IDL.Nat64, IDL.Opt(IDL.Nat64)],
-        [Result_28],
+        [Result_29],
         [],
       ),
     'get_xrpl_icusd_config' : IDL.Func([], [PublicXrplIcusdConfig], ['query']),
-    'get_xrpl_icusd_coverage' : IDL.Func([], [Result_29], []),
-    'get_xrpl_overflow_evidence' : IDL.Func([], [Result_30], ['query']),
-    'get_xrpl_quarantined_receipts' : IDL.Func([], [Result_30], ['query']),
-    'grant_xrp_open_permit' : IDL.Func([IDL.Principal], [Result_31], []),
+    'get_xrpl_icusd_coverage' : IDL.Func([], [Result_30], []),
+    'get_xrpl_overflow_evidence' : IDL.Func([], [Result_31], ['query']),
+    'get_xrpl_quarantined_receipts' : IDL.Func([], [Result_31], ['query']),
+    'grant_xrp_open_permit' : IDL.Func([IDL.Principal], [Result_32], []),
     'harvest_chain_interest' : IDL.Func([IDL.Nat32], [Result], []),
     'http_request' : IDL.Func([HttpRequest], [HttpResponse_1], ['query']),
     'icrc10_supported_standards' : IDL.Func(
@@ -3366,7 +3425,7 @@ export const idlFactory = ({ IDL }) => {
       ),
     'icrc21_canister_call_consent_message' : IDL.Func(
         [ConsentMessageRequest],
-        [Result_32],
+        [Result_33],
         [],
       ),
     'icrc28_trusted_origins' : IDL.Func(
@@ -3410,46 +3469,46 @@ export const idlFactory = ({ IDL }) => {
       ),
     'open_solana_vault' : IDL.Func(
         [IDL.Nat, IDL.Nat, IDL.Text],
-        [Result_33],
+        [Result_34],
         [],
       ),
     'open_vault' : IDL.Func(
         [IDL.Nat64, IDL.Opt(IDL.Principal)],
-        [Result_34],
+        [Result_35],
         [],
       ),
     'open_vault_and_borrow' : IDL.Func(
         [IDL.Nat64, IDL.Nat64, IDL.Opt(IDL.Principal)],
-        [Result_34],
+        [Result_35],
         [],
       ),
     'open_vault_and_borrow_v2' : IDL.Func(
         [OpenVaultAndBorrowV2Args],
-        [Result_34],
+        [Result_35],
         [],
       ),
-    'open_vault_v2' : IDL.Func([OpenVaultV2Args], [Result_34], []),
+    'open_vault_v2' : IDL.Func([OpenVaultV2Args], [Result_35], []),
     'open_vault_with_deposit' : IDL.Func(
         [IDL.Nat64, IDL.Opt(IDL.Principal)],
-        [Result_34],
+        [Result_35],
         [],
       ),
-    'open_xrp_vault' : IDL.Func([], [Result_35], []),
-    'operator_recover_pending_payout' : IDL.Func([IDL.Nat], [Result_36], []),
+    'open_xrp_vault' : IDL.Func([], [Result_36], []),
+    'operator_recover_pending_payout' : IDL.Func([IDL.Nat], [Result_37], []),
     'partial_liquidate_vault' : IDL.Func([VaultArg], [Result_6], []),
     'partial_repay_to_vault' : IDL.Func([VaultArg], [Result], []),
     'prepare_legacy_sp_burn_compensation' : IDL.Func(
         [IDL.Nat64],
-        [Result_37],
+        [Result_38],
         [],
       ),
-    'prepare_redemption_offer' : IDL.Func([IDL.Nat64], [Result_38], []),
+    'prepare_redemption_offer' : IDL.Func([IDL.Nat64], [Result_39], []),
     'prepare_vault51_nicp_redemption' : IDL.Func(
         [PrepareNicpRedemption],
         [Result_4],
         [],
       ),
-    'prepare_xrpl_repayment' : IDL.Func([PrepareRepaymentArg], [Result_39], []),
+    'prepare_xrpl_repayment' : IDL.Func([PrepareRepaymentArg], [Result_40], []),
     'provide_liquidity' : IDL.Func([IDL.Nat64], [Result], []),
     'rearm_unsent_legacy_three_usd_refund' : IDL.Func(
         [IDL.Nat],
@@ -3466,15 +3525,15 @@ export const idlFactory = ({ IDL }) => {
         [Result_1],
         [],
       ),
-    'reconcile_chain_supply' : IDL.Func([IDL.Nat32], [Result_40], []),
+    'reconcile_chain_supply' : IDL.Func([IDL.Nat32], [Result_41], []),
     'reconcile_cksol_icp_funding_from_block' : IDL.Func(
         [IDL.Nat64, IDL.Nat64],
-        [Result_41],
+        [Result_42],
         [],
       ),
     'reconcile_held_sp_interest_receipt' : IDL.Func(
         [PendingStabilityPoolInterestNotification, IDL.Vec(IDL.Nat8)],
-        [Result_31],
+        [Result_32],
         [],
       ),
     'reconcile_legacy_three_usd_refund_candidate_block' : IDL.Func(
@@ -3505,6 +3564,11 @@ export const idlFactory = ({ IDL }) => {
     'reconcile_reserve_redemption' : IDL.Func(
         [IDL.Opt(IDL.Nat64)],
         [Result_1],
+        [],
+      ),
+    'reconcile_three_usd_repayment' : IDL.Func(
+        [IDL.Nat64, IDL.Nat],
+        [Result_43],
         [],
       ),
     'reconcile_three_usd_reserve_ingress_candidate_block' : IDL.Func(
@@ -3538,10 +3602,10 @@ export const idlFactory = ({ IDL }) => {
         [Result_7],
         [],
       ),
-    'reconcile_xrpl_overflow_receipt' : IDL.Func([IDL.Text], [Result_42], []),
+    'reconcile_xrpl_overflow_receipt' : IDL.Func([IDL.Text], [Result_44], []),
     'reconcile_xrpl_quarantined_receipt' : IDL.Func(
         [IDL.Text],
-        [Result_42],
+        [Result_44],
         [],
       ),
     'recover_cksol_deposit_id' : IDL.Func(
@@ -3549,8 +3613,8 @@ export const idlFactory = ({ IDL }) => {
         [Result_10],
         [],
       ),
-    'recover_pending_payout' : IDL.Func([IDL.Nat], [Result_31], []),
-    'recover_pending_transfer' : IDL.Func([IDL.Nat64], [Result_31], []),
+    'recover_pending_payout' : IDL.Func([IDL.Nat], [Result_32], []),
+    'recover_pending_transfer' : IDL.Func([IDL.Nat64], [Result_32], []),
     'recover_stuck_chain_vault' : IDL.Func(
         [IDL.Nat32, IDL.Nat64],
         [Result_1],
@@ -3558,26 +3622,31 @@ export const idlFactory = ({ IDL }) => {
       ),
     'redeem_collateral' : IDL.Func([IDL.Principal, IDL.Nat64], [Result_6], []),
     'redeem_icp' : IDL.Func([IDL.Nat64], [Result_6], []),
-    'redeem_quoted' : IDL.Func([RedeemQuotedRequest], [Result_43], []),
+    'redeem_quoted' : IDL.Func([RedeemQuotedRequest], [Result_45], []),
     'redeem_reserves' : IDL.Func(
         [IDL.Nat64, IDL.Opt(IDL.Principal)],
-        [Result_44],
+        [Result_46],
         [],
       ),
-    'refresh_chain_hot_wallet_balance' : IDL.Func([IDL.Nat32], [Result_45], []),
+    'refresh_chain_hot_wallet_balance' : IDL.Func([IDL.Nat32], [Result_47], []),
     'refresh_vault51_redemption_claim' : IDL.Func([], [Result_4], []),
     'refund_stability_pool_burn' : IDL.Func(
         [IDL.Nat64, IDL.Nat64, SpWritedownProof],
-        [Result_46],
+        [Result_48],
         [],
       ),
     'register_chain' : IDL.Func([RegisterChainArg], [Result_1], []),
     'register_ckdoge_collateral' : IDL.Func([], [Result_1], []),
     'register_cksol_collateral' : IDL.Func([], [Result_1], []),
     'register_xrp_collateral' : IDL.Func([], [Result_1], []),
-    'repay_and_close_vault' : IDL.Func([VaultArg], [Result_47], []),
+    'repay_and_close_vault' : IDL.Func([VaultArg], [Result_49], []),
     'repay_to_vault' : IDL.Func([VaultArg], [Result], []),
     'repay_to_vault_with_stable' : IDL.Func([VaultArgWithToken], [Result], []),
+    'repay_to_vault_with_three_usd' : IDL.Func(
+        [ThreeUsdRepaymentArg],
+        [Result_43],
+        [],
+      ),
     'reset_bot_budget' : IDL.Func([IDL.Nat64], [Result_1], []),
     'resolve_pending_treasury_stable_transfer' : IDL.Func(
         [IDL.Nat],
@@ -3590,17 +3659,17 @@ export const idlFactory = ({ IDL }) => {
         [],
       ),
     'resolve_xrpl_claim' : IDL.Func([ResolveClaimArg], [Result_7], []),
-    'resume_cksol_icp_payment' : IDL.Func([IDL.Nat64], [Result_41], []),
+    'resume_cksol_icp_payment' : IDL.Func([IDL.Nat64], [Result_42], []),
     'resume_xrpl_operation' : IDL.Func([IDL.Nat64], [Result_7], []),
     'retire_stability_pool_liquidate_with_reserves_v2' : IDL.Func(
         [IDL.Nat64, IDL.Nat64, IDL.Nat64, IDL.Nat64, IDL.Principal],
-        [Result_48],
+        [Result_50],
         [],
       ),
     'retry_pending_borrow_fee_mint' : IDL.Func([IDL.Nat], [Result_1], []),
     'retry_xrpl_fee_mint' : IDL.Func([IDL.Nat64], [Result_7], []),
-    'revoke_xrp_open_permit' : IDL.Func([IDL.Principal], [Result_31], []),
-    'run_xrpl_issuer_setup_step' : IDL.Func([], [Result_49], []),
+    'revoke_xrp_open_permit' : IDL.Func([IDL.Principal], [Result_32], []),
+    'run_xrpl_issuer_setup_step' : IDL.Func([], [Result_51], []),
     'set_amm1_canister' : IDL.Func([IDL.Principal], [Result_1], []),
     'set_amm1_pool_id' : IDL.Func([IDL.Text], [Result_1], []),
     'set_borrowing_fee' : IDL.Func([IDL.Float64], [Result_1], []),
@@ -3881,57 +3950,57 @@ export const idlFactory = ({ IDL }) => {
     'solana_settlement_address' : IDL.Func([], [Result_2], []),
     'solana_sign_test_transfer' : IDL.Func(
         [IDL.Text, IDL.Nat64],
-        [Result_50],
+        [Result_52],
         [],
       ),
     'stability_pool_cancel_liquidation' : IDL.Func(
         [IDL.Vec(IDL.Nat8)],
-        [Result_51],
+        [Result_53],
         [],
       ),
     'stability_pool_cancel_liquidation_bound' : IDL.Func(
         [SpLiquidationRequest, IDL.Principal],
-        [Result_51],
+        [Result_53],
         [],
       ),
     'stability_pool_execute_liquidation' : IDL.Func(
         [IDL.Vec(IDL.Nat8)],
-        [Result_51],
+        [Result_53],
         [],
       ),
     'stability_pool_liquidate' : IDL.Func(
         [IDL.Nat64, IDL.Nat64],
-        [Result_52],
+        [Result_54],
         [],
       ),
     'stability_pool_liquidate_chain_vault' : IDL.Func(
         [IDL.Nat64, IDL.Nat64, SpWritedownProof],
-        [Result_53],
+        [Result_55],
         [],
       ),
     'stability_pool_liquidate_debt_burned' : IDL.Func(
         [IDL.Nat64, IDL.Nat64, SpWritedownProof],
-        [Result_52],
+        [Result_54],
         [],
       ),
     'stability_pool_liquidate_with_reserves' : IDL.Func(
         [IDL.Nat64, IDL.Nat64, IDL.Nat64, IDL.Principal],
-        [Result_52],
+        [Result_54],
         [],
       ),
     'stability_pool_liquidate_with_reserves_v2' : IDL.Func(
         [IDL.Nat64, IDL.Nat64, IDL.Nat64, IDL.Nat64, IDL.Principal],
-        [Result_52],
+        [Result_54],
         [],
       ),
     'stability_pool_liquidate_xrp_vault' : IDL.Func(
         [XrpSpAbsorbRequest],
-        [Result_54],
+        [Result_56],
         [],
       ),
     'stability_pool_liquidation_status' : IDL.Func(
         [IDL.Vec(IDL.Nat8)],
-        [Result_51],
+        [Result_53],
         ['query'],
       ),
     'stability_pool_preflight_chain_absorb' : IDL.Func(
@@ -3941,32 +4010,32 @@ export const idlFactory = ({ IDL }) => {
       ),
     'stability_pool_preflight_xrp_absorb' : IDL.Func(
         [IDL.Nat64, IDL.Nat64],
-        [Result_55],
+        [Result_57],
         [],
       ),
     'stability_pool_prepare_liquidation' : IDL.Func(
         [SpLiquidationRequest],
-        [Result_51],
+        [Result_53],
         [],
       ),
     'stability_pool_reconcile_liquidation_payment' : IDL.Func(
         [IDL.Vec(IDL.Nat8), IDL.Nat64],
-        [Result_51],
+        [Result_53],
         [],
       ),
     'stability_pool_reconcile_liquidation_payout' : IDL.Func(
         [IDL.Vec(IDL.Nat8), IDL.Nat64],
-        [Result_51],
+        [Result_53],
         [],
       ),
     'stability_pool_reconcile_liquidation_protocol_fee' : IDL.Func(
         [IDL.Vec(IDL.Nat8), IDL.Nat64],
-        [Result_51],
+        [Result_53],
         [],
       ),
     'stability_pool_release_xrp_absorb_preflight' : IDL.Func(
         [IDL.Nat64, IDL.Nat64],
-        [Result_31],
+        [Result_32],
         [],
       ),
     'stability_pool_settle_xrp_claim' : IDL.Func(
@@ -3976,15 +4045,15 @@ export const idlFactory = ({ IDL }) => {
       ),
     'stability_pool_xrp_absorb_status' : IDL.Func(
         [XrpSpAbsorbRequest],
-        [Result_56],
+        [Result_58],
         [],
       ),
     'stability_pool_xrp_claim_outstanding' : IDL.Func(
         [IDL.Nat64, IDL.Principal],
-        [Result_31],
+        [Result_32],
         [],
       ),
-    'start_cksol_deposit' : IDL.Func([], [Result_57], []),
+    'start_cksol_deposit' : IDL.Func([], [Result_59], []),
     'start_cksol_deposit_paid' : IDL.Func(
         [IDL.Nat64, IDL.Nat64],
         [Result_9],
@@ -3992,10 +4061,10 @@ export const idlFactory = ({ IDL }) => {
       ),
     'start_cksol_deposit_with_icp' : IDL.Func(
         [IDL.Nat64, IDL.Nat64, IDL.Nat64, IDL.Nat64, IDL.Nat64],
-        [Result_41],
+        [Result_42],
         [],
       ),
-    'submit_burn_proof' : IDL.Func([IDL.Nat32, IDL.Text], [Result_58], []),
+    'submit_burn_proof' : IDL.Func([IDL.Nat32, IDL.Text], [Result_60], []),
     'sweep_xrp_pending_open' : IDL.Func([IDL.Nat64], [Result_1], []),
     'unfreeze_protocol' : IDL.Func([], [Result_1], []),
     'update_collateral_config' : IDL.Func(
@@ -4003,7 +4072,7 @@ export const idlFactory = ({ IDL }) => {
         [Result_1],
         [],
       ),
-    'verify_xrpl_icusd_minting_account' : IDL.Func([], [Result_59], []),
+    'verify_xrpl_icusd_minting_account' : IDL.Func([], [Result_61], []),
     'withdraw_and_close_vault' : IDL.Func([IDL.Nat64], [Result_11], []),
     'withdraw_chain_collateral' : IDL.Func(
         [IDL.Nat64, IDL.Nat, IDL.Text],
