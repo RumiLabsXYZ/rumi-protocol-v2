@@ -1,0 +1,12 @@
+{
+  "identityName": "rumi_identity",
+  "principalFromCurrentCli": "fd7h3-mgmok-dmojz-awmxl-k7eqn-37mcv-jjkxp-parnt-ehngl-l2z3m-kae",
+  "source": "icp identity principal --identity rumi_identity",
+  "explicitCommit": true,
+  "explicitPrepare": true,
+  "explicitManagePermissions": false,
+  "isAlsoController": true,
+  "authorizationNotInferredFromControllerMembership": true,
+  "permissionChanges": 0,
+  "uploadOrActivationAuthorityStillRequiresApproval": true
+}

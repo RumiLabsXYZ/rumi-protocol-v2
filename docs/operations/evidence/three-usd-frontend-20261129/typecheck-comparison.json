@@ -1,0 +1,158 @@
+{
+  "baselineSource": "bc6b591ca590bd7d71003340a5e427f4452d1413",
+  "composedSource": "e4d5b47d5d2412eb1c864cd75290fa7afd2c4e9d",
+  "baselineErrors": 34,
+  "composedErrors": 34,
+  "sameErrors": true,
+  "introducedErrors": [],
+  "resolvedErrors": [],
+  "diagnostics": [
+    {
+      "location": "src/lib/components/wallet/WalletRecoveryNavigation.spec.ts:46:15",
+      "message": "Error: Property 'set' does not exist on type '{ subscribe: (this: void, run: Subscriber<WalletState>, invalidate?: (() => void) | undefined) => Unsubscriber; pnp: { readonly config: GlobalPnpConfig; readonly adapter: AdapterConfig; ... 12 more ...; getSignerAgent(): Promise<...>; }; ... 7 more ...; getActor(canisterId: string, idl: any): Promise<...>; }'. "
+    },
+    {
+      "location": "src/lib/config.ts:65:40",
+      "message": "Error: This comparison appears to be unintentional because the types '\"bfnu3-6aaaa-aaaab-qhanq-cai\"' and '\"\"' have no overlap. "
+    },
+    {
+      "location": "src/lib/services/explorer/analyticsService.ts:138:50",
+      "message": "Error: Argument of type '{ from_ts: bigint[]; to_ts: bigint[]; limit: number[]; offset: []; }' is not assignable to parameter of type 'RangeQuery'."
+    },
+    {
+      "location": "src/lib/services/explorer/analyticsService.ts:152:52",
+      "message": "Error: Argument of type '{ from_ts: bigint[]; to_ts: bigint[]; limit: number[]; offset: []; }' is not assignable to parameter of type 'RangeQuery'."
+    },
+    {
+      "location": "src/lib/services/explorer/analyticsService.ts:166:56",
+      "message": "Error: Argument of type '{ from_ts: bigint[]; to_ts: bigint[]; limit: number[]; offset: []; }' is not assignable to parameter of type 'RangeQuery'."
+    },
+    {
+      "location": "src/lib/services/explorer/analyticsService.ts:180:51",
+      "message": "Error: Argument of type '{ from_ts: bigint[]; to_ts: bigint[]; limit: number[]; offset: []; }' is not assignable to parameter of type 'RangeQuery'."
+    },
+    {
+      "location": "src/lib/services/explorer/analyticsService.ts:197:50",
+      "message": "Error: Argument of type '{ from_ts: bigint[]; to_ts: bigint[]; limit: number[]; offset: []; }' is not assignable to parameter of type 'RangeQuery'."
+    },
+    {
+      "location": "src/lib/services/explorer/analyticsService.ts:215:4",
+      "message": "Error: Argument of type '{ from_ts: bigint[]; to_ts: bigint[]; limit: number[]; offset: []; }' is not assignable to parameter of type 'RangeQuery'."
+    },
+    {
+      "location": "src/lib/services/explorer/analyticsService.ts:234:4",
+      "message": "Error: Argument of type '{ from_ts: bigint[]; to_ts: bigint[]; limit: number[]; offset: []; }' is not assignable to parameter of type 'RangeQuery'."
+    },
+    {
+      "location": "src/lib/services/explorer/analyticsService.ts:376:52",
+      "message": "Error: Argument of type '{ from_ts: bigint[]; to_ts: bigint[]; limit: number[]; offset: []; }' is not assignable to parameter of type 'RangeQuery'."
+    },
+    {
+      "location": "src/lib/services/explorer/analyticsService.ts:392:52",
+      "message": "Error: Argument of type '{ from_ts: bigint[]; to_ts: bigint[]; limit: number[]; offset: []; }' is not assignable to parameter of type 'RangeQuery'."
+    },
+    {
+      "location": "src/lib/services/explorer/analyticsService.ts:408:57",
+      "message": "Error: Argument of type '{ from_ts: bigint[]; to_ts: bigint[]; limit: number[]; offset: []; }' is not assignable to parameter of type 'RangeQuery'."
+    },
+    {
+      "location": "src/lib/services/explorer/collateralConfigQuery.ts:32:2",
+      "message": "Error: Type '(Awaited<NonNullable<T>> | null)[]' is not assignable to type 'T[]'."
+    },
+    {
+      "location": "src/lib/services/explorer/collateralConfigQuery.ts:32:44",
+      "message": "Error: A type predicate's type must be assignable to its parameter's type."
+    },
+    {
+      "location": "src/lib/services/protocol/vaultMarginRecovery.spec.ts:38:41",
+      "message": "Error: Object is possibly 'undefined'. "
+    },
+    {
+      "location": "src/lib/services/protocol/vaultMarginRecovery.spec.ts:46:9",
+      "message": "Error: Object is possibly 'undefined'. "
+    },
+    {
+      "location": "src/lib/services/stabilityPool.ts:13:8",
+      "message": "Error: Cannot find module '../../../../declarations/stability_pool/stability_pool.did' or its corresponding type declarations. "
+    },
+    {
+      "location": "src/lib/services/stabilityPool.ts:222:14",
+      "message": "Error: Property 'agent' does not exist on type 'WalletState'. "
+    },
+    {
+      "location": "src/lib/services/stabilityPool.ts:29:18",
+      "message": "Error: Property 'agent' does not exist on type 'WalletState'. "
+    },
+    {
+      "location": "src/lib/services/stabilityPool.ts:31:25",
+      "message": "Error: Property 'agent' does not exist on type 'WalletState'. "
+    },
+    {
+      "location": "src/lib/services/stabilityPool.ts:3:29",
+      "message": "Error: Cannot find module '../../../../declarations/stability_pool' or its corresponding type declarations. "
+    },
+    {
+      "location": "src/lib/utils/bitcoinBorrowPage.fixture.spec.ts:89:37",
+      "message": "Error: Type 'Mock<(account: unknown) => Promise<string>>' is not assignable to type 'Mock<() => Promise<string>>'."
+    },
+    {
+      "location": "src/routes/docs/parameters/+page.svelte:580:26",
+      "message": "Error: Argument of type 'string | number' is not assignable to parameter of type 'number'."
+    },
+    {
+      "location": "src/routes/docs/parameters/+page.svelte:580:52",
+      "message": "Error: Argument of type 'string | number' is not assignable to parameter of type 'number'."
+    },
+    {
+      "location": "src/routes/docs/parameters/+page.svelte:581:28",
+      "message": "Error: Argument of type 'string | number' is not assignable to parameter of type 'number'."
+    },
+    {
+      "location": "src/routes/docs/parameters/+page.svelte:582:159",
+      "message": "Error: Property 'toFixed' does not exist on type 'string | number'."
+    },
+    {
+      "location": "src/routes/docs/parameters/+page.svelte:582:25",
+      "message": "Error: Argument of type 'string | number' is not assignable to parameter of type 'number'."
+    },
+    {
+      "location": "src/routes/docs/redemptions/+page.svelte:184:33",
+      "message": "Error: Argument of type 'string | number' is not assignable to parameter of type 'number'."
+    },
+    {
+      "location": "src/routes/docs/redemptions/+page.svelte:184:64",
+      "message": "Error: Argument of type 'string | number' is not assignable to parameter of type 'number'."
+    },
+    {
+      "location": "src/routes/docs/redemptions/+page.svelte:185:35",
+      "message": "Error: Argument of type 'string | number' is not assignable to parameter of type 'number'."
+    },
+    {
+      "location": "src/routes/docs/redemptions/+page.svelte:186:166",
+      "message": "Error: Property 'toFixed' does not exist on type 'string | number'."
+    },
+    {
+      "location": "src/routes/docs/redemptions/+page.svelte:186:32",
+      "message": "Error: Argument of type 'string | number' is not assignable to parameter of type 'number'."
+    },
+    {
+      "location": "src/routes/treasury/+page.svelte:310:26",
+      "message": "Error: 'pendingWithdrawal' is possibly 'null'. (ts)"
+    },
+    {
+      "location": "src/routes/treasury/+page.svelte:340:49",
+      "message": "Error: Property 'ownerPrincipal' does not exist on type 'never'. (ts)"
+    }
+  ],
+  "finalSource": "c57968baee294d150322ab6f676e5502d5ab2ea1",
+  "finalErrors": 34,
+  "finalWarnings": 67,
+  "sameFinalErrors": true,
+  "sameFinalDiagnosticMultiset": true,
+  "relocatedDiagnostics": [
+    {
+      "before": "src/lib/config.ts:65:40",
+      "after": "src/lib/config.ts:66:40"
+    }
+  ]
+}

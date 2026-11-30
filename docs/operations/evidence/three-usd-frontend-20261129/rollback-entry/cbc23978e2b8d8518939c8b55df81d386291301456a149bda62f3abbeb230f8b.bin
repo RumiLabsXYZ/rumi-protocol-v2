@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" href="rumilogo-vector-v2_inset2.png" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link href="/_app/immutable/entry/start.CXv3UKQC.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/BAZJ8LJN.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/COteTI9X.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/W7n9Sct3.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/CEYdTy4I.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/-UyI9lYi.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/D1l5bkRq.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/B0XwC4Ot.js" rel="modulepreload">
+		<link href="/_app/immutable/entry/app.CDpwKZM1.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/Dp1pzeXC.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/Bzak7iHL.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/n4xrJX3r.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/C51rDmvL.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/Bh2-WwpA.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/DlpcdlQZ.js" rel="modulepreload">
+		<link href="/_app/immutable/nodes/0.2j_s2fiK.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/BpDLNJe2.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/Dl6l5tHy.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/CiFEcVoV.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/CyEGbIf2.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/BbblB08r.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/C7YJlRmi.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/nDU_d_No.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/Dca2_5JM.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/RxPzJ2dy.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/0DNq5fj2.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/DRyb9KAW.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/BYQe1SbX.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/C9pRJ20c.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/B1-URU0s.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/Bfc47y5P.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/BwYqaRXM.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/Ibz8dJjL.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/BGGTUj09.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/D9vIlMee.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/xD8jHz4l.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/DJ3Mxwni.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/XZ_Yslaq.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/CS4vOtgv.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/DFj8ODNE.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/BZWmNg8z.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/Cri9FIyl.js" rel="modulepreload">
+		
+		<link href="/_app/immutable/assets/XrpDepositTagNotice.DuXqEeKq.css" rel="stylesheet">
+		<link href="/_app/immutable/assets/CurrentSeasonStatus.AY6gyej4.css" rel="stylesheet">
+		<link href="/_app/immutable/assets/0.BwTa53Zm.css" rel="stylesheet">
+		<title>Rumi Protocol</title>
+		<meta name="cache-bust" content="20251002-2">
+		<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+		<meta http-equiv="Pragma" content="no-cache">
+		<meta http-equiv="Expires" content="0">
+	</head>
+	<body data-sveltekit-preload-data="hover">
+		<div>
+			<script>
+				{
+					__sveltekit_aa9gmv = {
+						base: ""
+					};
+
+					const element = document.currentScript.parentElement;
+
+					Promise.all([
+						import("/_app/immutable/entry/start.CXv3UKQC.js"),
+						import("/_app/immutable/entry/app.CDpwKZM1.js")
+					]).then(([kit, app]) => {
+						kit.start(app, element);
+					});
+				}
+			</script>
+		</div>
+	</body>
+</html>

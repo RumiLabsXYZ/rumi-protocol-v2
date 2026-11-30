@@ -1,0 +1,23 @@
+{
+  "capturedAt": "2026-11-30T05:42:04.747Z",
+  "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+  "semanticReadOnly": true,
+  "anonymousCaller": true,
+  "permissionChanges": 0,
+  "permissions": {
+    "Commit": [
+      "fd7h3-mgmok-dmojz-awmxl-k7eqn-37mcv-jjkxp-parnt-ehngl-l2z3m-kae"
+    ],
+    "Prepare": [
+      "fd7h3-mgmok-dmojz-awmxl-k7eqn-37mcv-jjkxp-parnt-ehngl-l2z3m-kae"
+    ],
+    "ManagePermissions": []
+  },
+  "controllersFromCertifiedBaseline": [
+    "cpbhu-5iaaa-aaaad-aalta-cai",
+    "e3mmv-5qaaa-aaaah-aadma-cai",
+    "m66jx-eiaaa-aaaap-quumq-cai",
+    "mi66c-zqlu4-4kxd6-2gtp7-szg5v-6a62a-geoty-fahu5-4trje-xyfby-wqe",
+    "fd7h3-mgmok-dmojz-awmxl-k7eqn-37mcv-jjkxp-parnt-ehngl-l2z3m-kae"
+  ]
+}

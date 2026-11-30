@@ -1,0 +1,51 @@
+{
+  "previewOnly": true,
+  "executableAuthorization": false,
+  "actualReturnedBatchAndChunkIdsMustBeBoundToApprovedSha256Rows": true,
+  "allowedVariants": [
+    "CreateAsset",
+    "SetAssetContent"
+  ],
+  "forbiddenVariants": [
+    "DeleteAsset",
+    "UnsetAssetContent",
+    "SetAssetProperties",
+    "Clear"
+  ],
+  "rows": [
+    {
+      "phase": "stage",
+      "file": "commit-stage.preview.bin",
+      "createAssetOperations": 105,
+      "setAssetContentOperations": 315,
+      "operations": 420,
+      "encodedBytesAtBatch0": 200779,
+      "sha256": "613526467ceb96320f6a7b361ce4a827e5bc1ee030b3a8adaeb9ea5044bf1fea",
+      "syntheticBatchId": "0",
+      "syntheticChunkIds": true
+    },
+    {
+      "phase": "activate",
+      "file": "commit-activate.preview.bin",
+      "createAssetOperations": 0,
+      "setAssetContentOperations": 6,
+      "operations": 6,
+      "encodedBytesAtBatch0": 565,
+      "sha256": "73a92a1e1307bc0133f53b2645f6fb7bde8140d0b5a26c89d80b90a80edef8e7",
+      "syntheticBatchId": "0",
+      "syntheticChunkIds": true
+    },
+    {
+      "phase": "rollback",
+      "file": "commit-rollback.preview.bin",
+      "createAssetOperations": 0,
+      "setAssetContentOperations": 6,
+      "operations": 6,
+      "encodedBytesAtBatch0": 565,
+      "sha256": "a2a3c211eca8e713f6732d38e2a380999077e4329bfbda7a9998ff20290d4a82",
+      "syntheticBatchId": "0",
+      "syntheticChunkIds": true
+    }
+  ],
+  "remoteCalls": 0
+}

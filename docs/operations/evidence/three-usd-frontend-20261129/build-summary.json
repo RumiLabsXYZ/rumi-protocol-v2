@@ -1,0 +1,24 @@
+{
+  "source": "c57968baee294d150322ab6f676e5502d5ab2ea1",
+  "command": "GOMAXPROCS=1 DFX_NETWORK=ic NODE_ENV=production npm run build --workspace=src/vault_frontend",
+  "productionBuildRuns": 1,
+  "exitCode": 0,
+  "rawLogSha256": "98c4cbdfaf4ee0bd67248a13c1503b4ed4f09a4bfcade62843104c0b799ffb3c",
+  "identityAndDomainVerifierPassed": true,
+  "sevenServiceDiscoveryGenerationPassed": true,
+  "tests": {
+    "files": 4,
+    "passed": 71,
+    "scope": "64repayment plus7preservedSeason2 tests"
+  },
+  "typecheck": {
+    "baselineErrors": 34,
+    "finalErrors": 34,
+    "baselineWarnings": 67,
+    "finalWarnings": 67,
+    "introducedErrors": 0,
+    "fullTypecheckPassed": false
+  },
+  "remoteUploadCalls": 0,
+  "assetActivationCalls": 0
+}

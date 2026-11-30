@@ -1,0 +1,81 @@
+{
+  "servedSource": "a0dc00e6be6e4491443ec2d1cebffc7a5a81c359",
+  "servedFrontendTree": "a29199ea4ec073d28b423a9692335554b64cecf8",
+  "files": [
+    {
+      "path": "src/vault_frontend/src/lib/components/points/CurrentSeasonStatus.svelte",
+      "sourceBlob": "fee61d1668f6d4123ed5ac0498840f7bf4486d70",
+      "sha256": "f4b24e285be98b6252b966307cca4051141f7dc0ea538ffe4e5975d775c77a05",
+      "byteExactPreservation": true
+    },
+    {
+      "path": "src/vault_frontend/src/lib/components/points/SeasonBar.svelte",
+      "sourceBlob": "3013f77faa4c1cef2ef2ec4f18cd871026f6a1b2",
+      "sha256": "d6f4d0156dfae1e8b50c7a2964fbbcaddb8a46c468eae4f63d1a260ac25aa35e",
+      "byteExactPreservation": true
+    },
+    {
+      "path": "src/vault_frontend/src/lib/config.ts",
+      "sourceBlob": "6604bacdf84b97f81123460b1e0a353efd7ba1ea",
+      "sha256": "369cd55fc3e0e3f95570448add42af59e456a05469233d06c4096e138d6bc0f6",
+      "byteExactPreservation": true
+    },
+    {
+      "path": "src/vault_frontend/src/lib/services/currentSeasonService.test.ts",
+      "sourceBlob": "94a9c728ad298351e7aa4fd69f604a00dae63bd7",
+      "sha256": "374e97e407d27c2742370f5e044b179468e18fd4358d39fe9868305efe03ad50",
+      "byteExactPreservation": true
+    },
+    {
+      "path": "src/vault_frontend/src/lib/services/currentSeasonService.ts",
+      "sourceBlob": "25f42d70afafca9b1c5aa4812287f2ad3b76cad4",
+      "sha256": "104da8773da5b66fa89efbf81fc3c3a7bdbb22f4c0a368bebdba0dadcfba2669",
+      "byteExactPreservation": true
+    },
+    {
+      "path": "src/vault_frontend/src/lib/utils/currentSeason.test.ts",
+      "sourceBlob": "d2918d32b9499f403d31b1fbf8c460f0c6c6d7c9",
+      "sha256": "6577a2c8b8f2b2be44524873de550e02eeedb0a1c678b6a52831c1c421f7db1a",
+      "byteExactPreservation": true
+    },
+    {
+      "path": "src/vault_frontend/src/lib/utils/currentSeason.ts",
+      "sourceBlob": "719791c121b3cf20290ace332a083cc512a4cdbe",
+      "sha256": "af62e4156612c4e60f8d7b752dd101069ab525f7fcfb6aec804881348f4d67ab",
+      "byteExactPreservation": true
+    },
+    {
+      "path": "src/vault_frontend/src/routes/points/+page.svelte",
+      "sourceBlob": "9d45278de9c9a2b3c9b5f51abc1685213e70c93c",
+      "sha256": "13e8856c456949edb42a341f8240dcdfae525b4aa8b0da607cd487e9d0d9afd0",
+      "byteExactPreservation": true
+    }
+  ],
+  "scope": "preserve already-served Season2 display only; no accounting, claims, state, or canister changes",
+  "dependencyOwner": "Adrian",
+  "requiredExistingDeclarationPaths": [
+    "src/declarations/rumi_points_season2/rumi_points_season2.did",
+    "src/declarations/rumi_points_season2/rumi_points_season2.did.js",
+    "src/declarations/rumi_points_season2/rumi_points_season2.did.d.ts"
+  ],
+  "dependencyStatus": "Preserved byte-for-byte by Adrian at8f79a007; verified against served source",
+  "dependencyCommit": "8f79a007",
+  "frontendCommit": "c57968baee294d150322ab6f676e5502d5ab2ea1",
+  "declarationFiles": [
+    {
+      "path": "src/declarations/rumi_points_season2/rumi_points_season2.did",
+      "sha256": "6ca6828b6e40d2479961e5ceccaad2694c01b9c4fdc9bc1ffdca2581411a9bcf",
+      "byteExactPreservation": true
+    },
+    {
+      "path": "src/declarations/rumi_points_season2/rumi_points_season2.did.js",
+      "sha256": "727245c4b688baf5cf9c5252f342c8a5a4a3294a0e105492b6dd381ea4e51417",
+      "byteExactPreservation": true
+    },
+    {
+      "path": "src/declarations/rumi_points_season2/rumi_points_season2.did.d.ts",
+      "sha256": "d75e3b015fd664bac3b8257a84597162da1cb6e427c170eed88bb1836674e35f",
+      "byteExactPreservation": true
+    }
+  ]
+}

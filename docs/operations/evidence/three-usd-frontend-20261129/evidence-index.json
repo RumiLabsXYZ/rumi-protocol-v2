@@ -1,0 +1,146 @@
+{
+  "buildSource": "c57968baee294d150322ab6f676e5502d5ab2ea1",
+  "files": [
+    {
+      "path": "artifact-manifest.json",
+      "sha256": "3f3030472c1cac87198cbea52c4c876f22f038122935171c4b73663623cd0aa6",
+      "bytes": 131307
+    },
+    {
+      "path": "baseline-preservation.json",
+      "sha256": "24040445ebb23e058471574d92799bb87541410e7dd6d06c4fa3d260e1d9b93a",
+      "bytes": 1240562
+    },
+    {
+      "path": "build-summary.json",
+      "sha256": "f37b3814b0c7e8807576c98e395ebabd6c6fedf49cca21ba06a563f2baadbe8d",
+      "bytes": 737
+    },
+    {
+      "path": "check-route-markers.mjs",
+      "sha256": "39ba8f2f6bef4533e70e62ac3ce649e601e9de9cbcdbb19f4008116850d80ac6",
+      "bytes": 1652
+    },
+    {
+      "path": "commit-activate.preview.bin",
+      "sha256": "73a92a1e1307bc0133f53b2645f6fb7bde8140d0b5a26c89d80b90a80edef8e7",
+      "bytes": 565
+    },
+    {
+      "path": "commit-rollback.preview.bin",
+      "sha256": "a2a3c211eca8e713f6732d38e2a380999077e4329bfbda7a9998ff20290d4a82",
+      "bytes": 565
+    },
+    {
+      "path": "commit-stage.preview.bin",
+      "sha256": "613526467ceb96320f6a7b361ce4a827e5bc1ee030b3a8adaeb9ea5044bf1fea",
+      "bytes": 200779
+    },
+    {
+      "path": "dispatch-manifest.json",
+      "sha256": "27b77a6280a945463334f202bcd2a4f72d8e61a3cc3ca30e84b48f0efca10d0e",
+      "bytes": 581728
+    },
+    {
+      "path": "encode-operation-previews.mjs",
+      "sha256": "3f1b8c45258fa5b9e6019c8e7aa012010f913c5b312027aee41a1b61a3d504aa",
+      "bytes": 2598
+    },
+    {
+      "path": "freeze-artifact.mjs",
+      "sha256": "cc23916b23221bd09ed1fd0e541e222e37de2027282d4e208844b8ab688372a0",
+      "bytes": 10023
+    },
+    {
+      "path": "frontend-live-idl.mjs",
+      "sha256": "20f32f0c55067d8f969b83e1f6f8d0fd7f4851298d4d37be0cc15ff75b70eebe",
+      "bytes": 10296
+    },
+    {
+      "path": "frontend-preservation.json",
+      "sha256": "0b796ca0671626994b2e97b9bfb7fa95a823273b0241eadba9fae98a87a85b0b",
+      "bytes": 3579
+    },
+    {
+      "path": "operation-previews.json",
+      "sha256": "3cd0d6f88c94fd6a6dd79fb4ed673352dd372ae48514aaf76147d0793395f3a8",
+      "bytes": 1441
+    },
+    {
+      "path": "permissions-before.json",
+      "sha256": "b996572ec1ed2ca2059123152fa64bb74f83384809d9e7dec12b89edbbe8cf28",
+      "bytes": 705
+    },
+    {
+      "path": "publisher-authority.json",
+      "sha256": "807ee3413d3aa6d6b6f2d90783f4e345b2d9d96e6f70782143398d1d51440a46",
+      "bytes": 462
+    },
+    {
+      "path": "reachable.mjs",
+      "sha256": "37522d4a556802d384617fd030108a7ce54b173f15049435b6f4fd75bcaa9780",
+      "bytes": 1150
+    },
+    {
+      "path": "read-asset-baseline.mjs",
+      "sha256": "7f47e417cbe945b3ae1ff32f1c4ea41f12a63d18c29fbee365ad62183294fa4b",
+      "bytes": 3845
+    },
+    {
+      "path": "read-permissions-and-rollback.mjs",
+      "sha256": "f062fc894fa9223e6a5d7eb4231dd92df95dea113f4a49e63b3f732cbbe1f82b",
+      "bytes": 3126
+    },
+    {
+      "path": "rollback-entry/20cf5e08f094e79e535b015e847b5f0e8bdcd36b9f18e478b614122371124d28.bin",
+      "sha256": "b758607db4ef44bc103e5d51c072f974adad37e7a44004d4ad8fe7b834773045",
+      "bytes": 786
+    },
+    {
+      "path": "rollback-entry/5fc6affb70636a812e51e71e1137328fa176712076a2d326c8696c0f24748453.bin",
+      "sha256": "6fca0b3b350af41c53504a8171301c48a7e63240879db68a0ef1e91f9a2dffb4",
+      "bytes": 27
+    },
+    {
+      "path": "rollback-entry/cbc23978e2b8d8518939c8b55df81d386291301456a149bda62f3abbeb230f8b.bin",
+      "sha256": "303076264d87c2ede9a252f5bcd4aeb91aa0000fa8c99e7c38d68e8df982bcb7",
+      "bytes": 4130
+    },
+    {
+      "path": "rollback-entry/cc417cfe27ac56a4eeb0c7ef3c3460985a1b2c9bd8f3e4469895ace5507a9def.bin",
+      "sha256": "12afc3c9470759f58a1e84b025d9603130bb1ec3814c1a20632e2f1d4cea542d",
+      "bytes": 976
+    },
+    {
+      "path": "rollback-entry/d589742ef579812e89287f61a3e03c4b34482603928ad6f2be4c5d9efb5626fb.bin",
+      "sha256": "f8a318597ee6f1f59c28d0ce5b01f2126cda6663e840935fb87adc4421e8195f",
+      "bytes": 47
+    },
+    {
+      "path": "rollback-entry/f768928d4125737b3f45b00437bcf64fcacd01787aef52fb5f65cbf4cb7f6534.bin",
+      "sha256": "5752faf141d08ed4aeb080b973a18ef841c9ffc36985ab98bded5bd8ac949978",
+      "bytes": 29
+    },
+    {
+      "path": "rollback-entry-manifest.json",
+      "sha256": "78af7d9f677931c2243749225d7f155cdc8b650081ec4a4858546062d7fdbee6",
+      "bytes": 2022
+    },
+    {
+      "path": "route-markers.json",
+      "sha256": "b9ba313e76d02739a010f4a91ac4aca98164afc7a06c125739b537f15df59fdd",
+      "bytes": 3364
+    },
+    {
+      "path": "served-source-comparison.json",
+      "sha256": "48889944fa0f6fc1986f1a992f9652dea5391d1e8de91e3d7a024fe9714dffda",
+      "bytes": 173797
+    },
+    {
+      "path": "typecheck-comparison.json",
+      "sha256": "4669d3768e73651416bbf67508b8e756fba69f70f40a49d2444c592f224325f0",
+      "bytes": 7770
+    }
+  ],
+  "allRemoteWritesHeld": true
+}

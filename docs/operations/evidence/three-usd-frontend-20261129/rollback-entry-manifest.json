@@ -1,0 +1,54 @@
+{
+  "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+  "sourceVersion": "1795899335500",
+  "activationHeld": true,
+  "sets": [
+    {
+      "key": "/index.html",
+      "encoding": "br",
+      "file": "rollback-entry/20cf5e08f094e79e535b015e847b5f0e8bdcd36b9f18e478b614122371124d28.bin",
+      "bytes": 786,
+      "sha256": "b758607db4ef44bc103e5d51c072f974adad37e7a44004d4ad8fe7b834773045"
+    },
+    {
+      "key": "/index.html",
+      "encoding": "gzip",
+      "file": "rollback-entry/cc417cfe27ac56a4eeb0c7ef3c3460985a1b2c9bd8f3e4469895ace5507a9def.bin",
+      "bytes": 976,
+      "sha256": "12afc3c9470759f58a1e84b025d9603130bb1ec3814c1a20632e2f1d4cea542d"
+    },
+    {
+      "key": "/index.html",
+      "encoding": "identity",
+      "file": "rollback-entry/cbc23978e2b8d8518939c8b55df81d386291301456a149bda62f3abbeb230f8b.bin",
+      "bytes": 4130,
+      "sha256": "303076264d87c2ede9a252f5bcd4aeb91aa0000fa8c99e7c38d68e8df982bcb7"
+    },
+    {
+      "key": "/_app/version.json",
+      "encoding": "br",
+      "file": "rollback-entry/f768928d4125737b3f45b00437bcf64fcacd01787aef52fb5f65cbf4cb7f6534.bin",
+      "bytes": 29,
+      "sha256": "5752faf141d08ed4aeb080b973a18ef841c9ffc36985ab98bded5bd8ac949978"
+    },
+    {
+      "key": "/_app/version.json",
+      "encoding": "gzip",
+      "file": "rollback-entry/d589742ef579812e89287f61a3e03c4b34482603928ad6f2be4c5d9efb5626fb.bin",
+      "bytes": 47,
+      "sha256": "f8a318597ee6f1f59c28d0ce5b01f2126cda6663e840935fb87adc4421e8195f"
+    },
+    {
+      "key": "/_app/version.json",
+      "encoding": "identity",
+      "file": "rollback-entry/5fc6affb70636a812e51e71e1137328fa176712076a2d326c8696c0f24748453.bin",
+      "bytes": 27,
+      "sha256": "6fca0b3b350af41c53504a8171301c48a7e63240879db68a0ef1e91f9a2dffb4"
+    }
+  ],
+  "deletes": 0,
+  "unsets": 0,
+  "propertyChanges": 0,
+  "executionHeld": true,
+  "proposedRollbackScope": "If included in release approval: restore only these exact prior entry/version encodings; retain new immutable assets; no backend rollback."
+}
