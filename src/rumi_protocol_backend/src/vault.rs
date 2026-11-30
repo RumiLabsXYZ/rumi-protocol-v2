@@ -4639,11 +4639,12 @@ fn xrp_sp_absorb_sizing(
             "Liquidation is not allowed for this collateral type.".to_string(),
         ));
     }
-    if vault.borrowed_icusd_amount.to_u64() != expected_icusd_burn_e8s {
+    let recovery_cap = state.native_xrp_recovery_repay_amount(vault);
+    if expected_icusd_burn_e8s > recovery_cap.to_u64() {
         return Err(ProtocolError::GenericError(format!(
-            "XRP SP absorb burn {} does not match live debt {} for vault {}",
+            "XRP SP absorb burn {} exceeds native-XRP recovery cap {} for vault {}",
             expected_icusd_burn_e8s,
-            vault.borrowed_icusd_amount.to_u64(),
+            recovery_cap.to_u64(),
             vault_id
         )));
     }
@@ -4746,16 +4747,47 @@ pub fn stability_pool_preflight_xrp_absorb_in_state(
         )));
     }
 
-    let prior = state.sp_xrp_absorb_preflights.get(&vault_id).is_some_and(|row| {
-        row.caller == caller && row.icusd_burn_e8s == expected_icusd_burn_e8s
-            && row.expires_at_ns > now_ns
-    });
-    if !prior && state.vault_id_to_vaults.get(&vault_id)
+    let existing = state.sp_xrp_absorb_preflights.get(&vault_id).cloned();
+    if let Some(row) = existing.as_ref() {
+        if row.caller != caller || row.icusd_burn_e8s != expected_icusd_burn_e8s {
+            return Err(ProtocolError::TemporarilyUnavailable(format!(
+                "Vault #{vault_id} already has a different native-XRP absorb reservation"
+            )));
+        }
+    }
+    if state
+        .vault_id_to_vaults
+        .get(&vault_id)
         .and_then(|vault| state.get_collateral_config(&vault.collateral_type))
         .is_some_and(|config| config.status == crate::state::CollateralStatus::Sunset) {
-        return Err(ProtocolError::GenericError("Sunset collateral requires manual liquidation".into()));
+        return Err(ProtocolError::GenericError(
+            "Sunset collateral requires manual liquidation".into(),
+        ));
     }
+    // Any preflight call is a new admission/readmission decision, even when a
+    // matching row already exists. Revalidate the current cap and liquidation
+    // guards before returning the old immutable tuple; proof-backed settlement
+    // of an already-burned legacy reservation bypasses this function.
     let sizing = xrp_sp_absorb_sizing(state, vault_id, expected_icusd_burn_e8s)?;
+    if let Some(row) = existing.as_ref() {
+        // An expired quote cannot authorize a new burn at its old price. Keep
+        // its exact tuple for proof-backed settlement of an already-burned
+        // amount; only the registered SP may release an unburned reservation.
+        if row.expires_at_ns <= now_ns {
+            return Err(ProtocolError::TemporarilyUnavailable(format!(
+                "Vault #{vault_id} has an expired native-XRP absorb reservation; reconcile or release it before new admission"
+            )));
+        }
+        if row.caller == caller && row.icusd_burn_e8s == expected_icusd_burn_e8s {
+            return Ok(crate::XrpSpAbsorbPreflight {
+                vault_id,
+                icusd_burn_e8s: row.icusd_burn_e8s,
+                collateral_received_drops: row.collateral_received_drops,
+                collateral_price_e8s: row.collateral_price_e8s,
+                expires_at_ns: row.expires_at_ns,
+            });
+        }
+    }
     let mut preflight = sizing.preflight;
     preflight.expires_at_ns = now_ns.saturating_add(XRP_SP_ABSORB_PREFLIGHT_TTL_NS);
     state.sp_xrp_absorb_preflights.insert(
@@ -4827,9 +4859,10 @@ pub fn stability_pool_release_xrp_absorb_preflight_in_state(
 /// the submit consumes it, the burn proof is independently verified and single-use
 /// (`consumed_writedown_proofs`), the caller must be the registered SP, and the
 /// submit guards that the vault still holds at least the reserved gross seizure
-/// before minting any claim. Expiry still blocks NEW vault mutations via
-/// `ensure_no_active_xrp_sp_absorb_preflight`, and a fresh preflight overwrites a
-/// stale one for the same vault.
+/// before minting any claim. Unexpired reservations block new vault mutations
+/// via `ensure_no_active_xrp_sp_absorb_preflight`. A new preflight never
+/// overwrites a retained tuple, and expired rows cannot admit another burn;
+/// the registered SP can release a reservation known to be unburned.
 fn matching_xrp_absorb_preflight(
     state: &crate::state::State,
     vault_id: u64,
@@ -5466,6 +5499,7 @@ pub fn resolve_quarantined_xrp_claim_snapshot(
 }
 
 async fn reconcile_xrp_other_inflight_claims(
+    origin: XrpSettlementOrigin,
     current_claim_id: u64,
     custody_owner: Principal,
     custody_nonce: u64,
@@ -5482,7 +5516,7 @@ async fn reconcile_xrp_other_inflight_claims(
                     "xrp tx status for claim #{other_claim_id} failed: {e}"
                 ))
             })?;
-        match xrp_sibling_reconcile_decision(&status, &settlement, acct) {
+        match xrp_sibling_reconcile_decision_for_origin(origin, &status, &settlement, acct) {
             XrpSiblingReconcileDecision::Paid => {
                 mutate_state(|s| {
                     reconcile_xrp_settlement_snapshot(
@@ -5591,6 +5625,43 @@ pub(crate) fn ensure_xrp_replacement_sequence_safe(
     Ok(())
 }
 
+/// Automatic pool ticks may reconcile prior work, but a failed/expired payment
+/// requires a fresh claimant action before another paid signature. Otherwise an
+/// unfunded destination can burn signing cycles every ten minutes indefinitely.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum XrpSettlementOrigin {
+    Claimant,
+    AutomaticPool,
+}
+
+fn hold_automatic_xrp_replacement(
+    origin: XrpSettlementOrigin,
+    status: &crate::chains::xrp::xrp_rpc::XrpTxStatus,
+) -> bool {
+    origin == XrpSettlementOrigin::AutomaticPool
+        && !matches!(status, crate::chains::xrp::xrp_rpc::XrpTxStatus::Validated { .. })
+}
+
+// Keep the bound at the paid-signature boundary as well as the observation path.
+// The supplied claim is re-read under the custody lock immediately before this
+// call; a retained attempt can never be mistaken for an unsigned first payment.
+async fn dispatch_xrp_claim_signature_with<T, F, Fut>(
+    origin: XrpSettlementOrigin,
+    claim: &crate::state::XrpClaim,
+    sign: F,
+) -> Result<T, ProtocolError>
+where
+    F: FnOnce() -> Fut,
+    Fut: std::future::Future<Output = Result<T, ProtocolError>>,
+{
+    if origin == XrpSettlementOrigin::AutomaticPool && claim.settlement.is_some() {
+        return Err(ProtocolError::GenericError(
+            "Automatic XRP settlement retains a prior attempt; claimant recovery is required before another signature.".to_string(),
+        ));
+    }
+    sign().await
+}
+
 /// How to reconcile an OTHER in-flight sibling settlement (one sharing a custody
 /// address with the claim currently being settled), given the sibling's on-ledger tx
 /// status and the live custody account. Split out of `reconcile_xrp_other_inflight_claims`
@@ -5640,6 +5711,25 @@ pub(crate) fn xrp_sibling_reconcile_decision(
                 XrpSiblingReconcileDecision::QuarantineDiverged
             }
         }
+    }
+}
+
+// A second automatic payout must not clear a failed/expired sibling's tuple:
+// that would make the next tick mistake the sibling for an unsigned first attempt.
+fn xrp_sibling_reconcile_decision_for_origin(
+    origin: XrpSettlementOrigin,
+    status: &crate::chains::xrp::xrp_rpc::XrpTxStatus,
+    settlement: &crate::state::XrpSettlement,
+    acct: &crate::chains::xrp::xrp_rpc::XrpAccountInfo,
+) -> XrpSiblingReconcileDecision {
+    let decision = xrp_sibling_reconcile_decision(status, settlement, acct);
+    if origin == XrpSettlementOrigin::AutomaticPool
+        && matches!(decision, XrpSiblingReconcileDecision::FailedFeeCharged
+            | XrpSiblingReconcileDecision::ExpiredSafeToClear)
+    {
+        XrpSiblingReconcileDecision::StillInFlight
+    } else {
+        decision
     }
 }
 
@@ -5819,13 +5909,37 @@ pub async fn settle_xrp_claim_with_tag(
 }
 
 /// Settlement body with an explicit acting claimant. The claimant entry points
-/// pass `ic_cdk::caller()`; `stability_pool_settle_xrp_claim` passes the
-/// depositor the SP is settling for (after `validate_sp_settle_xrp_claim_in_state`
-/// has established the caller is the registered SP and the claimant matches).
+/// pass `ic_cdk::caller()`. The SP entry point uses the separate automatic
+/// wrapper after validating the registered pool and acting claimant.
 /// The per-claim guard is keyed by the acting claimant either way, so an SP
 /// sweep and the depositor clicking settle serialize on the same custody lock
 /// and the confirm-before-sign idempotency check below.
 pub async fn settle_xrp_claim_as(
+    caller: Principal,
+    claim_id: u64,
+    destination: String,
+    destination_tag: Option<u32>,
+) -> Result<String, ProtocolError> {
+    settle_xrp_claim_with_origin(
+        XrpSettlementOrigin::Claimant, caller, claim_id, destination, destination_tag,
+    ).await
+}
+
+/// Registered-SP-only entry point validates its caller in main.rs, then passes
+/// the acting claimant here. It can send once and confirm; it cannot re-sign.
+pub async fn settle_xrp_claim_automatically_as(
+    caller: Principal,
+    claim_id: u64,
+    destination: String,
+    destination_tag: Option<u32>,
+) -> Result<String, ProtocolError> {
+    settle_xrp_claim_with_origin(
+        XrpSettlementOrigin::AutomaticPool, caller, claim_id, destination, destination_tag,
+    ).await
+}
+
+async fn settle_xrp_claim_with_origin(
+    origin: XrpSettlementOrigin,
     caller: Principal,
     claim_id: u64,
     destination: String,
@@ -5879,6 +5993,14 @@ pub async fn settle_xrp_claim_as(
     // Payment, paying the claimant twice out of the custody address.
     if let Some(prev) = claim.settlement.clone() {
         match crate::chains::xrp::xrp_rpc::fetch_tx_status(&prev.tx_hash).await {
+            Ok(status) if hold_automatic_xrp_replacement(origin, &status) => {
+                // Keep the claim, fee accounting and original hash/sequence intact.
+                // A claimant can explicitly retry through the existing manual route.
+                guard_principal.fail();
+                return Err(ProtocolError::GenericError(format!(
+                    "Automatic XRP settlement for claim #{claim_id} is held after a prior attempt; claimant recovery is required before another signature."
+                )));
+            }
             Ok(crate::chains::xrp::xrp_rpc::XrpTxStatus::Validated { .. }) => {
                 // Already paid on-chain — finalize by removing the claim.
                 mutate_state(|s| {
@@ -6020,6 +6142,7 @@ pub async fn settle_xrp_claim_as(
         }
     };
     let blocking_other_claim = match reconcile_xrp_other_inflight_claims(
+        origin,
         claim_id,
         claim.custody_owner,
         claim.custody_nonce,
@@ -6061,21 +6184,22 @@ pub async fn settle_xrp_claim_as(
     }
 
     let adapter = crate::chains::xrp::adapter::XrpAdapter::new(crate::chains::xrp::XRP_CHAIN_ID);
-    let payment = match adapter
-        .sign_xrp_payment_from(
+    let live_claim = read_state(|s| s.xrp_claims.get(&claim_id).cloned())
+        .ok_or_else(|| ProtocolError::GenericError("XRP claim disappeared before signing".to_string()))?;
+    let payment = match dispatch_xrp_claim_signature_with(origin, &live_claim, || async {
+        adapter.sign_xrp_payment_from(
             path,
             &replacement_destination,
             send_drops as u128,
             replacement_destination_tag,
         )
         .await
-    {
+        .map_err(|e| ProtocolError::GenericError(format!("xrp claim sign failed: {e:?}")))
+    }).await {
         Ok(v) => v,
         Err(e) => {
             guard_principal.fail();
-            return Err(ProtocolError::GenericError(format!(
-                "xrp claim sign failed: {e:?}"
-            )));
+            return Err(e);
         }
     };
     let signed = payment.signed;
@@ -6140,6 +6264,103 @@ mod xrp_p4_tests {
             destination: Some("rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh".to_string()),
             destination_tag: None,
         }
+    }
+
+    #[test]
+    fn automatic_xrp_repeated_failed_or_missing_observations_never_rearm_signing() {
+        use crate::chains::xrp::xrp_rpc::XrpTxStatus;
+        use std::cell::Cell;
+        let claimant = Principal::from_slice(&[0x11; 16]);
+        let owner = Principal::from_slice(&[0xaa; 16]);
+        for status in [XrpTxStatus::Failed, XrpTxStatus::NotFound] {
+            let signatures = Cell::new(0);
+            let mut state = crate::state::State::default();
+            state.xrp_claims.insert(7, claim(claimant, owner, 191, 94_300));
+            // The same production dispatch boundary admits an unsigned first
+            // payment. The result stands in for a paid signer's saved tuple.
+            let signed = futures::executor::block_on(dispatch_xrp_claim_signature_with(
+                XrpSettlementOrigin::AutomaticPool, state.xrp_claims.get(&7).unwrap(), || async {
+                    signatures.set(signatures.get() + 1);
+                    Ok(settlement("FIRST"))
+                },
+            )).unwrap();
+            state.xrp_claims.get_mut(&7).unwrap().settlement = Some(signed);
+            let before = state.xrp_claims.clone();
+
+            // Use the production upgrade codec: an upgrade/restart must not
+            // erase the attempt and purchase a new signature on the next tick.
+            let mut bytes = Vec::new();
+            ciborium::ser::into_writer(&state, &mut bytes).unwrap();
+            state = crate::storage::decode_state_body(&bytes).unwrap();
+            for _ in 0..144 { // a full day of ten-minute ticks over one retained attempt
+                assert!(hold_automatic_xrp_replacement(XrpSettlementOrigin::AutomaticPool, &status));
+                // Even an accidental fall-through to the signer is bounded.
+                let result = futures::executor::block_on(dispatch_xrp_claim_signature_with(
+                    XrpSettlementOrigin::AutomaticPool, state.xrp_claims.get(&7).unwrap(), || async {
+                        signatures.set(signatures.get() + 1);
+                        Ok(settlement("UNEXPECTED"))
+                    },
+                ));
+                assert!(result.is_err());
+            }
+            assert_eq!(signatures.get(), 1);
+            assert_eq!(state.xrp_claims, before);
+            assert_eq!(xrp_unresolved_claim_drops_for_custody(&state, owner, 191).unwrap(), 94_300);
+            assert!(!hold_automatic_xrp_replacement(XrpSettlementOrigin::Claimant, &status));
+
+            // Explicit manual recovery keeps existing fee treatment: only a
+            // validated failed payment charges its fee, once for this tuple.
+            if matches!(status, XrpTxStatus::Failed) {
+                assert!(reconcile_xrp_settlement_snapshot(&mut state, 7, "FIRST", XrpSettlementReconciliation::FailedFeeCharged));
+                assert!(!reconcile_xrp_settlement_snapshot(&mut state, 7, "FIRST", XrpSettlementReconciliation::FailedFeeCharged));
+                assert_eq!(state.xrp_claims[&7].drops, 94_280);
+            }
+            futures::executor::block_on(dispatch_xrp_claim_signature_with(
+                XrpSettlementOrigin::Claimant, state.xrp_claims.get(&7).unwrap(), || async {
+                    signatures.set(signatures.get() + 1);
+                    Ok(())
+                },
+            )).unwrap();
+            assert_eq!(signatures.get(), 2);
+        }
+    }
+
+    #[test]
+    fn automatic_xrp_success_still_reconciles_without_replacement_signing() {
+        let status = crate::chains::xrp::xrp_rpc::XrpTxStatus::Validated {
+            ledger_index: 9_000_010, delivered_drops: 999_980,
+        };
+        assert!(!hold_automatic_xrp_replacement(XrpSettlementOrigin::AutomaticPool, &status));
+        let acct = crate::chains::xrp::xrp_rpc::XrpAccountInfo {
+            exists: true, sequence: 42, balance_drops: 10_000_000, ledger_index: 9_000_100,
+        };
+        assert_eq!(xrp_sibling_reconcile_decision_for_origin(
+            XrpSettlementOrigin::AutomaticPool, &status, &settlement("PAID"), &acct,
+        ), XrpSiblingReconcileDecision::Paid);
+    }
+
+    #[test]
+    fn automatic_xrp_sibling_reconciliation_cannot_rearm_a_failed_or_expired_claim() {
+        use crate::chains::xrp::xrp_rpc::XrpTxStatus;
+        let saved = settlement("SIBLING");
+        let acct = crate::chains::xrp::xrp_rpc::XrpAccountInfo {
+            exists: true, sequence: 41, balance_drops: 10_000_000, ledger_index: 9_000_100,
+        };
+        for status in [XrpTxStatus::Failed, XrpTxStatus::NotFound] {
+            assert_eq!(xrp_sibling_reconcile_decision_for_origin(
+                XrpSettlementOrigin::AutomaticPool, &status, &saved, &acct,
+            ), XrpSiblingReconcileDecision::StillInFlight);
+        }
+        assert_eq!(xrp_sibling_reconcile_decision_for_origin(
+            XrpSettlementOrigin::Claimant, &XrpTxStatus::Failed, &saved, &acct,
+        ), XrpSiblingReconcileDecision::FailedFeeCharged);
+        assert_eq!(xrp_sibling_reconcile_decision_for_origin(
+            XrpSettlementOrigin::Claimant, &XrpTxStatus::NotFound, &saved, &acct,
+        ), XrpSiblingReconcileDecision::ExpiredSafeToClear);
+        let advanced = crate::chains::xrp::xrp_rpc::XrpAccountInfo { sequence: 42, ..acct };
+        assert_eq!(xrp_sibling_reconcile_decision_for_origin(
+            XrpSettlementOrigin::AutomaticPool, &XrpTxStatus::NotFound, &saved, &advanced,
+        ), XrpSiblingReconcileDecision::QuarantineDiverged);
     }
 
     #[test]
@@ -15297,14 +15518,11 @@ mod xrp_sp_absorb_contract_tests {
         // End-to-end pin across the two halves of automated XRP absorption:
         // the amount `check_vaults` puts in `recommended_liquidation_amount`
         // must be an amount `stability_pool_preflight_xrp_absorb_in_state`
-        // actually accepts. Regression for the sizing mismatch where the
-        // dispatch sent the generic partial cap while the absorb path requires
-        // the full live debt, so every automated absorb failed at preflight.
+        // accepts. A fresh over-cap full-debt quote is rejected; the native
+        // recovery-target amount is admitted.
         //
         // The vault is at an ORDINARY breach (CR 130%: under the 133%
-        // liquidation floor, above the 112% bonus). The deep-breach fixture
-        // used elsewhere hides this bug, because the partial cap saturates to
-        // the full debt once a vault is far enough underwater.
+        // liquidation floor and has enough collateral for a partial recovery.
         let mut state = test_state_with_xrp_vault();
         let xrp = xrp_collateral_principal();
         if let Some(cfg) = state.collateral_configs.get_mut(&xrp) {
@@ -15317,22 +15535,24 @@ mod xrp_sp_absorb_contract_tests {
             .clone();
         let dummy = UsdIcp::from(Decimal::ZERO);
 
-        // The generic cap is a strict partial here — the pre-fix dispatch value.
+        // Generic borrow-threshold sizing is smaller than the XRP recovery CR.
         let generic_cap = state.compute_partial_liquidation_cap(&vault, dummy);
         assert!(
-            generic_cap < vault.borrowed_icusd_amount,
-            "premise: ordinary breach must yield a partial cap, got {generic_cap:?}"
+            generic_cap > ICUSD::new(0) && generic_cap < vault.borrowed_icusd_amount,
+            "premise: ordinary breach must yield a partial generic cap, got {generic_cap:?}"
         );
+        let recovery_cap = state.recommended_liquidation_amount_for(&vault, dummy);
+        assert!(recovery_cap > generic_cap && recovery_cap < vault.borrowed_icusd_amount);
         let err = stability_pool_preflight_xrp_absorb_in_state(
             &mut state,
             sp(),
             VAULT_ID,
-            generic_cap.to_u64(),
+            vault.borrowed_icusd_amount.to_u64(),
             10,
         )
-        .expect_err("partial burn must be rejected by the full-debt-only absorb path");
+        .expect_err("fresh full-debt burn above the recovery cap must be rejected");
         assert!(
-            format!("{err:?}").contains("does not match live debt"),
+            format!("{err:?}").contains("exceeds native-XRP recovery cap"),
             "unexpected error: {err:?}"
         );
         assert!(
@@ -15340,24 +15560,117 @@ mod xrp_sp_absorb_contract_tests {
             "a rejected preflight must not leave a reservation behind"
         );
 
-        // What the dispatch actually sends now is accepted.
-        let dispatched = state.recommended_liquidation_amount_for(&vault, dummy);
+        // What the dispatch sends is accepted and pinned unchanged.
         let preflight = stability_pool_preflight_xrp_absorb_in_state(
             &mut state,
             sp(),
             VAULT_ID,
-            dispatched.to_u64(),
+            recovery_cap.to_u64(),
             20,
         )
         .expect("automated dispatch amount must be accepted by the preflight");
+        assert_eq!(preflight.icusd_burn_e8s, recovery_cap.to_u64());
+        assert!(preflight.icusd_burn_e8s < vault.borrowed_icusd_amount.to_u64());
+
+        // A matching legacy full-debt reservation is not a new-admission
+        // bypass. Reject the over-cap preflight retry without mutating its
+        // immutable tuple; a proof-backed submit still settles that exact old
+        // tuple through the separate commit path.
+        let mut legacy = test_state_with_xrp_vault();
+        legacy.collateral_configs.get_mut(&xrp).unwrap().last_price = Some(1.30);
+        let old = crate::state::StoredXrpSpAbsorbPreflight {
+            caller: sp(),
+            vault_id: VAULT_ID,
+            icusd_burn_e8s: 100 * E8,
+            total_to_seize_drops: 100_000_000,
+            collateral_received_drops: 97_000_000,
+            collateral_price_e8s: 50_000_000,
+            expires_at_ns: 9,
+        };
+        legacy.sp_xrp_absorb_preflights.insert(VAULT_ID, old.clone());
+        let err = stability_pool_preflight_xrp_absorb_in_state(
+            &mut legacy,
+            sp(),
+            VAULT_ID,
+            100 * E8,
+            20,
+        )
+        .expect_err("over-cap legacy tuple cannot be newly admitted");
+        assert!(format!("{err:?}").contains("exceeds native-XRP recovery cap"));
+        assert_eq!(legacy.sp_xrp_absorb_preflights.get(&VAULT_ID), Some(&old));
+
+        let mut already_burned_request = valid_request(44);
+        already_burned_request.allocations[0].drops = 57_000_000;
+        already_burned_request.allocations[1].drops = 40_000_000;
+        let settled = stability_pool_liquidate_xrp_vault_in_state(
+            &mut legacy,
+            sp(),
+            already_burned_request,
+            30,
+        )
+        .expect("proof-backed legacy burn settles from its exact reserved tuple");
+        assert_eq!(settled.liquidated_debt_e8s, old.icusd_burn_e8s);
+        assert_eq!(settled.collateral_received_drops, old.collateral_received_drops);
         assert_eq!(
-            preflight.icusd_burn_e8s,
-            vault.borrowed_icusd_amount.to_u64()
+            settled
+                .payout_claims
+                .iter()
+                .map(|claim| claim.drops)
+                .sum::<u64>(),
+            97_000_000
         );
+        assert_eq!(
+            legacy.xrp_claims.len(),
+            3,
+            "two payouts plus the legacy protocol cut"
+        );
+        assert!(legacy.vault_id_to_vaults.get(&VAULT_ID).is_none());
+        assert!(legacy.sp_xrp_absorb_preflights.get(&VAULT_ID).is_none());
     }
 
     #[test]
-    fn sunset_xrp_rejects_fresh_preflight_but_preserves_existing_reservation() {
+    fn xrp_expired_preflight_cannot_admit_new_burn_but_retains_post_burn_settlement() {
+        let mut state = test_state_with_xrp_vault();
+        let xrp = xrp_collateral_principal();
+        state.collateral_configs.get_mut(&xrp).unwrap().last_price = Some(1.20);
+        let burn = 10 * E8;
+        let quote = stability_pool_preflight_xrp_absorb_in_state(
+            &mut state, sp(), VAULT_ID, burn, 10,
+        ).expect("initial unexpired quote is admitted");
+        let old = state.sp_xrp_absorb_preflights[&VAULT_ID].clone();
+        state.collateral_configs.get_mut(&xrp).unwrap().last_price = Some(1.30);
+        let current = xrp_sp_absorb_sizing(&state, VAULT_ID, burn)
+            .expect("same burn remains below the current recovery cap");
+        assert!(old.total_to_seize_drops > current.total_to_seize_drops);
+        let after_expiry = quote.expires_at_ns + 1;
+        let error = stability_pool_preflight_xrp_absorb_in_state(
+            &mut state, sp(), VAULT_ID, burn, after_expiry,
+        ).expect_err("expired tuple cannot admit a new burn at its old price");
+        assert!(format!("{error:?}").contains("expired native-XRP absorb reservation"));
+        assert_eq!(state.sp_xrp_absorb_preflights.get(&VAULT_ID), Some(&old));
+        assert_no_xrp_absorb_mutation(&state);
+
+        // A burn already committed against the old tuple remains recoverable.
+        let mut request = valid_request(46);
+        request.icusd_burned_e8s = burn;
+        request.allocations = vec![XrpSpPayoutAllocation {
+            claimant: depositor_a(),
+            payout_address: "rA".into(),
+            destination_tag: Some(7),
+            drops: old.collateral_received_drops,
+        }];
+        let result = stability_pool_liquidate_xrp_vault_in_state(
+            &mut state, sp(), request, after_expiry,
+        ).expect("proof-backed expired tuple still settles exactly");
+        assert_eq!(result.liquidated_debt_e8s, burn);
+        assert_eq!(result.collateral_received_drops, old.collateral_received_drops);
+        assert_eq!(state.vault_id_to_vaults[&VAULT_ID].borrowed_icusd_amount, ICUSD::new(90 * E8));
+        assert_eq!(state.vault_id_to_vaults[&VAULT_ID].collateral_amount, 100_000_000 - old.total_to_seize_drops);
+        assert!(state.sp_xrp_absorb_preflights.get(&VAULT_ID).is_none());
+    }
+
+    #[test]
+    fn sunset_xrp_rejects_preflight_retry_and_preserves_existing_row() {
         let mut fresh = test_state_with_xrp_vault();
         fresh.collateral_configs.get_mut(&xrp_collateral_principal()).unwrap().status = CollateralStatus::Sunset;
         let err = stability_pool_preflight_xrp_absorb_in_state(&mut fresh, sp(), VAULT_ID, 100 * E8, 10).unwrap_err();
@@ -15367,7 +15680,18 @@ mod xrp_sp_absorb_contract_tests {
         let mut reserved = test_state_with_xrp_vault();
         stability_pool_preflight_xrp_absorb_in_state(&mut reserved, sp(), VAULT_ID, 100 * E8, 10).unwrap();
         reserved.collateral_configs.get_mut(&xrp_collateral_principal()).unwrap().status = CollateralStatus::Sunset;
-        assert!(stability_pool_preflight_xrp_absorb_in_state(&mut reserved, sp(), VAULT_ID, 100 * E8, 11).is_ok());
+        let old = reserved.sp_xrp_absorb_preflights.get(&VAULT_ID).unwrap().clone();
+        assert!(
+            stability_pool_preflight_xrp_absorb_in_state(
+                &mut reserved,
+                sp(),
+                VAULT_ID,
+                100 * E8,
+                11
+            )
+            .is_err()
+        );
+        assert_eq!(reserved.sp_xrp_absorb_preflights.get(&VAULT_ID), Some(&old));
     }
 
     #[test]
@@ -15615,6 +15939,69 @@ mod xrp_sp_absorb_contract_tests {
         assert_eq!(vault.collateral_amount, 20_000_000);
         assert_eq!(state.xrp_claims.get(&0).unwrap().drops, 48_000_000);
         assert_eq!(state.xrp_claims.get(&1).unwrap().drops, 32_000_000);
+    }
+
+    #[test]
+    fn xrp_sp_partial_absorb_conserves_gross_claims_and_residual_recovery_cr() {
+        let mut state = test_state_with_xrp_vault();
+        let xrp = xrp_collateral_principal();
+        state.collateral_configs.get_mut(&xrp).unwrap().last_price = Some(1.30);
+        state.liquidation_protocol_share = Ratio::new(dec!(0.03));
+        state
+            .vault_id_to_vaults
+            .get_mut(&VAULT_ID)
+            .unwrap()
+            .accrued_interest = ICUSD::new(10 * E8);
+        let before = state.vault_id_to_vaults[&VAULT_ID].clone();
+        let repay = state.native_xrp_recovery_repay_amount(&before);
+        assert!(repay > ICUSD::new(0) && repay < before.borrowed_icusd_amount);
+        let quote = stability_pool_preflight_xrp_absorb_in_state(
+            &mut state,
+            sp(),
+            VAULT_ID,
+            repay.to_u64(),
+            10,
+        )
+        .expect("partial recovery quote is admitted");
+        let depositor_drops = quote.collateral_received_drops;
+        let gross_seized = state.sp_xrp_absorb_preflights[&VAULT_ID].total_to_seize_drops;
+        let mut request = valid_request(45);
+        request.icusd_burned_e8s = repay.to_u64();
+        request.allocations = vec![XrpSpPayoutAllocation {
+            claimant: depositor_a(),
+            payout_address: "rA".into(),
+            destination_tag: Some(7),
+            drops: depositor_drops,
+        }];
+
+        let result = stability_pool_liquidate_xrp_vault_in_state(&mut state, sp(), request, 20)
+            .expect("partial burn settles against the pinned quote");
+        let after = &state.vault_id_to_vaults[&VAULT_ID];
+        assert_eq!(after.borrowed_icusd_amount, before.borrowed_icusd_amount - repay);
+        assert!(after.borrowed_icusd_amount > ICUSD::new(0));
+        let interest_applied = crate::numeric::checked_proportional_amount(
+            repay.to_u64(),
+            before.borrowed_icusd_amount.to_u64(),
+            before.accrued_interest.to_u64(),
+        )
+        .expect("proportional interest is representable");
+        assert_eq!(
+            after.accrued_interest,
+            ICUSD::new(before.accrued_interest.to_u64() - interest_applied)
+        );
+        assert_eq!(after.collateral_amount + gross_seized, before.collateral_amount);
+        let all_claims = state
+            .xrp_claims
+            .values()
+            .filter(|claim| {
+                claim.custody_owner == before.owner && claim.custody_nonce == VAULT_ID
+            })
+            .map(|claim| claim.drops)
+            .sum::<u64>();
+        assert_eq!(all_claims, gross_seized);
+        assert_eq!(result.collateral_received_drops, quote.collateral_received_drops);
+        assert!(compute_collateral_ratio(after, UsdIcp::from(Decimal::from_f64(1.30).unwrap()), &state)
+            >= state.get_recovery_cr_for(&xrp));
     }
 
     #[test]

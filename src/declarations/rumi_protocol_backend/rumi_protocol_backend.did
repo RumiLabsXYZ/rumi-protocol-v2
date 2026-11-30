@@ -2366,7 +2366,11 @@ type UpdateChainConfigArg = record {
   display_name : opt text;
   min_quorum_providers : opt opt nat32;
 };
-type UpgradeArg = record { mode : opt Mode; description : opt text };
+type UpgradeArg = record {
+  mode : opt Mode;
+  description : opt text;
+  preserve_sp_liquidation_pause : opt bool;
+};
 type Vault = record {
   collateral_amount : nat64;
   owner : principal;
