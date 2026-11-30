@@ -1,0 +1,7 @@
+{
+  "backendArtifactDirectory": "/private/tmp/rumi-3usd-backend-release-20261128",
+  "backendUpload": "rumi_protocol_backend.wasm.gz",
+  "frontendFrozenDirectory": "/private/tmp/rumi-3usd-frontend-prep-20261129/frozen-dist",
+  "sourceWorktree": "/private/tmp/rumi-3usd-repayment-20261128",
+  "policy": "Retain all frozen artifacts. Verify exact approved hashes before use. Missing or changed artifacts require reconciliation/repreparation, not an unreviewed rebuild. No raw canister snapshot/state is committed to Git."
+}

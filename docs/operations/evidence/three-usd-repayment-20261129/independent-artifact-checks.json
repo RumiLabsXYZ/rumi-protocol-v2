@@ -1,0 +1,36 @@
+{
+  "checkedAtUtc": "2026-11-30T05:53:59.241664+00:00",
+  "status": "PASS",
+  "execution": "offline only; zero publication/install/funds actions",
+  "sourceHead": "7896b0bdd56d9788241353f80f64ed03b9f991f4",
+  "backend": {
+    "gzipSha256": "157cb8321100b7656106a50254c7629a0b08916e928a5d9a9b5e54a584edbc21",
+    "moduleSha256": "33c5489f6b3d4062c8b944365daf09ebeff7ef21390f330e31089a2ac8efef1f",
+    "embeddedCandidSha256": "1a41982b85ce36995b7514a84f0c9969a6fc8f8684c7e60b435b8360bfd376b5",
+    "executableCodeBytes": 10413496,
+    "functionBodyBytes": 10366140,
+    "newMethodExports": [
+      "canister_query get_my_three_usd_repayment",
+      "canister_update get_three_usd_repayment_quote",
+      "canister_update reconcile_three_usd_repayment",
+      "canister_update repay_to_vault_with_three_usd"
+    ],
+    "sourceMatchesBuiltBackendTree": true
+  },
+  "frontend": {
+    "physicalFilesVerified": 766,
+    "manifestSha256": "3f3030472c1cac87198cbea52c4c876f22f038122935171c4b73663623cd0aa6",
+    "dispatchSha256": "27b77a6280a945463334f202bcd2a4f72d8e61a3cc3ca30e84b48f0efca10d0e",
+    "rollbackSha256": "78af7d9f677931c2243749225d7f155cdc8b650081ec4a4858546062d7fdbee6",
+    "stageNewKeys": 105,
+    "stageSets": 315,
+    "activationSets": 6,
+    "uploadBytes": 5370689,
+    "propertiesMatchExistingTemplates": true,
+    "protectedAuthAssetsByteIdentical": true,
+    "noOtherHtmlOrRootAliasAsset": true,
+    "rollbackPayloadsVerified": 6,
+    "allDeclarationsMatchFrozenBuild": true,
+    "allBuildInputsUnchangedSinceFrozenFrontendSource": true
+  }
+}

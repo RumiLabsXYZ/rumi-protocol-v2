@@ -1,0 +1,127 @@
+{
+  "sourceCommit": "e4d5b47d5d2412eb1c864cd75290fa7afd2c4e9d",
+  "backendTree": "9b262a85f7b721b6b70a10e0e8b2345451b446c8",
+  "cargoLockSha256": "bcf7bbee5b27261b2879f60d72507fefd718bc30b51f8eb3fce4622ff1f5c573",
+  "candidSha256": "1a41982b85ce36995b7514a84f0c9969a6fc8f8684c7e60b435b8360bfd376b5",
+  "rustc": "rustc 1.92.0 (ded5c06cf 2025-12-08)",
+  "icWasm": "ic-wasm 0.9.10",
+  "profile": "release; backend opt-level=z; default features",
+  "stages": [
+    {
+      "name": "cargo",
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--target",
+        "wasm32-unknown-unknown",
+        "--offline",
+        "--locked",
+        "--package",
+        "rumi_protocol_backend",
+        "--jobs",
+        "1"
+      ],
+      "startedUtc": "2026-11-30T05:32:42.902472+00:00",
+      "exit": 0,
+      "finishedUtc": "2026-11-30T05:35:01.987672+00:00",
+      "logSha256": "fcc5ff28c36afbdffdc1cf0db32ec9a9549fbd057c1e0a2c1eb40853ba214de9"
+    },
+    {
+      "name": "metadata",
+      "command": [
+        "ic-wasm",
+        "<backend-artifacts>/optimized.wasm",
+        "-o",
+        "<backend-artifacts>/optimized.wasm",
+        "metadata",
+        "candid:service",
+        "-f",
+        "src/rumi_protocol_backend/rumi_protocol_backend.did",
+        "-v",
+        "public"
+      ],
+      "startedUtc": "2026-11-30T05:35:02.004157+00:00",
+      "exit": 0,
+      "finishedUtc": "2026-11-30T05:35:02.959032+00:00",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "shrink",
+      "command": [
+        "ic-wasm",
+        "<backend-artifacts>/optimized.wasm",
+        "-o",
+        "<backend-artifacts>/optimized.wasm",
+        "shrink",
+        "--keep-name-section"
+      ],
+      "startedUtc": "2026-11-30T05:35:02.959790+00:00",
+      "exit": 0,
+      "finishedUtc": "2026-11-30T05:35:03.911669+00:00",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "optimize",
+      "command": [
+        "ic-wasm",
+        "<backend-artifacts>/optimized.wasm",
+        "-o",
+        "<backend-artifacts>/optimized.wasm",
+        "optimize",
+        "O1",
+        "--keep-name-section"
+      ],
+      "startedUtc": "2026-11-30T05:35:03.912234+00:00",
+      "exit": 0,
+      "finishedUtc": "2026-11-30T05:35:09.325494+00:00",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "gzip",
+      "command": [
+        "gzip",
+        "-9",
+        "-n",
+        "-c",
+        "<backend-artifacts>/optimized.wasm"
+      ],
+      "startedUtc": "2026-11-30T05:35:09.326246+00:00",
+      "exit": 0,
+      "finishedUtc": "2026-11-30T05:35:09.988451+00:00",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "production-marker",
+      "command": [
+        "scripts/verify-xrpl-icusd-artifact.sh",
+        "--require-mainnet",
+        "<backend-artifacts>/rumi_protocol_backend.wasm.gz"
+      ],
+      "startedUtc": "2026-11-30T05:35:09.988996+00:00",
+      "exit": 0,
+      "finishedUtc": "2026-11-30T05:35:11.932096+00:00",
+      "logSha256": "0c3ef7274421c8c2954fca68b891affc974312aee95c3635d07eedd90e7c2c23"
+    }
+  ],
+  "artifacts": {
+    "raw.wasm": {
+      "sha256": "f721b8d5913ce8b636bb77f5bee54f4a4e219efd94d9828913ae0b5cb61dc8dc",
+      "bytes": 16596238
+    },
+    "optimized.wasm": {
+      "sha256": "33c5489f6b3d4062c8b944365daf09ebeff7ef21390f330e31089a2ac8efef1f",
+      "bytes": 11553589
+    },
+    "rumi_protocol_backend.wasm.gz": {
+      "sha256": "157cb8321100b7656106a50254c7629a0b08916e928a5d9a9b5e54a584edbc21",
+      "bytes": 2823705
+    }
+  },
+  "executableCodeBytes": 10413496,
+  "executableCodeLimitWithReserve": 12320768,
+  "spareCodeBytes": 1907272,
+  "status": "built-and-verified; not deployed",
+  "originalReceiptSha256": "68acd21fa03123ae99fb9bc034813ba79a8e84b2b7140d23dceec38b6f1b7bb2",
+  "pathPresentation": "Artifact paths in commands replaced with <backend-artifacts>; original retained privately."
+}

@@ -1,0 +1,28 @@
+{
+  "scope": "One focused accounting and retry/replay pass, plus verification of the concrete accrual fix; not a full protocol audit.",
+  "accounting": {
+    "reviewer": "review_3usd_accounting",
+    "finding": "R3USD-ACCRUAL: admission must persist checked interest before quoting/journaling.",
+    "resolution": "Existing event::record_borrow_interest_accrual now runs before journal admission; positive-interest full repayment survives private event-log replay.",
+    "disposition": "PASS after fix; reviewer independently inspected 75-pass result.",
+    "locations": [
+      "src/rumi_protocol_backend/src/three_usd_repayment.rs:270",
+      "src/rumi_protocol_backend/src/event.rs:6053"
+    ]
+  },
+  "retryReplay": {
+    "reviewer": "review_3usd_retries",
+    "disposition": "PASS; no confirmed blocking defects.",
+    "verified": [
+      "caller and exact-argument/operation binding",
+      "persistent tuple before first transfer",
+      "unknown outcomes retain holds",
+      "exact positive proof and idempotent commit/replay",
+      "retained XRP preflight fence"
+    ],
+    "limits": [
+      "Direct ledger blocks only; archived-only evidence remains held.",
+      "No live ledger calls or real Wasm upgrade established by source review."
+    ]
+  }
+}

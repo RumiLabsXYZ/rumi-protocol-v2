@@ -1,0 +1,331 @@
+{
+  "scope": "Read-only management and anonymous app calls; observation, not execution authorization. Refresh before release.",
+  "management": {
+    "backend": {
+      "id": "tfesu-vyaaa-aaaap-qrd7a-cai",
+      "status": "Running",
+      "settings": {
+        "controllers": [
+          "cpbhu-5iaaa-aaaad-aalta-cai",
+          "mi66c-zqlu4-4kxd6-2gtp7-szg5v-6a62a-geoty-fahu5-4trje-xyfby-wqe",
+          "fd7h3-mgmok-dmojz-awmxl-k7eqn-37mcv-jjkxp-parnt-ehngl-l2z3m-kae"
+        ],
+        "compute_allocation": "0",
+        "memory_allocation": "0",
+        "freezing_threshold": "2_592_000",
+        "reserved_cycles_limit": "5_000_000_000_000",
+        "wasm_memory_limit": "3_221_225_472",
+        "wasm_memory_threshold": "0",
+        "log_memory_limit": "4_096",
+        "log_visibility": {
+          "type": "Controllers"
+        },
+        "environment_variables": [
+          {
+            "name": "PUBLIC_CANISTER_ID:icusd_index",
+            "value": "6niqu-siaaa-aaaap-qrjeq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:liquidation_bot",
+            "value": "nygob-3qaaa-aaaap-qttcq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_3pool",
+            "value": "fohh4-yyaaa-aaaap-qtkpa-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_amm",
+            "value": "ijlzs-2yaaa-aaaap-quaaq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_analytics",
+            "value": "dtlu2-uqaaa-aaaap-qugcq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_homepage",
+            "value": "t2xrh-2aaaa-aaaap-qreaa-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_points",
+            "value": "bfnu3-6aaaa-aaaab-qhanq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_protocol_backend",
+            "value": "tfesu-vyaaa-aaaap-qrd7a-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_stability_pool",
+            "value": "tmhzi-dqaaa-aaaap-qrd6q-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_treasury",
+            "value": "tlg74-oiaaa-aaaap-qrd6a-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:threeusd_index",
+            "value": "jagpu-pyaaa-aaaap-qtm6q-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:vault_frontend",
+            "value": "tcfua-yaaaa-aaaap-qrd7q-cai"
+          }
+        ]
+      },
+      "module_hash": "0x4409bfb7d3bd04aab2fd48f22a850656a0fefda471f285b616f6562444effdde",
+      "memory_size": "1_254_353_523",
+      "cycles": "13_418_543_908_921",
+      "reserved_cycles": "0",
+      "idle_cycles_burned_per_day": "32_910_275_067"
+    },
+    "frontend": {
+      "id": "tcfua-yaaaa-aaaap-qrd7q-cai",
+      "status": "Running",
+      "settings": {
+        "controllers": [
+          "cpbhu-5iaaa-aaaad-aalta-cai",
+          "e3mmv-5qaaa-aaaah-aadma-cai",
+          "m66jx-eiaaa-aaaap-quumq-cai",
+          "mi66c-zqlu4-4kxd6-2gtp7-szg5v-6a62a-geoty-fahu5-4trje-xyfby-wqe",
+          "fd7h3-mgmok-dmojz-awmxl-k7eqn-37mcv-jjkxp-parnt-ehngl-l2z3m-kae"
+        ],
+        "compute_allocation": "0",
+        "memory_allocation": "0",
+        "freezing_threshold": "2_592_000",
+        "reserved_cycles_limit": "5_000_000_000_000",
+        "wasm_memory_limit": "3_221_225_472",
+        "wasm_memory_threshold": "0",
+        "log_memory_limit": "4_096",
+        "log_visibility": {
+          "type": "Controllers"
+        },
+        "environment_variables": [
+          {
+            "name": "PUBLIC_CANISTER_ID:icusd_index",
+            "value": "6niqu-siaaa-aaaap-qrjeq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:liquidation_bot",
+            "value": "nygob-3qaaa-aaaap-qttcq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_3pool",
+            "value": "fohh4-yyaaa-aaaap-qtkpa-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_amm",
+            "value": "ijlzs-2yaaa-aaaap-quaaq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_analytics",
+            "value": "dtlu2-uqaaa-aaaap-qugcq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_cycle_sentinel",
+            "value": "joh3a-5aaaa-aaaap-quy6a-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_homepage",
+            "value": "t2xrh-2aaaa-aaaap-qreaa-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_points",
+            "value": "bfnu3-6aaaa-aaaab-qhanq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_protocol_backend",
+            "value": "tfesu-vyaaa-aaaap-qrd7a-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_stability_pool",
+            "value": "tmhzi-dqaaa-aaaap-qrd6q-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_treasury",
+            "value": "tlg74-oiaaa-aaaap-qrd6a-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:threeusd_index",
+            "value": "jagpu-pyaaa-aaaap-qtm6q-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:vault_frontend",
+            "value": "tcfua-yaaaa-aaaap-qrd7q-cai"
+          }
+        ]
+      },
+      "module_hash": "0x04e565b3425fe7510ee16b02adcfe3f01abc9a2725c82a21cb08969241debd62",
+      "memory_size": "137_918_348",
+      "cycles": "3_398_977_777_560",
+      "reserved_cycles": "0",
+      "idle_cycles_burned_per_day": "4_387_543_590"
+    },
+    "pool": {
+      "id": "fohh4-yyaaa-aaaap-qtkpa-cai",
+      "status": "Running",
+      "settings": {
+        "controllers": [
+          "cpbhu-5iaaa-aaaad-aalta-cai",
+          "tfesu-vyaaa-aaaap-qrd7a-cai",
+          "mi66c-zqlu4-4kxd6-2gtp7-szg5v-6a62a-geoty-fahu5-4trje-xyfby-wqe",
+          "fd7h3-mgmok-dmojz-awmxl-k7eqn-37mcv-jjkxp-parnt-ehngl-l2z3m-kae"
+        ],
+        "compute_allocation": "0",
+        "memory_allocation": "0",
+        "freezing_threshold": "2_592_000",
+        "reserved_cycles_limit": "5_000_000_000_000",
+        "wasm_memory_limit": "3_221_225_472",
+        "wasm_memory_threshold": "0",
+        "log_memory_limit": "4_096",
+        "log_visibility": {
+          "type": "Controllers"
+        },
+        "environment_variables": [
+          {
+            "name": "PUBLIC_CANISTER_ID:icusd_index",
+            "value": "6niqu-siaaa-aaaap-qrjeq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:icusd_ledger",
+            "value": "t6bor-paaaa-aaaap-qrd5q-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:liquidation_bot",
+            "value": "nygob-3qaaa-aaaap-qttcq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_3pool",
+            "value": "fohh4-yyaaa-aaaap-qtkpa-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_amm",
+            "value": "ijlzs-2yaaa-aaaap-quaaq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_analytics",
+            "value": "dtlu2-uqaaa-aaaap-qugcq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_homepage",
+            "value": "t2xrh-2aaaa-aaaap-qreaa-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_protocol_backend",
+            "value": "tfesu-vyaaa-aaaap-qrd7a-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_stability_pool",
+            "value": "tmhzi-dqaaa-aaaap-qrd6q-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_treasury",
+            "value": "tlg74-oiaaa-aaaap-qrd6a-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:test_icp_ledger_canister",
+            "value": "pspic-iaaaa-aaaap-qrkna-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:threeusd_index",
+            "value": "jagpu-pyaaa-aaaap-qtm6q-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:vault_frontend",
+            "value": "tcfua-yaaaa-aaaap-qrd7q-cai"
+          }
+        ]
+      },
+      "module_hash": "0xc17b4e71312eb60cbb1dcaeeabb2efa927ee99fc9788c60a42f9bb2f56117615",
+      "memory_size": "2_628_059_620",
+      "cycles": "15_106_685_075_386",
+      "reserved_cycles": "0",
+      "idle_cycles_burned_per_day": "68_005_774_572"
+    }
+  },
+  "app": {
+    "spWritedownDisabled": true,
+    "liquidationFrozen": false,
+    "globalFrozen": false,
+    "mode": "GeneralAvailability",
+    "vaultCount": 46,
+    "threePool": "fohh4-yyaaa-aaaap-qtkpa-cai",
+    "stabilityPool": "tmhzi-dqaaa-aaaap-qrd6q-cai",
+    "threeUsdDecimals": 8,
+    "threeUsdFeeE8s": 0,
+    "virtualPriceE18": "1132927346859129301",
+    "protocolThreeUsdReserveE8s": "8219310823",
+    "backendDefaultAccountLpE8s": "8471101833"
+  },
+  "snapshots": [
+    {
+      "snapshot_id": "00000000000000180000000001f088fe0101",
+      "taken_at_timestamp": 1794100984221282184,
+      "total_size_bytes": 113340776
+    },
+    {
+      "snapshot_id": "00000000000000190000000001f088fe0101",
+      "taken_at_timestamp": 1794196328118193407,
+      "total_size_bytes": 113842743
+    },
+    {
+      "snapshot_id": "000000000000001a0000000001f088fe0101",
+      "taken_at_timestamp": 1794350317923677820,
+      "total_size_bytes": 113983269
+    },
+    {
+      "snapshot_id": "000000000000001b0000000001f088fe0101",
+      "taken_at_timestamp": 1794413633852772336,
+      "total_size_bytes": 113724200
+    },
+    {
+      "snapshot_id": "000000000000001c0000000001f088fe0101",
+      "taken_at_timestamp": 1794556775269151924,
+      "total_size_bytes": 113986471
+    },
+    {
+      "snapshot_id": "000000000000001d0000000001f088fe0101",
+      "taken_at_timestamp": 1794675523069840035,
+      "total_size_bytes": 113988485
+    },
+    {
+      "snapshot_id": "000000000000001e0000000001f088fe0101",
+      "taken_at_timestamp": 1794737761961278615,
+      "total_size_bytes": 114013028
+    },
+    {
+      "snapshot_id": "000000000000001f0000000001f088fe0101",
+      "taken_at_timestamp": 1794743938946735005,
+      "total_size_bytes": 113902781
+    },
+    {
+      "snapshot_id": "00000000000000200000000001f088fe0101",
+      "taken_at_timestamp": 1794932756770661692,
+      "total_size_bytes": 114372920
+    },
+    {
+      "snapshot_id": "00000000000000210000000001f088fe0101",
+      "taken_at_timestamp": 1795032554211333099,
+      "total_size_bytes": 114207526
+    }
+  ],
+  "rawEvidenceSha256": {
+    "3usd-reserves.json": "8b969ad2506f34d366b0f99ab75dfdc80f58207f87d5f13091e0acff56c1b4e4",
+    "backend-candid.result.json": "a8ab9ef7b59bcfb59a6578ec190c8e5a298b7b3a26c052732b47050392a3a5f1",
+    "backend-candid.stdout": "c695773071532877be02a5570ed38835c9fc8a61294faf4b0ab8eadcfc5362a0",
+    "backend-live.did": "0279b1f5395cf323e479ba18d842419232b371e8850eb246429fad4e8792ebb6",
+    "backend-snapshots.json": "0758463243143d1591de6d64b8f07b2bd807964cce7a8c52256af26970e925c0",
+    "backend-status.result.json": "56318b4916bbacd0fa746ffb8d54504a931e42052a39e39e03bea31feb844266",
+    "backend-status.stdout": "f34df7ab05708b3ceaaf0aeca27da34f5b25969ff79caf24fd58bcdcf2c4ea14",
+    "frontend-status.result.json": "6a79cf84316d349fcdb7c1a61a0487fb4ea130555e878e8c83c4bb7998dbe4c2",
+    "frontend-status.stdout": "2c76d884b8700627248239f1b43f5ee73666b0fc8cf7e4830dcc75bbfb705afd",
+    "hold.json": "1bbaf15366ac1f140388e8bc0d8c43127a1e1f6adf028673aa2cfe8283b2ee5f",
+    "liquidation-freeze.json": "1e240d8eccd4498f38a951b9b9c5cd17a79b6760561dd0a7d87cc171bbd5eb55",
+    "lp-default-balance.json": "faa08e5da8aab7eda2fc77f5124316af7ce6e4c84a72c63113dd7e2502cf71b4",
+    "pool-decimals.json": "8c21f57227978e3f4d3fed9115b9cd2835f924db887c8b689eae5ecabebdd0a7",
+    "pool-fee.json": "42b1ab7edbe1e6477d2f6485852b18c34614f716ec682645c775993db4da1fef",
+    "pool-status.result.json": "c675d8d0bc7cd5bbd2b2de32bbf2c71ce374578c9349d6c978f22ee91d31b912",
+    "pool-status.stdout": "9b76d6f12a7f8b46bf811ec463ef08f6ade1602b031a6f6b1266eb240ffc2aa4",
+    "pool-vp.json": "a0ebb96df482cd05b37f470416377b809169395ce5fcdb2d49ec8a5e82673aeb",
+    "protocol-config.json": "7f16da125a96436034d5c4f29eec2031332d58b90e52c859ab964c91f568c71a",
+    "vault-count.json": "cfca1cfee308b88aa64bfb98923dce1d6f615f720fbdd4427293cc7be7918ad5"
+  }
+}

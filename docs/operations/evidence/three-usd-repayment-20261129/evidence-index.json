@@ -1,0 +1,45 @@
+{
+  "sourceAtAssembly": "7896b0bdd56d9788241353f80f64ed03b9f991f4",
+  "files": [
+    {
+      "path": "artifact-locations.json",
+      "bytes": 522,
+      "sha256": "0ffcdd211ffa3072350da90cb04e79c6227b821e702e5c3682fb283ec04914c6"
+    },
+    {
+      "path": "backend-build.json",
+      "bytes": 4091,
+      "sha256": "447c7170352c0e2ad261630ad1f92e4baacf0747d56ad39c751118edd6476fbc"
+    },
+    {
+      "path": "backend-tests.json",
+      "bytes": 28030,
+      "sha256": "29c540e894b63144e7a08c0f2f105a646ccf10512c85148708e8bfbcb6b2ac9c"
+    },
+    {
+      "path": "focused-review.json",
+      "bytes": 1261,
+      "sha256": "2f9cce0a128f81fb913e2fa84627b42fd0efa68c2b843903fcc3527a41e4f178"
+    },
+    {
+      "path": "independent-artifact-checks.json",
+      "bytes": 1559,
+      "sha256": "5cfdd9631da9150e2e9e9d8434ad41b3c53995cd8796156bdd198f13291b9af2"
+    },
+    {
+      "path": "live-baseline.json",
+      "bytes": 12254,
+      "sha256": "c160ad26d53caf19953f9b2cf863da44182dc56a018bfd994e0ade606b6da350"
+    },
+    {
+      "path": "upgrade-args.did",
+      "bytes": 202,
+      "sha256": "636ae0528a13b5a9c62959e80d1c0621d605290ed890b001ef1eda408043f71b"
+    },
+    {
+      "path": "upgrade-args.hex",
+      "bytes": 413,
+      "sha256": "aaf4ab3d9c2e205326bf773fde39a2ab4a2c87cc69d88d8943f69f4dc609639c"
+    }
+  ]
+}
