@@ -1,0 +1,44 @@
+# 3USD borrower repayment — November 30 execution result
+
+**Backend and frontend are deployed and read back. Existing financial holds are preserved; no funded repayment or wallet-consent test was submitted.**
+
+Rob directly approved the exact combined packet in Merritt's chat, human message `01a22ff8-8f07-7fa2-9cdf-443b461e3bb7`. Adrian independently read the preceding exact question and that answer. Original [approved scope](https://github.com/RumiLabsXYZ/rumi-protocol-v2/blob/9f975b861bb012b588371d57b103f8a108d32a30/docs/operations/three-usd-repayment-deployment-20261129.md) SHA256 remains `0e265cde2d9e228e43dfbf7f6f218a572dda6c5dda9b0bee07eee97113eec7a6`.
+
+## Backend: installed and read back
+
+Backend `tfesu-vyaaa-aaaap-qrd7a-cai` is **Running**, with live module hash `157cb8321100b7656106a50254c7629a0b08916e928a5d9a9b5e54a584edbc21` and Candid SHA256 `1a41982b85ce36995b7514a84f0c9969a6fc8f8684c7e60b435b8360bfd376b5`. Controllers and all returned settings are unchanged. The exact approved source/build/artifact was used, with no substitute build or runtime edit.
+
+Before any backend mutation, the [hash clarification](three-usd-repayment-hash-clarification-20261130.md) was pushed: live `module_hash` is the uploaded gzip hash `157cb832…`; `33c5489f6b3d4062c8b944365daf09ebeff7ef21390f330e31089a2ac8efef1f` is decompressed content only. Both were already pinned to the same artifact in the approved packet. This corrected a readback label, without changing artifact, target, arguments or authority.
+
+- Old designated snapshot `21` was fully exported privately. All five file hashes/sizes match the previous independently verified Nov 18 export, including stored module `ce014cc2…` and complete Wasm/stable memory, metadata, globals and timer.
+- Backend stop, replacement of only the archived `21` slot, one install and one start each dispatched once and returned exit zero. Fresh pre-install snapshot is `00000000000000220000000001f088fe0101`, timestamp `1796101650629605029`, size `114797795` bytes. It is fully exported privately; component lengths/hashes and stored old module `4409bfb7…` match. The other nine snapshot records are unchanged. No snapshot delete, upload, restore or restore test occurred.
+- The fresh-export verifier initially rejected the CLI's valid empty `wasm_chunk_store` directory. Inspection confirmed empty metadata and directory; verification was corrected and completed before install. Export, stop and replacement were not replayed. No management outcome was unknown or blindly retried.
+- Before start, authenticated management status proved Stopped with the correct uploaded module hash, public Candid and preserved settings/controllers. Start then returned zero and Running was verified.
+- Anonymous app-declared reads independently confirm SP writedown-disabled `true`, liquidation-frozen `false`, protocol-frozen `false`, GeneralAvailability and unchanged LP book/default balance (`8219310823` / `8471101833` raw). These are distinct flags; no universal liquidation-pause claim is made.
+- The live anonymous replicated-read quote succeeded for an existing debt-bearing vault: a cap of `100000000` raw 3USD produced an actual LP payment quote of `100000000`, icUSD credit `113300608`, price `1133006080377478500` e18 and fee zero. This did not approve, debit or settle a payment. Operator's latest receipt was null; that is not global proof of no borrower admission.
+
+State comparison found one expected structural change: the unchanged existing post-upgrade cleanup removed Vault 208's already-empty shell. Its debt, collateral, margin and accrued interest were all zero. The cleanup block is byte-identical to installed source `67a5be7a`; the count changed 46→45. Every remaining vault's owner, collateral, debt, margin and stored interest matches. Vault 51's existing automatic-check timestamp refreshed; its other returned claim fields are unchanged. Native claim, pending burn, LP-refund and quarantined-claim replies are byte-identical. Critical aggregate book fields are unchanged. Oracle samples, computed rate curves/ratios and timestamps advanced normally. No compensation or financial recovery was executed.
+
+[Sanitized backend machine receipt](evidence/three-usd-repayment-live-20261130/backend-live-result.json) binds exact operation times/exits, private raw-evidence hashes, backup coverage and application comparisons. Raw snapshots and customer-level query responses remain private.
+
+## Frontend
+
+Ellis completed the exact approved publication. Stage batch **716** created 105 keys and set 315 encodings in four chunk calls. All 315 staged bodies and every old key/property/unplanned encoding were verified while the old index/version remained served. Activation batch **717** then set exactly six encodings on `/index.html` and `/_app/version.json`, using one chunk call. Total uploaded payload bytes were **5,370,689**, with no deletes, unsets, property changes or permission changes. No rollback was needed.
+
+Final asset inventory is **2,259 keys / 3,958 encodings**. All 2,154 old keys/properties and unplanned encodings are preserved. All 321 planned content bodies were fetched and hash/length checked. The custom domain serves version **`1796017176307`** and index SHA256 **`f4de2ece1c64659d7d369311bc6d914dc7869be71707a999ce39f52819fc770b`**. `/vaults`, `/points`, all 105 new identity assets and four protected auth/discovery assets passed Ellis's served checks. Asset-canister Wasm, controllers and settings remain unchanged.
+
+Adrian independently decoded the actual sent Candid inputs and saved typed responses, proving each uploaded body matches its frozen file and each returned chunk ID is bound to the corresponding committed key/encoding/hash. Stage used 5,364,694 bytes; activation used 5,995 bytes. Only the approved CreateAsset/SetAssetContent operations appear. Independent HTTPS verification matched **57 served files/routes and all 13 repayment/XRP/season marker checks** to the frozen build. These establish publication and served-code reachability, not a rendered signed-in borrower journey or wallet consent.
+
+The first stage `create_batch` returned successfully with batch 716, but a local decoder passed a pooled Node Buffer to the older Candid decoder and read the wrong underlying ArrayBuffer offset. The saved reply had valid DIDL bytes and independently decoded to 716. Initial executor/admission evidence was retained; an exact standalone Uint8Array buffer corrected decoding. The same known batch continued without another create call or replay of any upload. App source, frozen files, manifest and approved operation plan did not change. Every actual frontend update returned CLI exit zero and a typed reply; no unknown mutation was retried.
+
+Independent checks: [stage inputs](evidence/three-usd-repayment-live-20261130/independent-stage-input-verification.json), [activation inputs](evidence/three-usd-repayment-live-20261130/independent-activate-input-verification.json), [served bytes/markers](evidence/three-usd-repayment-live-20261130/independent-served-verification.json). The [frontend owner result](three-usd-frontend-live-result-20261130.md) links sanitized actual-call bindings, permission/preservation proofs and private raw-receipt hashes. The [combined evidence index](evidence/three-usd-repayment-live-20261130/combined-evidence-index.json) binds both owners’ results and independent checks.
+
+## Boundaries
+
+No merge, funded repayment, customer wallet consent, backend downgrade/restore, bot or Stability Pool resumption, unrelated canister install, controller/settings/permission change, compensation, mint/burn or reserve withdrawal was executed. Existing independently authorized timers were preserved. No automatic-review denial occurred. Source and focused tests remain those in the approved packet, including 34 inherited frontend typecheck errors / 67 warnings and zero introduced errors; builds were not repeated. Worktree inventory found 71 registered at 5% free; required guarded cleanup removed zero, preserving all 70 blocked worktrees.
+
+The actual upgrade/state-preservation evidence now exists. Actual borrower consent, funded ledger settlement and refreshed customer debt/balance acceptance remain unverified and separately authorized; deployment is not customer success.
+
+## Proposed durable catalog lessons
+
+For the existing persona/catalog owner to consider: keep uploaded-gzip and decompressed-content identities separate and check management state against the uploaded bytes; decode saved Candid responses through an exact standalone byte buffer; preserve positive call receipts before parsing so local failures can resume known work without repeating a mutation. Continue comparing a candidate with both installed backend source and actual served frontend bytes. These lessons are supported by this release's correction/reconciliation evidence; no persona, memory or new process was created.

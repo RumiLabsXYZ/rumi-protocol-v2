@@ -1,0 +1,36 @@
+{
+  "snapshotId": "00000000000000210000000001f088fe0101",
+  "fullDeclaredComponentCoverage": true,
+  "allFiveFilesMatchPriorVerifiedExport": true,
+  "privateParentMode": "0o700",
+  "files": [
+    {
+      "file": ".lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "wasm_memory.bin",
+      "bytes": 2293760,
+      "sha256": "f02b37c1a0061c158f33bb580486765a5d52dd65834950254fa4cc415d925026"
+    },
+    {
+      "file": "metadata.json",
+      "bytes": 519,
+      "sha256": "25dc30bb0f794abeebc6290fad465d3da42d4d8caa3190cdf17a9aed8b6a7197"
+    },
+    {
+      "file": "stable_memory.bin",
+      "bytes": 109117440,
+      "sha256": "07facc5ab2df0bd89c34b477dfb24a13e5e9693e75c0268828106e4d64905fd7"
+    },
+    {
+      "file": "wasm_module.bin",
+      "bytes": 2796198,
+      "sha256": "ce014cc2fdccdb59f8545ed4fc6af40a0ee484f290c0cdf6857f1c38bcb3ca5f"
+    }
+  ],
+  "expectedStoredModuleSha256": "ce014cc2fdccdb59f8545ed4fc6af40a0ee484f290c0cdf6857f1c38bcb3ca5f",
+  "restoreTest": false,
+  "serverAccountingOverheadBytes": 128
+}

@@ -1,0 +1,8 @@
+{
+  "savedResponseSha256": "7909e4618d6cdc57edfd97be37aa16d78632935ea1380ed84d178c54c5b9994e",
+  "validDidlMagic": true,
+  "decodedOfflineBatchId": "716",
+  "independentlyDecodedWith": "IDL.decode(retTypes, Uint8Array.from(Buffer.from(response_bytes,hex)).buffer)",
+  "noAdditionalCanisterCall": true,
+  "noCreateBatchRetry": true
+}

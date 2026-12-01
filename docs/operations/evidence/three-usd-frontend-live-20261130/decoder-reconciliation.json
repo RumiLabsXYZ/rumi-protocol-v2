@@ -1,0 +1,13 @@
+{
+  "kind": "local Buffer-view decoder correction only",
+  "knownBatchId": "716",
+  "createBatchCalls": 1,
+  "noChunkOrCommitAttemptAtRecovery": true,
+  "noCreateBatchRetry": true,
+  "preservedInitialExecutorSha256": "f1bd1ee90b3ab9b89e7dd62593bb8b9b28a316f89461dd42b930a1c024e98787",
+  "newExecutorSha256": "637751d1231a4d7f001d366725c94a9bbda2e967b9f8e9a271f4ab65ccdb551e",
+  "preservedInitialAdmissionSha256": "77770a4f06cd529e8d87ea7a2aa9b81f106a1869a792a967429879b943a64576",
+  "newAdmissionSha256": "9908eabdc56cc33a9a2d391ae1f940eecdb7ad69bfd00444c75b168f2fd462fd",
+  "typedReplyFile": "stage-create-batch.decoded.json",
+  "sourceArtifactAndPlanUnchanged": true
+}

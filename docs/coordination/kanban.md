@@ -2,8 +2,8 @@
 
 | Card | State | Owner | Outcome / evidence | Next step |
 | --- | --- | --- | --- | --- |
-| R3USD-01 | In progress | Adrian | Genuine borrower repayment using replicated LP valuation, exact payment journal and reserve accounting; [contract](three-usd-borrower-repayment-20261128.md). Initial 13 focused tests passed; admission-accrual replay finding corrected. | Finish focused regressions, generated interface, build and combined approval packet. Deployment/funded repayment held. |
-| R3USD-02 | Source tested | Ellis | Exact LP balance/MAX, separate debt credit, retained caller/session/ledger-bound signing and recovery UI. Owner reports 64 focused tests; typed final integration pending backend pin. | Compose final source and verify bindings/build with Adrian; no publication or wallet action. |
+| R3USD-01 | Deployed / read back | Adrian | Genuine borrower repayment; 75 focused tests and source review pass; frozen backend installed `157cb832…`, Candid `1a41982b…`, Running; full backups and preserved holds/accounting verified; live anonymous quote works. | Funded borrower consent/settlement acceptance remains unverified and separately authorized. Preserve unknown outcomes; no rollback or liquidation resumption. |
+| R3USD-02 | Deployed / served bytes verified | Ellis | 71 focused tests; frozen version `1796017176307` published via batches 716/717; all 321 planned encodings and old assets preserved; Adrian independently matched 57 served files/routes and 13 markers. Existing 34 typecheck errors / 67 warnings unchanged. | Observe actual authorized borrower journey in the existing case; no wallet approval/funded test performed. |
 
 Decision: serves borrowers holding 3USD who currently need a manual conversion to repay. The missing borrower rail is the working assumption; failed consent or unsettled debt would change the next action. At the next priority decision compare shipped delivery with actual consent/debt-reduction evidence; customer outcome remains unverified.
 

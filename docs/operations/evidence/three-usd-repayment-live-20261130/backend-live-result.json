@@ -1,0 +1,938 @@
+{
+  "verifiedUtc": "2026-12-01T05:25:35.425500+00:00",
+  "approvedPacket": {
+    "sourceCommit": "9f975b861bb012b588371d57b103f8a108d32a30",
+    "path": "docs/operations/three-usd-repayment-deployment-20261129.md",
+    "sha256": "0e265cde2d9e228e43dfbf7f6f218a572dda6c5dda9b0bee07eee97113eec7a6"
+  },
+  "approval": {
+    "chatId": "01a1a48c-240e-77f0-8205-91e3120e76c0",
+    "humanMessageId": "01a22ff8-8f07-7fa2-9cdf-443b461e3bb7",
+    "answer": "approved",
+    "verifiedDirectly": true
+  },
+  "clarification": {
+    "path": "docs/operations/three-usd-repayment-hash-clarification-20261130.md",
+    "sha256": "09002441613c697f872d025e373184521b1fe14a0da6dc744bee768cb5238a1f",
+    "sameApprovedGzipNoBuildChange": true,
+    "liveModuleHashIsCompressedUploadHash": true
+  },
+  "backend": {
+    "verifiedUtc": "2026-12-01T05:09:12.348990+00:00",
+    "target": "tfesu-vyaaa-aaaap-qrd7a-cai",
+    "status": "Running",
+    "liveModuleHash": "157cb8321100b7656106a50254c7629a0b08916e928a5d9a9b5e54a584edbc21",
+    "decompressedContentHash": "33c5489f6b3d4062c8b944365daf09ebeff7ef21390f330e31089a2ac8efef1f",
+    "embeddedCandidSha256": "1a41982b85ce36995b7514a84f0c9969a6fc8f8684c7e60b435b8360bfd376b5",
+    "settingsControllersUnchanged": true,
+    "freshPreInstallSnapshotId": "00000000000000220000000001f088fe0101",
+    "otherNineSnapshotsUnchanged": true,
+    "fundedTest": false
+  },
+  "operations": {
+    "export-old21": {
+      "startedUtc": "2026-12-01T05:03:17.618116+00:00",
+      "finishedUtc": "2026-12-01T05:03:32.426484+00:00",
+      "exit": 0,
+      "dispatchCount": 1,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "b12a7d077ad5698218f360ab9f16a25b6380be8f051cbb9d5131afe367385932"
+    },
+    "stop": {
+      "startedUtc": "2026-12-01T05:07:23.969318+00:00",
+      "finishedUtc": "2026-12-01T05:07:26.257880+00:00",
+      "exit": 0,
+      "dispatchCount": 1,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "snapshot-replace21": {
+      "startedUtc": "2026-12-01T05:07:27.958697+00:00",
+      "finishedUtc": "2026-12-01T05:07:31.639601+00:00",
+      "exit": 0,
+      "dispatchCount": 1,
+      "stdoutSha256": "668d8b234bc03717852be45cc17ae245940ab2f8d77ae101678ecaae310aac15",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "export-fresh": {
+      "startedUtc": "2026-12-01T05:07:33.334007+00:00",
+      "finishedUtc": "2026-12-01T05:07:52.152637+00:00",
+      "exit": 0,
+      "dispatchCount": 1,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "5a3a380dc0bba922ab3f0aefa81cb5e6317fbdd049d72e34042f45fb062e2d0a"
+    },
+    "install": {
+      "startedUtc": "2026-12-01T05:08:40.583984+00:00",
+      "finishedUtc": "2026-12-01T05:09:05.940228+00:00",
+      "exit": 0,
+      "dispatchCount": 1,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "8d84fdec035cf95adad6573ad2bbd9b1bc1a2a4239a1eb6615dff120f4363445"
+    },
+    "start": {
+      "startedUtc": "2026-12-01T05:09:08.908633+00:00",
+      "finishedUtc": "2026-12-01T05:09:10.660305+00:00",
+      "exit": 0,
+      "dispatchCount": 1,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "managementReadbacks": {
+    "backend-before": {
+      "id": "tfesu-vyaaa-aaaap-qrd7a-cai",
+      "status": "Running",
+      "settings": {
+        "controllers": [
+          "cpbhu-5iaaa-aaaad-aalta-cai",
+          "mi66c-zqlu4-4kxd6-2gtp7-szg5v-6a62a-geoty-fahu5-4trje-xyfby-wqe",
+          "fd7h3-mgmok-dmojz-awmxl-k7eqn-37mcv-jjkxp-parnt-ehngl-l2z3m-kae"
+        ],
+        "compute_allocation": "0",
+        "memory_allocation": "0",
+        "freezing_threshold": "2_592_000",
+        "reserved_cycles_limit": "5_000_000_000_000",
+        "wasm_memory_limit": "3_221_225_472",
+        "wasm_memory_threshold": "0",
+        "log_memory_limit": "4_096",
+        "log_visibility": {
+          "type": "Controllers"
+        },
+        "environment_variables": [
+          {
+            "name": "PUBLIC_CANISTER_ID:icusd_index",
+            "value": "6niqu-siaaa-aaaap-qrjeq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:liquidation_bot",
+            "value": "nygob-3qaaa-aaaap-qttcq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_3pool",
+            "value": "fohh4-yyaaa-aaaap-qtkpa-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_amm",
+            "value": "ijlzs-2yaaa-aaaap-quaaq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_analytics",
+            "value": "dtlu2-uqaaa-aaaap-qugcq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_homepage",
+            "value": "t2xrh-2aaaa-aaaap-qreaa-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_points",
+            "value": "bfnu3-6aaaa-aaaab-qhanq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_protocol_backend",
+            "value": "tfesu-vyaaa-aaaap-qrd7a-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_stability_pool",
+            "value": "tmhzi-dqaaa-aaaap-qrd6q-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_treasury",
+            "value": "tlg74-oiaaa-aaaap-qrd6a-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:threeusd_index",
+            "value": "jagpu-pyaaa-aaaap-qtm6q-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:vault_frontend",
+            "value": "tcfua-yaaaa-aaaap-qrd7q-cai"
+          }
+        ]
+      },
+      "module_hash": "0x4409bfb7d3bd04aab2fd48f22a850656a0fefda471f285b616f6562444effdde",
+      "memory_size": "1_254_353_523",
+      "cycles": "13_056_975_771_844",
+      "reserved_cycles": "0",
+      "idle_cycles_burned_per_day": "32_910_275_067"
+    },
+    "backend-installed-stopped": {
+      "id": "tfesu-vyaaa-aaaap-qrd7a-cai",
+      "status": "Stopped",
+      "settings": {
+        "controllers": [
+          "cpbhu-5iaaa-aaaad-aalta-cai",
+          "mi66c-zqlu4-4kxd6-2gtp7-szg5v-6a62a-geoty-fahu5-4trje-xyfby-wqe",
+          "fd7h3-mgmok-dmojz-awmxl-k7eqn-37mcv-jjkxp-parnt-ehngl-l2z3m-kae"
+        ],
+        "compute_allocation": "0",
+        "memory_allocation": "0",
+        "freezing_threshold": "2_592_000",
+        "reserved_cycles_limit": "5_000_000_000_000",
+        "wasm_memory_limit": "3_221_225_472",
+        "wasm_memory_threshold": "0",
+        "log_memory_limit": "4_096",
+        "log_visibility": {
+          "type": "Controllers"
+        },
+        "environment_variables": [
+          {
+            "name": "PUBLIC_CANISTER_ID:icusd_index",
+            "value": "6niqu-siaaa-aaaap-qrjeq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:liquidation_bot",
+            "value": "nygob-3qaaa-aaaap-qttcq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_3pool",
+            "value": "fohh4-yyaaa-aaaap-qtkpa-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_amm",
+            "value": "ijlzs-2yaaa-aaaap-quaaq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_analytics",
+            "value": "dtlu2-uqaaa-aaaap-qugcq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_homepage",
+            "value": "t2xrh-2aaaa-aaaap-qreaa-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_points",
+            "value": "bfnu3-6aaaa-aaaab-qhanq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_protocol_backend",
+            "value": "tfesu-vyaaa-aaaap-qrd7a-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_stability_pool",
+            "value": "tmhzi-dqaaa-aaaap-qrd6q-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_treasury",
+            "value": "tlg74-oiaaa-aaaap-qrd6a-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:threeusd_index",
+            "value": "jagpu-pyaaa-aaaap-qtm6q-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:vault_frontend",
+            "value": "tcfua-yaaaa-aaaap-qrd7q-cai"
+          }
+        ]
+      },
+      "module_hash": "0x157cb8321100b7656106a50254c7629a0b08916e928a5d9a9b5e54a584edbc21",
+      "memory_size": "1_254_185_896",
+      "cycles": "13_007_924_534_390",
+      "reserved_cycles": "0",
+      "idle_cycles_burned_per_day": "32_905_992_525"
+    },
+    "backend-running": {
+      "id": "tfesu-vyaaa-aaaap-qrd7a-cai",
+      "status": "Running",
+      "settings": {
+        "controllers": [
+          "cpbhu-5iaaa-aaaad-aalta-cai",
+          "mi66c-zqlu4-4kxd6-2gtp7-szg5v-6a62a-geoty-fahu5-4trje-xyfby-wqe",
+          "fd7h3-mgmok-dmojz-awmxl-k7eqn-37mcv-jjkxp-parnt-ehngl-l2z3m-kae"
+        ],
+        "compute_allocation": "0",
+        "memory_allocation": "0",
+        "freezing_threshold": "2_592_000",
+        "reserved_cycles_limit": "5_000_000_000_000",
+        "wasm_memory_limit": "3_221_225_472",
+        "wasm_memory_threshold": "0",
+        "log_memory_limit": "4_096",
+        "log_visibility": {
+          "type": "Controllers"
+        },
+        "environment_variables": [
+          {
+            "name": "PUBLIC_CANISTER_ID:icusd_index",
+            "value": "6niqu-siaaa-aaaap-qrjeq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:liquidation_bot",
+            "value": "nygob-3qaaa-aaaap-qttcq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_3pool",
+            "value": "fohh4-yyaaa-aaaap-qtkpa-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_amm",
+            "value": "ijlzs-2yaaa-aaaap-quaaq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_analytics",
+            "value": "dtlu2-uqaaa-aaaap-qugcq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_homepage",
+            "value": "t2xrh-2aaaa-aaaap-qreaa-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_points",
+            "value": "bfnu3-6aaaa-aaaab-qhanq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_protocol_backend",
+            "value": "tfesu-vyaaa-aaaap-qrd7a-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_stability_pool",
+            "value": "tmhzi-dqaaa-aaaap-qrd6q-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_treasury",
+            "value": "tlg74-oiaaa-aaaap-qrd6a-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:threeusd_index",
+            "value": "jagpu-pyaaa-aaaap-qtm6q-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:vault_frontend",
+            "value": "tcfua-yaaaa-aaaap-qrd7q-cai"
+          }
+        ]
+      },
+      "module_hash": "0x157cb8321100b7656106a50254c7629a0b08916e928a5d9a9b5e54a584edbc21",
+      "memory_size": "1_254_185_896",
+      "cycles": "12_579_521_403_672",
+      "reserved_cycles": "0",
+      "idle_cycles_burned_per_day": "33_441_810_564"
+    },
+    "backend-final": {
+      "id": "tfesu-vyaaa-aaaap-qrd7a-cai",
+      "status": "Running",
+      "settings": {
+        "controllers": [
+          "cpbhu-5iaaa-aaaad-aalta-cai",
+          "mi66c-zqlu4-4kxd6-2gtp7-szg5v-6a62a-geoty-fahu5-4trje-xyfby-wqe",
+          "fd7h3-mgmok-dmojz-awmxl-k7eqn-37mcv-jjkxp-parnt-ehngl-l2z3m-kae"
+        ],
+        "compute_allocation": "0",
+        "memory_allocation": "0",
+        "freezing_threshold": "2_592_000",
+        "reserved_cycles_limit": "5_000_000_000_000",
+        "wasm_memory_limit": "3_221_225_472",
+        "wasm_memory_threshold": "0",
+        "log_memory_limit": "4_096",
+        "log_visibility": {
+          "type": "Controllers"
+        },
+        "environment_variables": [
+          {
+            "name": "PUBLIC_CANISTER_ID:icusd_index",
+            "value": "6niqu-siaaa-aaaap-qrjeq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:liquidation_bot",
+            "value": "nygob-3qaaa-aaaap-qttcq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_3pool",
+            "value": "fohh4-yyaaa-aaaap-qtkpa-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_amm",
+            "value": "ijlzs-2yaaa-aaaap-quaaq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_analytics",
+            "value": "dtlu2-uqaaa-aaaap-qugcq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_homepage",
+            "value": "t2xrh-2aaaa-aaaap-qreaa-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_points",
+            "value": "bfnu3-6aaaa-aaaab-qhanq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_protocol_backend",
+            "value": "tfesu-vyaaa-aaaap-qrd7a-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_stability_pool",
+            "value": "tmhzi-dqaaa-aaaap-qrd6q-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_treasury",
+            "value": "tlg74-oiaaa-aaaap-qrd6a-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:threeusd_index",
+            "value": "jagpu-pyaaa-aaaap-qtm6q-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:vault_frontend",
+            "value": "tcfua-yaaaa-aaaap-qrd7q-cai"
+          }
+        ]
+      },
+      "module_hash": "0x157cb8321100b7656106a50254c7629a0b08916e928a5d9a9b5e54a584edbc21",
+      "memory_size": "1_254_185_896",
+      "cycles": "13_004_809_516_777",
+      "reserved_cycles": "0",
+      "idle_cycles_burned_per_day": "32_905_992_525"
+    },
+    "frontend-before": {
+      "id": "tcfua-yaaaa-aaaap-qrd7q-cai",
+      "status": "Running",
+      "settings": {
+        "controllers": [
+          "cpbhu-5iaaa-aaaad-aalta-cai",
+          "e3mmv-5qaaa-aaaah-aadma-cai",
+          "m66jx-eiaaa-aaaap-quumq-cai",
+          "mi66c-zqlu4-4kxd6-2gtp7-szg5v-6a62a-geoty-fahu5-4trje-xyfby-wqe",
+          "fd7h3-mgmok-dmojz-awmxl-k7eqn-37mcv-jjkxp-parnt-ehngl-l2z3m-kae"
+        ],
+        "compute_allocation": "0",
+        "memory_allocation": "0",
+        "freezing_threshold": "2_592_000",
+        "reserved_cycles_limit": "5_000_000_000_000",
+        "wasm_memory_limit": "3_221_225_472",
+        "wasm_memory_threshold": "0",
+        "log_memory_limit": "4_096",
+        "log_visibility": {
+          "type": "Controllers"
+        },
+        "environment_variables": [
+          {
+            "name": "PUBLIC_CANISTER_ID:icusd_index",
+            "value": "6niqu-siaaa-aaaap-qrjeq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:liquidation_bot",
+            "value": "nygob-3qaaa-aaaap-qttcq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_3pool",
+            "value": "fohh4-yyaaa-aaaap-qtkpa-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_amm",
+            "value": "ijlzs-2yaaa-aaaap-quaaq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_analytics",
+            "value": "dtlu2-uqaaa-aaaap-qugcq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_cycle_sentinel",
+            "value": "joh3a-5aaaa-aaaap-quy6a-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_homepage",
+            "value": "t2xrh-2aaaa-aaaap-qreaa-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_points",
+            "value": "bfnu3-6aaaa-aaaab-qhanq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_protocol_backend",
+            "value": "tfesu-vyaaa-aaaap-qrd7a-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_stability_pool",
+            "value": "tmhzi-dqaaa-aaaap-qrd6q-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_treasury",
+            "value": "tlg74-oiaaa-aaaap-qrd6a-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:threeusd_index",
+            "value": "jagpu-pyaaa-aaaap-qtm6q-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:vault_frontend",
+            "value": "tcfua-yaaaa-aaaap-qrd7q-cai"
+          }
+        ]
+      },
+      "module_hash": "0x04e565b3425fe7510ee16b02adcfe3f01abc9a2725c82a21cb08969241debd62",
+      "memory_size": "137_918_348",
+      "cycles": "3_394_660_562_086",
+      "reserved_cycles": "0",
+      "idle_cycles_burned_per_day": "4_387_543_590"
+    },
+    "frontend-final": {
+      "id": "tcfua-yaaaa-aaaap-qrd7q-cai",
+      "status": "Running",
+      "settings": {
+        "controllers": [
+          "cpbhu-5iaaa-aaaad-aalta-cai",
+          "e3mmv-5qaaa-aaaah-aadma-cai",
+          "m66jx-eiaaa-aaaap-quumq-cai",
+          "mi66c-zqlu4-4kxd6-2gtp7-szg5v-6a62a-geoty-fahu5-4trje-xyfby-wqe",
+          "fd7h3-mgmok-dmojz-awmxl-k7eqn-37mcv-jjkxp-parnt-ehngl-l2z3m-kae"
+        ],
+        "compute_allocation": "0",
+        "memory_allocation": "0",
+        "freezing_threshold": "2_592_000",
+        "reserved_cycles_limit": "5_000_000_000_000",
+        "wasm_memory_limit": "3_221_225_472",
+        "wasm_memory_threshold": "0",
+        "log_memory_limit": "4_096",
+        "log_visibility": {
+          "type": "Controllers"
+        },
+        "environment_variables": [
+          {
+            "name": "PUBLIC_CANISTER_ID:icusd_index",
+            "value": "6niqu-siaaa-aaaap-qrjeq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:liquidation_bot",
+            "value": "nygob-3qaaa-aaaap-qttcq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_3pool",
+            "value": "fohh4-yyaaa-aaaap-qtkpa-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_amm",
+            "value": "ijlzs-2yaaa-aaaap-quaaq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_analytics",
+            "value": "dtlu2-uqaaa-aaaap-qugcq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_cycle_sentinel",
+            "value": "joh3a-5aaaa-aaaap-quy6a-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_homepage",
+            "value": "t2xrh-2aaaa-aaaap-qreaa-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_points",
+            "value": "bfnu3-6aaaa-aaaab-qhanq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_protocol_backend",
+            "value": "tfesu-vyaaa-aaaap-qrd7a-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_stability_pool",
+            "value": "tmhzi-dqaaa-aaaap-qrd6q-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_treasury",
+            "value": "tlg74-oiaaa-aaaap-qrd6a-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:threeusd_index",
+            "value": "jagpu-pyaaa-aaaap-qtm6q-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:vault_frontend",
+            "value": "tcfua-yaaaa-aaaap-qrd7q-cai"
+          }
+        ]
+      },
+      "module_hash": "0x04e565b3425fe7510ee16b02adcfe3f01abc9a2725c82a21cb08969241debd62",
+      "memory_size": "137_918_348",
+      "cycles": "3_379_763_208_049",
+      "reserved_cycles": "0",
+      "idle_cycles_burned_per_day": "4_387_543_590"
+    },
+    "pool-before": {
+      "id": "fohh4-yyaaa-aaaap-qtkpa-cai",
+      "status": "Running",
+      "settings": {
+        "controllers": [
+          "cpbhu-5iaaa-aaaad-aalta-cai",
+          "tfesu-vyaaa-aaaap-qrd7a-cai",
+          "mi66c-zqlu4-4kxd6-2gtp7-szg5v-6a62a-geoty-fahu5-4trje-xyfby-wqe",
+          "fd7h3-mgmok-dmojz-awmxl-k7eqn-37mcv-jjkxp-parnt-ehngl-l2z3m-kae"
+        ],
+        "compute_allocation": "0",
+        "memory_allocation": "0",
+        "freezing_threshold": "2_592_000",
+        "reserved_cycles_limit": "5_000_000_000_000",
+        "wasm_memory_limit": "3_221_225_472",
+        "wasm_memory_threshold": "0",
+        "log_memory_limit": "4_096",
+        "log_visibility": {
+          "type": "Controllers"
+        },
+        "environment_variables": [
+          {
+            "name": "PUBLIC_CANISTER_ID:icusd_index",
+            "value": "6niqu-siaaa-aaaap-qrjeq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:icusd_ledger",
+            "value": "t6bor-paaaa-aaaap-qrd5q-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:liquidation_bot",
+            "value": "nygob-3qaaa-aaaap-qttcq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_3pool",
+            "value": "fohh4-yyaaa-aaaap-qtkpa-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_amm",
+            "value": "ijlzs-2yaaa-aaaap-quaaq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_analytics",
+            "value": "dtlu2-uqaaa-aaaap-qugcq-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_homepage",
+            "value": "t2xrh-2aaaa-aaaap-qreaa-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_protocol_backend",
+            "value": "tfesu-vyaaa-aaaap-qrd7a-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_stability_pool",
+            "value": "tmhzi-dqaaa-aaaap-qrd6q-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:rumi_treasury",
+            "value": "tlg74-oiaaa-aaaap-qrd6a-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:test_icp_ledger_canister",
+            "value": "pspic-iaaaa-aaaap-qrkna-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:threeusd_index",
+            "value": "jagpu-pyaaa-aaaap-qtm6q-cai"
+          },
+          {
+            "name": "PUBLIC_CANISTER_ID:vault_frontend",
+            "value": "tcfua-yaaaa-aaaap-qrd7q-cai"
+          }
+        ]
+      },
+      "module_hash": "0xc17b4e71312eb60cbb1dcaeeabb2efa927ee99fc9788c60a42f9bb2f56117615",
+      "memory_size": "2_628_059_620",
+      "cycles": "14_996_111_099_409",
+      "reserved_cycles": "0",
+      "idle_cycles_burned_per_day": "68_005_774_572"
+    }
+  },
+  "applicationReadbacks": {
+    "verifiedAtUtc": "2026-12-01T05:11:52.062260+00:00",
+    "pass": true,
+    "spWritedownDisabled": true,
+    "liquidationFrozen": false,
+    "protocolFrozen": false,
+    "mode": "GeneralAvailability",
+    "vaultCountBefore": 46,
+    "vaultCountAfter": 45,
+    "explainedRemovedVault": {
+      "vaultId": 208,
+      "preExistingEmptyShell": true,
+      "debtCollateralMarginAccruedInterestAllZero": true,
+      "cause": "Existing unchanged post_upgrade empty-shell cleanup, main.rs:1182-1205; exact block matches installed67a5be7a.",
+      "fundedBalanceLost": false
+    },
+    "remainingVaultOwnersCollateralDebtMarginInterestIdentical": true,
+    "otherVaultChange": {
+      "vaultId": 51,
+      "field": "nicp_redemption_claim.updated_at_ns only",
+      "cause": "Preserved existing automatic check timer refreshed its timestamp; all other returned fields unchanged."
+    },
+    "nativeClaimsPendingBurnsRefundsQuarantinedClaimsByteIdentical": true,
+    "criticalProtocolBookFieldsUnchanged": [
+      "total_icusd_borrowed",
+      "total_icp_margin",
+      "protocol_deficit_icusd",
+      "total_deficit_repaid_icusd",
+      "frozen",
+      "mode",
+      "reserve_redemptions_enabled",
+      "liquidation_breaker_tripped",
+      "windowed_liquidation_total_e8s"
+    ],
+    "protocolStatusChanges": "Oracle timestamp/price, resolved rate-curve values, ratios and computed weighted rates advanced normally; no unexplained book drift.",
+    "protocolThreeUsdReserveE8s": "8219310823",
+    "backendDefaultLpE8s": "8471101833",
+    "anonymousQuote": {
+      "vaultId": 41,
+      "maxThreeUsdE8s": "100000000",
+      "actualThreeUsdE8s": "100000000",
+      "debtCreditE8s": "113300608",
+      "feeE8s": "0",
+      "virtualPriceE18": "1133006080377478500",
+      "debtE8s": "49713474045",
+      "anonymous": true,
+      "fundsMoved": false,
+      "quoteIsReplicatedReadUpdate": true
+    },
+    "operatorLatestReceipt": null,
+    "operatorReceiptIsNotGlobalAdmissionProof": true,
+    "financialOrWalletTest": false
+  },
+  "backup": {
+    "old21Archived": {
+      "snapshotId": "00000000000000210000000001f088fe0101",
+      "fullDeclaredComponentCoverage": true,
+      "allFiveFilesMatchPriorVerifiedExport": true,
+      "privateParentMode": "0o700",
+      "files": [
+        {
+          "file": ".lock",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "wasm_memory.bin",
+          "bytes": 2293760,
+          "sha256": "f02b37c1a0061c158f33bb580486765a5d52dd65834950254fa4cc415d925026"
+        },
+        {
+          "file": "metadata.json",
+          "bytes": 519,
+          "sha256": "25dc30bb0f794abeebc6290fad465d3da42d4d8caa3190cdf17a9aed8b6a7197"
+        },
+        {
+          "file": "stable_memory.bin",
+          "bytes": 109117440,
+          "sha256": "07facc5ab2df0bd89c34b477dfb24a13e5e9693e75c0268828106e4d64905fd7"
+        },
+        {
+          "file": "wasm_module.bin",
+          "bytes": 2796198,
+          "sha256": "ce014cc2fdccdb59f8545ed4fc6af40a0ee484f290c0cdf6857f1c38bcb3ca5f"
+        }
+      ],
+      "expectedStoredModuleSha256": "ce014cc2fdccdb59f8545ed4fc6af40a0ee484f290c0cdf6857f1c38bcb3ca5f",
+      "restoreTest": false,
+      "serverAccountingOverheadBytes": 128
+    },
+    "fresh22": {
+      "snapshot": {
+        "snapshot_id": "00000000000000220000000001f088fe0101",
+        "taken_at_timestamp": 1796101650629605029,
+        "total_size_bytes": 114797795
+      },
+      "verifiedUtc": "2026-12-01T05:08:39.081697+00:00",
+      "files": [
+        {
+          "file": ".lock",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "wasm_memory.bin",
+          "bytes": 2883584,
+          "sha256": "42f54d9972118d2140c7aa4b6709ad80e9f1061107dc202175d25d4865864139"
+        },
+        {
+          "file": "metadata.json",
+          "bytes": 519,
+          "sha256": "abb5b8d59c0a1f1ebc1a783d5363edda86b4659c2f3c60c9fd7ef74b2495b745"
+        },
+        {
+          "file": "stable_memory.bin",
+          "bytes": 109117440,
+          "sha256": "29482b06c18f5786507c21a0ff978ba1953b6e056b57410b61fd5316fe43a0be"
+        },
+        {
+          "file": "wasm_module.bin",
+          "bytes": 2796643,
+          "sha256": "4409bfb7d3bd04aab2fd48f22a850656a0fefda471f285b616f6562444effdde"
+        }
+      ],
+      "fullDeclaredComponentCoverage": true,
+      "globalsTimerAndControlsRetainedInMetadata": true,
+      "emptyChunkStore": true,
+      "storedModuleHash": "4409bfb7d3bd04aab2fd48f22a850656a0fefda471f285b616f6562444effdde",
+      "privateOnly": true,
+      "noRestoreTest": true,
+      "serverAccountingOverheadBytes": 128
+    },
+    "otherNineUnchanged": true,
+    "rawStatePrivate": true,
+    "restoreTest": false
+  },
+  "unknownMutationRetry": false,
+  "automaticApprovalReviewDenied": false,
+  "verifierReconciliation": {
+    "cause": "Fresh CLI export contains an empty wasm_chunk_store directory alongside empty metadata chunk-store list; original verifier allowed only files.",
+    "resolved": "Verified empty directory, complete component lengths/hashes, globals/timer/controls, fsync and stored old module4409.",
+    "exportReplayed": false,
+    "stopReplayed": false,
+    "snapshotReplacementReplayed": false,
+    "verificationOnlyCorrection": true
+  },
+  "limits": [
+    "No funded repayment or wallet consent test.",
+    "Latest operator receipt is not evidence of no other borrowers.",
+    "No merge, backend rollback, snapshot restore, liquidation/bot resumption or permission/settings change."
+  ],
+  "privateEvidenceHashes": {
+    "anonymous-quote.json": "d71a5e20e5a5a6b1fde9d6f937875e26317d1c7af47a58a617a7b3f9d1990a8b",
+    "app-after.json": "ed1db0b8f0ccef257dcd4a4f034ffde68b1c1f72cf55a3ce8c249e16f30f4ecb",
+    "app-before.json": "78a4602ee0f2990582dfcdfa480df67416395dfd1f6cc628be95bdd15932622c",
+    "application-readback-verification.json": "63421df5900014194e89a530c4229fa06d07cb144c11ff96b5c1988b01135ecd",
+    "backend-admitted.receipt.json": "39a4c8854590b2cc5e0d44d5b806caae35ff89058fc0521f3b3f34c35e7b68da",
+    "backend-admitted.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "backend-admitted.stdout": "ac5e6a13a2edd85f5990483483c7ad6c23e3756f9fa4c0a1cdf375b02b82aa3a",
+    "backend-before.receipt.json": "aa6884f97cdd3873a0d9627a000d206fed868027cd068767b91b5255059b6af3",
+    "backend-before.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "backend-before.stdout": "7cde3eee96f9ccec31da9eda69777cac1415e327a2d97f83e199ffec859fb01d",
+    "backend-export-reconciled.receipt.json": "99d072da445c7839adf417ec9618daa63590b1c10b13b5670949d95607d149df",
+    "backend-export-reconciled.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "backend-export-reconciled.stdout": "a7657ac333867c9a1199e011c2b0b4a0d13cd81c138e2582e655413eb5042643",
+    "backend-final.receipt.json": "60487493ae7d52295349ef32fff97029a522e36d6ea40b5aff38f7b75582222e",
+    "backend-final.stderr": "62f4f156f1ac2245f9a123ec8886dc828472a79bcc701f295e566c044358ba35",
+    "backend-final.stdout": "f113bf174bd9f43f816ee48f04377290c17509886d1e85a1d204c0e9405901e7",
+    "backend-installed-stopped.receipt.json": "878f05968ec195baad23770c17b877f385fac1e934df2c03123d2a2ca7c53ab1",
+    "backend-installed-stopped.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "backend-installed-stopped.stdout": "86e92d7a32fe061423a766a1416f3d328898f4ca0280d8b78efc3f153ec14fcd",
+    "backend-preinstall.receipt.json": "4b1ddb45c7cb0d86c195ac806821e4ab5b3f7616a89b77c1087d03d8fc028fe8",
+    "backend-preinstall.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "backend-preinstall.stdout": "5bb88a88fb902b0cd0ea796b8b524fd4c4f41ee728fb59be9558e26a10ecee3e",
+    "backend-running.receipt.json": "b6616c1bbeefef9c1bf2607a52239847ec9f6bc42316ef21b3e5abd2fb5c382e",
+    "backend-running.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "backend-running.stdout": "512d5b2ccb25e6a443982ccfb9d8ebfea48543119ea8441d1abc24e06ac37078",
+    "backend-start-verified.json": "6c573024e06d12df4b11d35c09c3873b4b9e4a8f7a29004dd658945ed7cb39e4",
+    "backend-stopped.receipt.json": "9903852e38c13c973accc4aef0b48ab741e47e0001e0362395f45e987cd3e5d7",
+    "backend-stopped.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "backend-stopped.stdout": "ac89edd6b7b3f86ec78db361ad14b3cf022ad6da874336bd60a8a468984fabe7",
+    "candid-admitted.receipt.json": "e43b2a5ce0c848b23d2f694e309791b94acc65e1ad524de49a3bcae0b85d2b25",
+    "candid-admitted.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "candid-admitted.stdout": "c695773071532877be02a5570ed38835c9fc8a61294faf4b0ab8eadcfc5362a0",
+    "candid-before.receipt.json": "9cf7d01a4fd08bf9c54e9701b2ffd982e637bbbd389434bcc0c09fea0ffe6fb7",
+    "candid-before.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "candid-before.stdout": "cc8c84a50e667d4a5d74edb92289dc53d5a4c38aa092f2419c355a6249ce37b5",
+    "candid-installed-stopped.receipt.json": "13a7f037af964c136d683d000aed48a8898d5ddfcad0265e8b312d63626e1b44",
+    "candid-installed-stopped.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "candid-installed-stopped.stdout": "de249d238f27c4df16910427a881a28362982bb4ff0379d182a7793ded341e01",
+    "capture.py": "2f2e783939eb7f86858d1dbed0e6a120329a7cc190452439a94b87ff59612eb3",
+    "continue-after-export.py": "2b698d582d9ac03b2e744d409518dbf63cf9f94d30e94e837ad59aa21975e117",
+    "execute-backend.py": "01a490a38c1652c56aba0b3a40be63504126c10f115ee351d2cfcde0245f9f72",
+    "export-fresh-verification.json": "eefa795014a761b7049300fc9710881c537534fcfd35cac452f019f29afcf7a4",
+    "export-fresh.receipt.json": "814120c9181addc46f8655239a2660c732489b6331942e0570cbce4052d12311",
+    "export-fresh.stderr": "5a3a380dc0bba922ab3f0aefa81cb5e6317fbdd049d72e34042f45fb062e2d0a",
+    "export-fresh.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "export-old21.receipt.json": "9c15253426b252d9055183eb7967a8c89f17d167d3b566218671d3a7fb223683",
+    "export-old21.stderr": "b12a7d077ad5698218f360ab9f16a25b6380be8f051cbb9d5131afe367385932",
+    "export-old21.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "export-verifier-reconciliation.json": "9be7e6edcc302bb62178d69f048268378b239e804c2350e2e637cad39a717b60",
+    "final-public-hold.json": "1bbaf15366ac1f140388e8bc0d8c43127a1e1f6adf028673aa2cfe8283b2ee5f",
+    "fresh-artifact-checks.json": "09bae4228939637565dd245a49dde8e31cc7db8f041618e8772accfc3399d50a",
+    "frontend-admission-references.json": "5547135d1f9d4e2247b17525ff56f662b49f051ef2dc0da23976a4168f2a27d6",
+    "frontend-before.receipt.json": "0358779b5c229326d195e9489950644ccc573264df9aaecef11a4e198dfa6fb1",
+    "frontend-before.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "frontend-before.stdout": "c772986b3c28159296c044faf7e4d73881e5bb6c596efa22cccd361c11b076c7",
+    "frontend-final.receipt.json": "dcb5256b187c3d2e30d0646a437536c3a3c5a1055c567115953d7d1805e3361c",
+    "frontend-final.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "frontend-final.stdout": "1818f5f91379846c90880c3bb449ac2412e2aa8dec1ef09b8e5720f097da6c7d",
+    "human-approval.json": "72d737bdfcd3e6add5d802396dbfe95893c750ad123540ca8f4b5c950c77c130",
+    "identity.receipt.json": "629de2eb34f620ab289dcc7fa88e66606708beecbc555326dcbcf742a5eb35b5",
+    "identity.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "identity.stdout": "40fb62848d16ef07616cba8a7c2e60a33b386d16ae24ad3315c465e68e33a3f4",
+    "independent-activate-input-verification.json": "5ace4914bbe4f875e4e46b582602bc1c2f2cba4b47ce17165d519ec15dc3ea4c",
+    "independent-frontend-batch-reconciliation.json": "93e584eb9308fe5876e3ea3b4564ed46b0d9619f65975cee50cd2b2fe5c4f01f",
+    "independent-served-check.py": "78bb054e22f33b34b4e7e1c4396b615635042dd15723d1a8ce3cee057b7ef917",
+    "independent-served-verification.json": "7df952d7ded863fece14f0eed5b3fffeb99b204cc2d7144e696ad5fa32344647",
+    "independent-stage-input-verification.json": "06e38079be81c28f3ac5abf951be5fe21cd45252975697329226facbd6d7fd02",
+    "install.receipt.json": "310e152a94c779390cbfa8f242e9a62241297ad28149dc5db4f614d4e11a39d2",
+    "install.stderr": "8d84fdec035cf95adad6573ad2bbd9b1bc1a2a4239a1eb6615dff120f4363445",
+    "install.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "installed.did": "1a41982b85ce36995b7514a84f0c9969a6fc8f8684c7e60b435b8360bfd376b5",
+    "my-three-usd-after.receipt.json": "bd20593b48381f713c0f21eda3e54e4087241d931fe93fa1b37bca7ed9bcb80c",
+    "my-three-usd-after.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "my-three-usd-after.stdout": "faa1eacca6a2c61c39f0564cf68d8e950a398fb697c8237c8265cc79d2ca118f",
+    "old21-export-verification.json": "04bb6e4798265929f6593c32a972a1f48033fbef8b42a78a818af185148697a3",
+    "pendingburns-after.receipt.json": "c1961b3ca901b0267ff84573aa4877fe9deac2f801b63f490e75be3b9aa26154",
+    "pendingburns-after.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "pendingburns-after.stdout": "7030e16794186bf0a7049fc18decfa305307496460df5fef36ee5622e1b2c4d1",
+    "pendingburns-before.receipt.json": "55eea6456d165bafde1e72f89155efaa2cfdfc31726e5df6fdedc4f59095f6ac",
+    "pendingburns-before.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "pendingburns-before.stdout": "7030e16794186bf0a7049fc18decfa305307496460df5fef36ee5622e1b2c4d1",
+    "pool-before.receipt.json": "c9e7c08fae9c9df6089e1087936051785b83e5b70fcae39d22d769552098449b",
+    "pool-before.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "pool-before.stdout": "469b01f1896480f1d8b9bea23db00e8b32a07c6a28dba4abc14c094b05913df7",
+    "post-readbacks.py": "8b05c2164e74096ae32913b2fcb4d342718bc30a7ecfb9fcc2e762bf8d37297f",
+    "prepare-public-receipt.py": "c3c257ea33c17e6087c4dda73cca3de3f1e7fb00262704b8bb6c6a0ca7964449",
+    "prior-live-release.json": "7b71d9ec4758d9bc6191f17a525c40a336d2eebcfb84f525adf879745fcf505d",
+    "reconcile-app.py": "34ee58f6b74d330e8fafadce5b3864535aabcdd315502f49cb7b3d5fa16d19bd",
+    "refunds-after.receipt.json": "9f5eed1d9beaee6fd5845257d7a6027f0d7c98f6de9abe32a193749c087dcb9e",
+    "refunds-after.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "refunds-after.stdout": "7030e16794186bf0a7049fc18decfa305307496460df5fef36ee5622e1b2c4d1",
+    "refunds-before.receipt.json": "087a62169fbd69dc7ca38b62fc19404a36f1fb51615daaa06b3919634897d18b",
+    "refunds-before.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "refunds-before.stdout": "7030e16794186bf0a7049fc18decfa305307496460df5fef36ee5622e1b2c4d1",
+    "snapshot-replace21.receipt.json": "18965f2d2e61ee39fbb436cb1bdd717974d997a8bcf78edca618ffd89d76d89c",
+    "snapshot-replace21.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "snapshot-replace21.stdout": "668d8b234bc03717852be45cc17ae245940ab2f8d77ae101678ecaae310aac15",
+    "snapshots-admitted.receipt.json": "d5ba44448e56d4d3c88b386db6a0078d32f84026164a908c55ac5b9c40420d8b",
+    "snapshots-admitted.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "snapshots-admitted.stdout": "0758463243143d1591de6d64b8f07b2bd807964cce7a8c52256af26970e925c0",
+    "snapshots-after-replacement.receipt.json": "8fd1f9a4defbca507626eba569cbbbe18179463c95c6a108ddb20a9cbc70dcb1",
+    "snapshots-after-replacement.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "snapshots-after-replacement.stdout": "e3d3b46b72109855dea08a173b6637e1d1fd82babb03d736547a2517cc002820",
+    "snapshots-before.receipt.json": "851bb6caa50a72076382a0745ac097ca202314a9643aae6c2199bc0b6fcb9008",
+    "snapshots-before.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "snapshots-before.stdout": "0758463243143d1591de6d64b8f07b2bd807964cce7a8c52256af26970e925c0",
+    "snapshots-export-reconciled.receipt.json": "da298ade52e280db10e102599e72ae2e4c4a7137e6cc5ece161ca53e383408d9",
+    "snapshots-export-reconciled.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "snapshots-export-reconciled.stdout": "e3d3b46b72109855dea08a173b6637e1d1fd82babb03d736547a2517cc002820",
+    "start.receipt.json": "66bc8425d8bbcb31851aefd3360fc30b206cf03af9a7001e201b367cf4dcc532",
+    "start.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "start.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "status-app-after.receipt.json": "576399a469a281266f3b019d437097529b7f9fd1831046dd43e82267d293ef51",
+    "status-app-after.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "status-app-after.stdout": "ec2418ba9e0856057abc9ee26220d2ed7437320bef4890fcadf2b8f04fb61248",
+    "status-app-before.receipt.json": "f96c4fa6360d93a3e50f0b40ba3b1fdb6646a800c35788aa5af642162ecfffc5",
+    "status-app-before.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "status-app-before.stdout": "d1755cca39d521a9d1b08e680e84c1401d1317670bf5726bf6f64bd4a0196f75",
+    "stop.receipt.json": "bf91eecf3e35a8a0f243559a1d57be4ad322e981edc60dedba019cfaa59af19b",
+    "stop.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stop.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "vaults-after.receipt.json": "9af08706d0c7f1d87787515df0de037cb8ed2436cd6665381fec39369b426dca",
+    "vaults-after.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "vaults-after.stdout": "775334fe394bdb769183c7608ec632c65f4eceefadab4db420fcb1f1d3320290",
+    "vaults-before.receipt.json": "8455376e9c2b2a34a84a2ed3c288dd54594f4390194ed321f42fa43663fb5d1d",
+    "vaults-before.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "vaults-before.stdout": "8e002803230e8721a7e8cc2e8767e2d26664e121e9dbd54f09beb1b29ea4facb",
+    "xrpclaims-after.receipt.json": "66f0f2ff60d48991bb299acb03ffa76045b630463b8a1e03c1d247a83bec4434",
+    "xrpclaims-after.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "xrpclaims-after.stdout": "73bc5dc234845765dffb7bb125537d3b245a8079070c914ebcb8ffa45029b168",
+    "xrpclaims-before.receipt.json": "34fc8babc01d191063ef44346db38f77822ed7fcde733b525dedeb6ed529d473",
+    "xrpclaims-before.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "xrpclaims-before.stdout": "73bc5dc234845765dffb7bb125537d3b245a8079070c914ebcb8ffa45029b168",
+    "xrpquarantined-after.receipt.json": "8e4a63567af76c13673bb13dd35af701d0116c6b83b853ee4fb6ead6c8c745a1",
+    "xrpquarantined-after.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "xrpquarantined-after.stdout": "7030e16794186bf0a7049fc18decfa305307496460df5fef36ee5622e1b2c4d1",
+    "xrpquarantined-before.receipt.json": "aec81871e34ca30406686828edeae5a2885d24c8ce073721bcbf1f6374684d14",
+    "xrpquarantined-before.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "xrpquarantined-before.stdout": "7030e16794186bf0a7049fc18decfa305307496460df5fef36ee5622e1b2c4d1"
+  },
+  "frontendReleaseSignalledAfterApplicationChecks": true,
+  "finalPublicHold": {
+    "canister_id": "tfesu-vyaaa-aaaap-qrd7a-cai",
+    "columns": [],
+    "declared_at": "/.well-known/ic-architecture",
+    "declared_by": "https://app.rumiprotocol.com",
+    "has_more": false,
+    "is_anonymous": true,
+    "method": "get_sp_writedown_disabled",
+    "mode": "candid",
+    "reply": "(true)",
+    "rows": []
+  }
+}

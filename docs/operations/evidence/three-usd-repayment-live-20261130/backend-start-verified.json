@@ -1,0 +1,13 @@
+{
+  "verifiedUtc": "2026-12-01T05:09:12.348990+00:00",
+  "target": "tfesu-vyaaa-aaaap-qrd7a-cai",
+  "status": "Running",
+  "liveModuleHash": "157cb8321100b7656106a50254c7629a0b08916e928a5d9a9b5e54a584edbc21",
+  "decompressedContentHash": "33c5489f6b3d4062c8b944365daf09ebeff7ef21390f330e31089a2ac8efef1f",
+  "embeddedCandidSha256": "1a41982b85ce36995b7514a84f0c9969a6fc8f8684c7e60b435b8360bfd376b5",
+  "settingsControllersUnchanged": true,
+  "freshPreInstallSnapshotId": "00000000000000220000000001f088fe0101",
+  "otherNineSnapshotsUnchanged": true,
+  "publicationSignal": "NOT YET; app readbacks required",
+  "fundedTest": false
+}

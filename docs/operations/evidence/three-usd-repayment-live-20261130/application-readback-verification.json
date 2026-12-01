@@ -1,0 +1,53 @@
+{
+  "verifiedAtUtc": "2026-12-01T05:11:52.062260+00:00",
+  "pass": true,
+  "spWritedownDisabled": true,
+  "liquidationFrozen": false,
+  "protocolFrozen": false,
+  "mode": "GeneralAvailability",
+  "vaultCountBefore": 46,
+  "vaultCountAfter": 45,
+  "explainedRemovedVault": {
+    "vaultId": 208,
+    "preExistingEmptyShell": true,
+    "debtCollateralMarginAccruedInterestAllZero": true,
+    "cause": "Existing unchanged post_upgrade empty-shell cleanup, main.rs:1182-1205; exact block matches installed67a5be7a.",
+    "fundedBalanceLost": false
+  },
+  "remainingVaultOwnersCollateralDebtMarginInterestIdentical": true,
+  "otherVaultChange": {
+    "vaultId": 51,
+    "field": "nicp_redemption_claim.updated_at_ns only",
+    "cause": "Preserved existing automatic check timer refreshed its timestamp; all other returned fields unchanged."
+  },
+  "nativeClaimsPendingBurnsRefundsQuarantinedClaimsByteIdentical": true,
+  "criticalProtocolBookFieldsUnchanged": [
+    "total_icusd_borrowed",
+    "total_icp_margin",
+    "protocol_deficit_icusd",
+    "total_deficit_repaid_icusd",
+    "frozen",
+    "mode",
+    "reserve_redemptions_enabled",
+    "liquidation_breaker_tripped",
+    "windowed_liquidation_total_e8s"
+  ],
+  "protocolStatusChanges": "Oracle timestamp/price, resolved rate-curve values, ratios and computed weighted rates advanced normally; no unexplained book drift.",
+  "protocolThreeUsdReserveE8s": "8219310823",
+  "backendDefaultLpE8s": "8471101833",
+  "anonymousQuote": {
+    "vaultId": 41,
+    "maxThreeUsdE8s": "100000000",
+    "actualThreeUsdE8s": "100000000",
+    "debtCreditE8s": "113300608",
+    "feeE8s": "0",
+    "virtualPriceE18": "1133006080377478500",
+    "debtE8s": "49713474045",
+    "anonymous": true,
+    "fundsMoved": false,
+    "quoteIsReplicatedReadUpdate": true
+  },
+  "operatorLatestReceipt": null,
+  "operatorReceiptIsNotGlobalAdmissionProof": true,
+  "financialOrWalletTest": false
+}

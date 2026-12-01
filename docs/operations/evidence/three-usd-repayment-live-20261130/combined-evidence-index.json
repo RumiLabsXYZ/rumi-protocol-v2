@@ -1,0 +1,99 @@
+{
+  "release": "Borrower3USD repayment; November30PST/December1UTC",
+  "approvedPacketCommit": "9f975b861bb012b588371d57b103f8a108d32a30",
+  "approvedPacketSha256": "0e265cde2d9e228e43dfbf7f6f218a572dda6c5dda9b0bee07eee97113eec7a6",
+  "status": "backend deployed/Running; frontend published/served bytes verified; no funded customer test",
+  "files": [
+    {
+      "path": "docs/operations/evidence/three-usd-frontend-live-20261130/actual-call-bindings-verified.json",
+      "bytes": 3402,
+      "sha256": "3432efd1fca9a3d0e3d51e454d4bc83b064d7b7e861702c4f000f77d7a2d227d"
+    },
+    {
+      "path": "docs/operations/evidence/three-usd-frontend-live-20261130/decoder-reconciliation.json",
+      "bytes": 671,
+      "sha256": "572d2a9648fa4cdfcd752ad7b1c234b14d8afc84f9626346a8cdac296007ab76"
+    },
+    {
+      "path": "docs/operations/evidence/three-usd-frontend-live-20261130/frontend-result.json",
+      "bytes": 1220,
+      "sha256": "e580e374e0e18d3d26ddebe3bb14bf10c806b09100c2f1457f52132fc70b6237"
+    },
+    {
+      "path": "docs/operations/evidence/three-usd-frontend-live-20261130/private-receipt-hash-index.json",
+      "bytes": 7764,
+      "sha256": "0d691183516e7d7a4d6e631c417a9d9687ed4f76dd86e6cc7fda7e72b8fd8a59"
+    },
+    {
+      "path": "docs/operations/evidence/three-usd-frontend-live-20261130/served-markers-verified.json",
+      "bytes": 3421,
+      "sha256": "456f54b60b9295f9d93b126ad37bbb17a4d798225833f09981a75d575f4c33d5"
+    },
+    {
+      "path": "docs/operations/evidence/three-usd-frontend-live-20261130/verification-summary.json",
+      "bytes": 20425,
+      "sha256": "ae3dd840f54705878fee49d7701ddae064203194c07a69c3ccdb56c981c595cf"
+    },
+    {
+      "path": "docs/operations/evidence/three-usd-repayment-live-20261130/application-readback-verification.json",
+      "bytes": 1914,
+      "sha256": "63421df5900014194e89a530c4229fa06d07cb144c11ff96b5c1988b01135ecd"
+    },
+    {
+      "path": "docs/operations/evidence/three-usd-repayment-live-20261130/backend-live-result.json",
+      "bytes": 42608,
+      "sha256": "cfef8976afc47f895b50271b8039f4860f2862fcdd0cf280804dd9400ba6a0ad"
+    },
+    {
+      "path": "docs/operations/evidence/three-usd-repayment-live-20261130/backend-start-verified.json",
+      "bytes": 632,
+      "sha256": "6c573024e06d12df4b11d35c09c3873b4b9e4a8f7a29004dd658945ed7cb39e4"
+    },
+    {
+      "path": "docs/operations/evidence/three-usd-repayment-live-20261130/export-fresh-verification.json",
+      "bytes": 1280,
+      "sha256": "eefa795014a761b7049300fc9710881c537534fcfd35cac452f019f29afcf7a4"
+    },
+    {
+      "path": "docs/operations/evidence/three-usd-repayment-live-20261130/export-verifier-reconciliation.json",
+      "bytes": 425,
+      "sha256": "9be7e6edcc302bb62178d69f048268378b239e804c2350e2e637cad39a717b60"
+    },
+    {
+      "path": "docs/operations/evidence/three-usd-repayment-live-20261130/independent-activate-input-verification.json",
+      "bytes": 379,
+      "sha256": "5ace4914bbe4f875e4e46b582602bc1c2f2cba4b47ce17165d519ec15dc3ea4c"
+    },
+    {
+      "path": "docs/operations/evidence/three-usd-repayment-live-20261130/independent-frontend-batch-reconciliation.json",
+      "bytes": 333,
+      "sha256": "93e584eb9308fe5876e3ea3b4564ed46b0d9619f65975cee50cd2b2fe5c4f01f"
+    },
+    {
+      "path": "docs/operations/evidence/three-usd-repayment-live-20261130/independent-served-verification.json",
+      "bytes": 11557,
+      "sha256": "7df952d7ded863fece14f0eed5b3fffeb99b204cc2d7144e696ad5fa32344647"
+    },
+    {
+      "path": "docs/operations/evidence/three-usd-repayment-live-20261130/independent-stage-input-verification.json",
+      "bytes": 385,
+      "sha256": "06e38079be81c28f3ac5abf951be5fe21cd45252975697329226facbd6d7fd02"
+    },
+    {
+      "path": "docs/operations/evidence/three-usd-repayment-live-20261130/old21-export-verification.json",
+      "bytes": 1108,
+      "sha256": "04bb6e4798265929f6593c32a972a1f48033fbef8b42a78a818af185148697a3"
+    },
+    {
+      "path": "docs/operations/three-usd-frontend-live-result-20261130.md",
+      "bytes": 5795,
+      "sha256": "a1d5a2f6ae023575a7ed92d3ff26e091501765cfeb4b0ac1ffa7a81a455f2bb7"
+    },
+    {
+      "path": "docs/operations/three-usd-repayment-live-result-20261130.md",
+      "bytes": 8939,
+      "sha256": "5a0addb8e30572d4fe9eaa36b06b3de0b6477b2a17d5e08f1630c18b0f4bf9d3"
+    }
+  ],
+  "rawStateAndSigningSecretsNotPublished": true
+}

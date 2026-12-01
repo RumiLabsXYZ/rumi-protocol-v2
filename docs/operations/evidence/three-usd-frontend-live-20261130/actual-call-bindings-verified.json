@@ -1,0 +1,98 @@
+{
+  "pass": true,
+  "calls": [
+    {
+      "key": "stage-create-batch",
+      "method": "create_batch",
+      "inputSha256": "8a0498d93b8d76da62759d63ce3c0bda2e82cde93f08230e7d1b835b583b6f52",
+      "inputBytes": 9,
+      "responseSha256": "7909e4618d6cdc57edfd97be37aa16d78632935ea1380ed84d178c54c5b9994e",
+      "typedReplyReceived": true,
+      "exitCode": 0
+    },
+    {
+      "key": "stage-chunks-01",
+      "method": "create_chunks",
+      "inputSha256": "bfca334a55110adb75b8224408fd5372fb0b350e86a1655180790ad1f8e86983",
+      "inputBytes": 1400025,
+      "responseSha256": "9f6c3a37822db8d04b3ff7f9d61483c0ed31a51d7397747230609d48896e4426",
+      "typedReplyReceived": true,
+      "exitCode": 0
+    },
+    {
+      "key": "stage-chunks-02",
+      "method": "create_chunks",
+      "inputSha256": "fdf26c619f7e565ef63f275dd9ce1fe286a32ea5117e0b76117204041ac577a0",
+      "inputBytes": 1400226,
+      "responseSha256": "add6b33e77c9dc46cc2a4d8c839ea1020f85d4a84a847e37c4cf3c08ed5a49a0",
+      "typedReplyReceived": true,
+      "exitCode": 0
+    },
+    {
+      "key": "stage-chunks-03",
+      "method": "create_chunks",
+      "inputSha256": "7352576be5ff1fe9f3f2fe0e174a310207b63960c93b92595f7db74df922645c",
+      "inputBytes": 1400028,
+      "responseSha256": "4797b6ba806f81de78a7257ebc82734726968bf9947630717da7d8dbfdb0348d",
+      "typedReplyReceived": true,
+      "exitCode": 0
+    },
+    {
+      "key": "stage-chunks-04",
+      "method": "create_chunks",
+      "inputSha256": "546fefb34782b0d5cff1d3d99b770e71889e678c1c5af64e32f24e9bbd8b7013",
+      "inputBytes": 1165219,
+      "responseSha256": "cf8da39b703f2b85ac63cd2d9fadc873d51b6c7f2f6b243f368a4e4814e29014",
+      "typedReplyReceived": true,
+      "exitCode": 0
+    },
+    {
+      "key": "stage-commit",
+      "method": "commit_batch",
+      "inputSha256": "821ae5ee29c67703df6dd390334224aaba5a4fb8a0117323783215139ee65e3a",
+      "inputBytes": 201223,
+      "responseSha256": "6641275621e47c1cc059ef06763901f785c2e9503377f0851785493e147a67f2",
+      "typedReplyReceived": true,
+      "exitCode": 0
+    },
+    {
+      "key": "activate-create-batch",
+      "method": "create_batch",
+      "inputSha256": "8a0498d93b8d76da62759d63ce3c0bda2e82cde93f08230e7d1b835b583b6f52",
+      "inputBytes": 9,
+      "responseSha256": "bc78b6d42a4932cd316689dace69b388d13c3e41826601a336fe8d69e9649d85",
+      "typedReplyReceived": true,
+      "exitCode": 0
+    },
+    {
+      "key": "activate-chunks-01",
+      "method": "create_chunks",
+      "inputSha256": "b20e1b998d18d70ef6a5c1c13227825d1633ee5ee07099049f893304b8898666",
+      "inputBytes": 6032,
+      "responseSha256": "b0c18358552d38a3e1e1bdc92803952d75f57eab57f014fc7e676fb150b13599",
+      "typedReplyReceived": true,
+      "exitCode": 0
+    },
+    {
+      "key": "activate-commit",
+      "method": "commit_batch",
+      "inputSha256": "f93d63536824436177e969d749200fb6d8aa36b5c07fc8148f0bda72197aa9b6",
+      "inputBytes": 578,
+      "responseSha256": "6641275621e47c1cc059ef06763901f785c2e9503377f0851785493e147a67f2",
+      "typedReplyReceived": true,
+      "exitCode": 0
+    }
+  ],
+  "createBatchCalls": 2,
+  "stageBatch": "716",
+  "activationBatch": "717",
+  "chunkCalls": 5,
+  "commits": 2,
+  "sets": 321,
+  "creates": 105,
+  "deletes": 0,
+  "propertyWritesToExistingKeys": 0,
+  "permissionChanges": 0,
+  "rollbackCalls": 0,
+  "noDuplicateCreateBatchAfterLocalDecoderFailure": true
+}

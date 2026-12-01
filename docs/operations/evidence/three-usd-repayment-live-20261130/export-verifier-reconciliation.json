@@ -1,0 +1,8 @@
+{
+  "cause": "Fresh CLI export contains an empty wasm_chunk_store directory alongside empty metadata chunk-store list; original verifier allowed only files.",
+  "resolved": "Verified empty directory, complete component lengths/hashes, globals/timer/controls, fsync and stored old module4409.",
+  "exportReplayed": false,
+  "stopReplayed": false,
+  "snapshotReplacementReplayed": false,
+  "verificationOnlyCorrection": true
+}

@@ -1,0 +1,42 @@
+{
+  "snapshot": {
+    "snapshot_id": "00000000000000220000000001f088fe0101",
+    "taken_at_timestamp": 1796101650629605029,
+    "total_size_bytes": 114797795
+  },
+  "verifiedUtc": "2026-12-01T05:08:39.081697+00:00",
+  "files": [
+    {
+      "file": ".lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "wasm_memory.bin",
+      "bytes": 2883584,
+      "sha256": "42f54d9972118d2140c7aa4b6709ad80e9f1061107dc202175d25d4865864139"
+    },
+    {
+      "file": "metadata.json",
+      "bytes": 519,
+      "sha256": "abb5b8d59c0a1f1ebc1a783d5363edda86b4659c2f3c60c9fd7ef74b2495b745"
+    },
+    {
+      "file": "stable_memory.bin",
+      "bytes": 109117440,
+      "sha256": "29482b06c18f5786507c21a0ff978ba1953b6e056b57410b61fd5316fe43a0be"
+    },
+    {
+      "file": "wasm_module.bin",
+      "bytes": 2796643,
+      "sha256": "4409bfb7d3bd04aab2fd48f22a850656a0fefda471f285b616f6562444effdde"
+    }
+  ],
+  "fullDeclaredComponentCoverage": true,
+  "globalsTimerAndControlsRetainedInMetadata": true,
+  "emptyChunkStore": true,
+  "storedModuleHash": "4409bfb7d3bd04aab2fd48f22a850656a0fefda471f285b616f6562444effdde",
+  "privateOnly": true,
+  "noRestoreTest": true,
+  "serverAccountingOverheadBytes": 128
+}
