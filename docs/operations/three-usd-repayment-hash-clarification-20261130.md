@@ -1,0 +1,11 @@
+# 3USD release: live module hash clarification
+
+Before any stop, snapshot replacement or install, Adrian found a labeling error in the approved Nov 29 packet. Its table labels `33c5489f6b3d4062c8b944365daf09ebeff7ef21390f330e31089a2ac8efef1f` as both decompressed and installed module hash, and its pre-start readback repeats that value. **That is the decompressed Wasm content hash only.**
+
+For the exact approved gzip artifact, ICP's live `module_hash` must be **`157cb8321100b7656106a50254c7629a0b08916e928a5d9a9b5e54a584edbc21`**, the uploaded gzip SHA256 already pinned in the approved packet. Embedded Candid remains `1a41982b85ce36995b7514a84f0c9969a6fc8f8684c7e60b435b8360bfd376b5`. The correct checks require all three identities, not acceptance of an arbitrary module.
+
+Evidence: repository `scripts/verify-rumi-backend-upgrade-artifact.sh` lines 17–23 and 69–80 explicitly bind management module hash to compressed upload bytes and reject the decompressed content hash. The Internet Computer [interface specification](https://legacy.internetcomputer.org/docs/references/ic-interface-spec) defines certified module hash as SHA256 of `C.raw_module` and code-deployment hash as SHA256 of the supplied `wasm_module`; gzip is an accepted module encoding. The previous live-release snapshot receipts also hash the stored compressed module bytes.
+
+This corrects the readback predicate; it changes no upload bytes, build, source, target, upgrade arguments, backup operation, setting, permission or financial scope. The original approved packet remains immutable at `9f975b861bb012b588371d57b103f8a108d32a30` with SHA256 `0e265cde2d9e228e43dfbf7f6f218a572dda6c5dda9b0bee07eee97113eec7a6`. Rob's direct approval is message `01a22ff8-8f07-7fa2-9cdf-443b461e3bb7` in Merritt's chat, following the exact deployment question.
+
+Execution will retain the exact approved gzip, verify both its compressed/decompressed hashes locally, require live gzip hash `157cb832…` and public Candid `1a41982b…` while Stopped, then proceed through the original approved sequence. No backend rollback or funded transaction is added. This clarification is recorded before any backend mutation and will accompany the final execution receipt.
