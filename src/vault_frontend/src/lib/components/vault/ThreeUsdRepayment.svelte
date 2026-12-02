@@ -147,16 +147,20 @@
 
 <section class="three-usd-repayment" aria-label="Repay with 3USD">
   <div class="amount-header"><label for={`three-usd-${vaultId}`}>Maximum 3USD to pay</label><button type="button" on:click={() => getQuote(true)} disabled={busy || quoteLoading || held || storageError || balance <= 0n || walletOwner !== owner}>MAX</button></div>
-  <input id={`three-usd-${vaultId}`} aria-label="Maximum 3USD to pay" type="text" inputmode="decimal" value={amount} on:input={event => edit(event.currentTarget.value)} disabled={busy || held || storageError} placeholder="0.00" />
+  <div class="lp-input"><input id={`three-usd-${vaultId}`} aria-label="Maximum 3USD to pay" type="text" inputmode="decimal" value={amount} on:input={event => edit(event.currentTarget.value)} disabled={busy || held || storageError} placeholder="0.00" /><slot /></div>
+  <div class="lp-caption">
+    <span>{quoteCurrent && quote ? `Repays ${format(quote.debt_reduction_e8s)} icUSD` : ''}</span>
+    <button type="button" on:click={() => getQuote()} disabled={!canQuote}>{quoteLoading ? 'Quoting…' : 'Preview repayment'}</button>
+  </div>
+  <button type="button" class="pay-three-usd" on:click={() => run('pay')} disabled={busy || held || storageError || !quoteCurrent}>{busy ? 'Processing…' : 'Repay with 3USD'}</button>
   <p>Wallet balance: {format(balance)} 3USD</p>
   {#if amountRaw > balance}<p role="alert">The maximum exceeds your 3USD wallet balance.</p>{/if}
-  <button type="button" on:click={() => getQuote()} disabled={!canQuote}>{quoteLoading ? 'Quoting…' : 'Preview repayment'}</button>
   {#if quote}
     <dl><dt>Quoted 3USD payment</dt><dd>{format(quote.three_usd_amount_e8s)} 3USD</dd><dt>Estimated debt covered</dt><dd>{format(quote.debt_reduction_e8s)} icUSD</dd><dt>Maximum authorized</dt><dd>{format(quote.max_three_usd_e8s)} 3USD</dd><dt>Minimum coverage at execution</dt><dd>{format((quote.debt_reduction_e8s * 9900n + 9999n) / 10000n)} icUSD, or remaining debt if lower</dd></dl>
     <p>3USD uses the pool’s live value. Coverage may decrease by up to 1% at execution; the payment stays within your maximum. No extra repayment fee. Full repayment keeps your vault and collateral open.</p>
     {#if !quoteCurrent}<p role="status">The quote expired or your wallet balance changed. Preview again.</p>{/if}
   {/if}
-  <button type="button" class="pay-three-usd" on:click={() => run('pay')} disabled={busy || held || storageError || !quoteCurrent}>{busy ? 'Processing…' : 'Repay with 3USD'}</button>
+
   {#if saved}<p>Saved request #{saved.operationId} for vault #{saved.vaultId}. Maximum: {format(BigInt(saved.maxThreeUsdE8s))} 3USD. Check it before starting another payment.</p>{/if}
   {#if receipt}<p>Operation #{receipt.operation_id.toString()}, vault #{receipt.vault_id.toString()} — {threeUsdReceiptPhase(receipt)}{receipt.block_index.length ? ` · ledger block ${receipt.block_index[0]}` : ''}</p>{/if}
   <button type="button" on:click={() => run('check')} disabled={busy || storageError || walletOwner !== owner}>Check saved repayment</button>
@@ -171,12 +175,17 @@
 </section>
 
 <style>
-  .three-usd-repayment { display: grid; gap: .6rem; font-size: .8rem; margin-top: .75rem; }
-  .amount-header { display: flex; justify-content: space-between; align-items: center; }
+  .three-usd-repayment { display: grid; gap: .375rem; font-size: .75rem; }
+  .lp-input { position: relative; }
+  .lp-input input { box-sizing: border-box; width: 100%; height: 2.15rem; padding-right: 5.5rem; }
+  .lp-caption button { padding: 0 .25rem; border: 0; text-decoration: underline; }
+  .lp-caption { display: flex; justify-content: space-between; align-items: center; height: 1rem; white-space: nowrap; color: var(--rumi-text-muted); }
+  .amount-header button { padding: 0; }
+  .amount-header { min-height: 1.25rem; display: flex; justify-content: space-between; align-items: center; }
   p { margin: 0; color: var(--rumi-text-secondary); line-height: 1.5; }
   input, button { font: inherit; padding: .6rem; border-radius: .4rem; border: 1px solid var(--rumi-border); background: var(--rumi-bg-surface1); color: inherit; min-width: 0; }
   button { cursor: pointer; } button:disabled { opacity: .5; cursor: default; }
-  .pay-three-usd { background: var(--rumi-accent, #a78bfa); color: #111827; font-weight: 600; }
+  .pay-three-usd { min-height: 2rem; padding: .375rem .75rem; background: var(--rumi-accent, #a78bfa); color: #111827; font-weight: 600; }
   dl { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; margin: 0; } dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
   .status { border-left: 2px solid var(--rumi-accent, #a78bfa); padding-left: .6rem; }
 </style>

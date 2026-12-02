@@ -85,7 +85,7 @@ it('keeps partial repayment when the balance cannot cover debt and approval',asy
  await show(30393939999n); // one e8 below debt + approval fee
  max().click();await tick();
  expect(input().valueAsNumber).toBeLessThan(base.borrowedIcusd);
- expect(submit().textContent?.trim()).toBe('Repay');
+ expect(submit().textContent?.trim()).toBe('Repay with icUSD');
  expect(target.querySelector('[role="radiogroup"]')).toBeNull();
 });
 it('never raises an untouched Max selection when the safe cap grows',async()=>{
@@ -143,7 +143,7 @@ it('uses a wallet-limited near-full payment without closing or showing dust copy
  fx.repay.mockReturnValue(new Promise(()=>{}));
  await show(199600000n);max().click();await tick();
  expect(input().valueAsNumber).toBe(1.995);
- expect(submit().textContent?.trim()).toBe('Repay');
+ expect(submit().textContent?.trim()).toBe('Repay with icUSD');
  expect(target.textContent).not.toContain('Estimated forgiveness:');
  expect(target.textContent).not.toContain('Max reserves');
  submit().click();await tick();
@@ -247,7 +247,7 @@ it.each(['0.049407', '0.049906', '0.000001'])(
    enterVaultAmount(amount);
    await tick();
    const button = target.querySelector<HTMLButtonElement>('.btn-submit-collateral')!;
-   expect(button.textContent?.trim()).toBe('Withdraw');
+   expect(button.textContent?.trim()).toBe('Withdraw ckXAUT');
    button.click();
    await tick();
    expect(fx.withdraw).toHaveBeenCalledWith(
