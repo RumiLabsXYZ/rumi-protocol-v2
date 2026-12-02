@@ -1598,6 +1598,15 @@
   .token-selector:disabled { opacity: 0.5; cursor: not-allowed; }
   .token-chevron { font-size: 0.5rem; color: var(--rumi-text-muted); margin-left: 0.0625rem; }
 
+  .token-dot {
+    width: 0.375rem; height: 0.375rem; border-radius: 9999px;
+    display: inline-block; flex-shrink: 0;
+  }
+  .token-dot-icusd { background: #818cf8; }
+  .token-dot-ckusdt { background: #26a17b; }
+  .token-dot-ckusdc { background: #2775ca; }
+
+  /* Dropdown */
   .token-dropdown {
     position: absolute; right: 0.375rem; top: calc(50% + 1rem);
     display: flex; flex-direction: column;
