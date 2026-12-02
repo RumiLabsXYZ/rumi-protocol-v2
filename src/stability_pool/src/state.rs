@@ -3576,6 +3576,38 @@ impl StabilityPoolState {
         Ok(())
     }
 
+    pub(crate) fn native_xrp_eligible_depositors(
+        &self, collateral: &Principal, consumed: &BTreeMap<Principal, u64>,
+    ) -> Vec<Principal> {
+        let mut principals: Vec<_> = self.deposits.iter()
+            .filter(|(_, position)| self.position_opted_in_for(position, collateral))
+            .filter(|(_, position)| consumed.keys().any(|ledger|
+                position.stablecoin_balances.get(ledger).copied().unwrap_or(0) > 0))
+            .map(|(principal, _)| *principal).collect();
+        principals.sort_by(|a, b| a.as_slice().cmp(b.as_slice()));
+        principals
+    }
+
+    /// Called synchronously before changing a future native payout preference.
+    /// The original global mutation guard has kept legacy intent membership
+    /// unchanged. Do not reconstruct it after applying the preference edit.
+    pub(crate) fn freeze_pending_native_xrp_membership(&mut self) -> Result<(), StabilityPoolError> {
+        let mut snapshots = Vec::new();
+        for intent in self.pending_native_xrp_absorbs.as_ref().into_iter().flat_map(|m| m.values()) {
+            if intent.eligible_depositors.is_some() { continue; }
+            let members = self.native_xrp_eligible_depositors(&intent.collateral_type, &intent.stables_consumed);
+            if members.is_empty() || intent.allocations.iter().any(|a| !members.contains(&a.claimant)) {
+                return Err(StabilityPoolError::SystemBusy);
+            }
+            snapshots.push((intent.vault_id, members));
+        }
+        for (id, members) in snapshots {
+            self.pending_native_xrp_absorbs.as_mut().unwrap().get_mut(&id).unwrap()
+                .eligible_depositors = Some(members);
+        }
+        Ok(())
+    }
+
     pub fn build_native_xrp_payout_allocations(
         &self,
         collateral_type: Principal,
@@ -4352,6 +4384,20 @@ impl StabilityPoolState {
         payout_claims: &[XrpSpPayoutClaim],
         timestamp: u64,
     ) -> Result<(), StabilityPoolError> {
+        self.process_native_xrp_absorb_success_with_membership_at(vault_id, collateral_type,
+            stables_consumed, collateral_received_drops, payout_claims, timestamp, None)
+    }
+
+    pub(crate) fn process_native_xrp_absorb_success_with_membership_at(
+        &mut self,
+        vault_id: u64,
+        collateral_type: Principal,
+        stables_consumed: &BTreeMap<Principal, u64>,
+        collateral_received_drops: u64,
+        payout_claims: &[XrpSpPayoutClaim],
+        timestamp: u64,
+        eligible_depositors: Option<&[Principal]>,
+    ) -> Result<(), StabilityPoolError> {
         if !self.collateral_requires_payout_address(&collateral_type) {
             return Err(StabilityPoolError::PayoutAddressRequired {
                 collateral: collateral_type,
@@ -4391,11 +4437,9 @@ impl StabilityPoolState {
                         .to_string(),
                 });
             }
-            let opted_in = self
-                .deposits
-                .get(&claim.claimant)
-                .map(|pos| self.position_opted_in_for(pos, &collateral_type))
-                .unwrap_or(false);
+            let opted_in = eligible_depositors.map(|members| members.contains(&claim.claimant))
+                .unwrap_or_else(|| self.deposits.get(&claim.claimant)
+                    .is_some_and(|pos| self.position_opted_in_for(pos, &collateral_type)));
             if !opted_in {
                 return Err(StabilityPoolError::LiquidationFailed {
                     vault_id,
@@ -4433,18 +4477,14 @@ impl StabilityPoolState {
             });
         }
 
-        let mut opted_in_principals: Vec<Principal> = self
-            .deposits
-            .iter()
-            .filter(|(_, pos)| self.position_opted_in_for(pos, &collateral_type))
-            .filter(|(_, pos)| {
-                stables_consumed
-                    .keys()
-                    .any(|token| pos.stablecoin_balances.get(token).copied().unwrap_or(0) > 0)
-            })
-            .map(|(principal, _)| *principal)
-            .collect();
-        opted_in_principals.sort_by(|a, b| a.as_slice().cmp(b.as_slice()));
+        let opted_in_principals = eligible_depositors.map(|members| members.to_vec())
+            .unwrap_or_else(|| self.native_xrp_eligible_depositors(&collateral_type, stables_consumed));
+        // Saved membership is an exact set, never an instruction to debit a
+        // missing depositor or debit one twice.
+        let unique: BTreeSet<_> = opted_in_principals.iter().copied().collect();
+        if unique.len() != opted_in_principals.len() || unique.iter().any(|p| !self.deposits.contains_key(p)) {
+            return Err(StabilityPoolError::SystemBusy);
+        }
         if opted_in_principals.is_empty() {
             return Err(StabilityPoolError::InsufficientPoolBalance);
         }
@@ -7638,6 +7678,54 @@ mod tests {
         assert_eq!(allocations[0].claimant, user_a());
         assert_eq!(allocations[0].drops, 1);
         assert_eq!(allocations[0].destination_tag, Some(1));
+    }
+
+    #[test]
+    fn native_xrp_preferences_preserve_legacy_membership_including_zero_drop_recipients() {
+        let mut state = test_state();
+        for user in [user_a(), user_b(), user_c()] {
+            add_deposit_direct(&mut state, user, icusd_ledger(), 1);
+        }
+        for (user, tag) in [(user_a(), 1), (user_b(), 2)] {
+            state.opt_in_native_collateral_with_tag(&user, xrp_ledger(), valid_xrp_address(), Some(tag)).unwrap();
+        }
+        let consumed = BTreeMap::from([(icusd_ledger(), 2)]);
+        let allocations: Vec<XrpSpPayoutAllocation> = state.build_native_xrp_payout_allocations(xrp_ledger(), &consumed, 1)
+            .unwrap().into_iter().map(Into::into).collect();
+        assert_eq!(allocations.len(), 1, "rounding omits a payout but never its burn share");
+        let plan = crate::liquidation::NativeXrpAbsorbPlan {
+            vault_id: 9001, collateral_type: xrp_ledger(), icusd_ledger: icusd_ledger(),
+            icusd_minting_account: icrc_ledger_types::icrc1::account::Account { owner: user_c(), subaccount: None },
+            icusd_to_burn_e8s: 2, stables_consumed: consumed.clone(), collateral_received_drops: 1,
+            collateral_price_e8s: 1, allocations: allocations.clone(),
+        };
+        let mut intent = crate::liquidation::prepare_or_reuse_native_xrp_absorb_intent_in_state(&mut state, &plan, 1).unwrap();
+        intent.eligible_depositors = None; // actual pre-upgrade intent shape
+        state.put_pending_native_xrp_absorb(intent).unwrap();
+        state.freeze_pending_native_xrp_membership().unwrap();
+        state.opt_in_native_collateral_with_tag(&user_a(), xrp_ledger(), valid_xrp_address(), Some(9)).unwrap();
+        state.opt_out_collateral(&user_b(), xrp_ledger()).unwrap();
+        state.opt_in_native_collateral_with_tag(&user_c(), xrp_ledger(), valid_xrp_address(), Some(3)).unwrap();
+        state.freeze_pending_native_xrp_membership().unwrap(); // never re-snapshot edited preferences
+        // Exercise the actual stable-state codec after edits and before finalization.
+        let mut snapshot = Vec::new();
+        ciborium::ser::into_writer(&state, &mut snapshot).unwrap();
+        let mut state: StabilityPoolState = ciborium::de::from_reader(snapshot.as_slice()).unwrap();
+        let retained = state.get_pending_native_xrp_absorb(9001).unwrap();
+        assert_eq!(retained.allocations, allocations);
+        assert_eq!(retained.eligible_depositors.as_ref().unwrap(), &vec![user_a(), user_b()]);
+        let fresh = state.build_native_xrp_payout_allocations(xrp_ledger(), &consumed, 2).unwrap();
+        assert!(fresh.iter().all(|a| a.claimant != user_b()));
+        assert_eq!(fresh.iter().find(|a| a.claimant == user_a()).unwrap().destination_tag, Some(9));
+        let claims = vec![XrpSpPayoutClaim { claimant: user_a(), claim_id: 333,
+            payout_address: allocations[0].payout_address.clone(), destination_tag: Some(1), drops: 1 }];
+        state.process_native_xrp_absorb_success_with_membership_at(9001, xrp_ledger(), &consumed, 1,
+            &claims, 2, retained.eligible_depositors.as_deref()).unwrap();
+        assert_eq!(state.deposits[&user_a()].stablecoin_balances[&icusd_ledger()], 0);
+        assert_eq!(state.deposits[&user_b()].stablecoin_balances[&icusd_ledger()], 0);
+        assert_eq!(state.deposits[&user_c()].stablecoin_balances[&icusd_ledger()], 1);
+        assert_eq!(state.native_xrp_pending_payouts_for(&user_a())[0].destination_tag, Some(1));
+        assert_eq!(state.native_payout_destination_tag(&user_a(), &xrp_ledger()), Some(9));
     }
 
     #[test]

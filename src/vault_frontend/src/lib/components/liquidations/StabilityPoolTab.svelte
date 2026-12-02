@@ -9,7 +9,9 @@
 </script>
 
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onDestroy } from 'svelte';
+  import { get } from 'svelte/store';
+  import { walletSessionGeneration } from '../../services/auth';
   import { walletStore } from '../../stores/wallet';
   import { stabilityPoolService } from '../../services/stabilityPoolService';
   import { QueryOperations } from '../../services/protocol/queryOperations';
@@ -43,7 +45,14 @@
 
   let showApyTooltip = false;
 
+  let loadGeneration = 0;
+  onDestroy(() => { loadGeneration++; });
   async function loadAllData() {
+    const generation = ++loadGeneration;
+    const wallet = get(walletStore);
+    const owner = wallet.isConnected && !wallet.loading ? wallet.principal : null;
+    const session = get(walletSessionGeneration);
+    const current = () => generation === loadGeneration && session === get(walletSessionGeneration);
     try {
       if (!hasCachedData) {
         loading = true;
@@ -54,18 +63,19 @@
         stabilityPoolService.getPoolStatus(),
         QueryOperations.getProtocolStatus().catch(() => null),
       ]);
+      if (!current()) return;
       poolStatus = pool;
       protocolStatus = proto;
 
       _poolStatus = pool;
       _protocolStatus = proto;
 
-      if (isConnected && principal) {
+      if (owner) {
         const [position, history] = await Promise.all([
           // Log rather than silently swallow: a candid decode skew (frontend
           // declarations ahead of the deployed SP canister) surfaces here as a
           // throw, and silently returning null hides every depositor's position.
-          stabilityPoolService.getUserPosition(principal).catch((err) => {
+          stabilityPoolService.getUserPosition(owner).catch((err) => {
             console.error('[StabilityPool] getUserPosition failed; hiding position:', err);
             return null;
           }),
@@ -74,12 +84,13 @@
             return [];
           }),
         ]);
+        if (!current()) return;
         userPosition = position;
         liquidationHistory = history;
 
         _userPosition = position;
         _liquidationHistory = history;
-        _cachedForPrincipal = principal.toString();
+        _cachedForPrincipal = owner.toString();
       } else {
         userPosition = null;
         liquidationHistory = [];
@@ -90,29 +101,27 @@
 
       hasCachedData = true;
     } catch (err: any) {
+      if (!current()) return;
       console.error('Failed to load stability pool data:', err);
       if (!hasCachedData) {
         error = err.message || 'Failed to load stability pool data';
       }
     } finally {
-      loading = false;
+      if (current()) loading = false;
     }
   }
 
-  let previousConnected = false;
-  $: if (isConnected !== previousConnected) {
-    previousConnected = isConnected;
-    if (!isConnected || principal?.toString() !== _cachedForPrincipal) {
-      _userPosition = null;
-      _liquidationHistory = [];
-      _cachedForPrincipal = null;
-      userPosition = null;
-      liquidationHistory = [];
-    }
+  let previousSession = '';
+  $: sessionKey = `${isConnected}:${principal?.toText() ?? ''}:${$walletSessionGeneration}:${$walletStore.loading}`;
+  $: if (sessionKey !== previousSession) {
+    previousSession = sessionKey;
+    _userPosition = null;
+    _liquidationHistory = [];
+    _cachedForPrincipal = null;
+    userPosition = null;
+    liquidationHistory = [];
     loadAllData();
   }
-
-  onMount(() => { loadAllData(); });
 
   function handleSuccess() {
     loadAllData();

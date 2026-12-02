@@ -275,6 +275,11 @@ pub struct NativeXrpAbsorbIntent {
     pub collateral_received_drops: u64,
     pub collateral_price_e8s: u64,
     pub allocations: Vec<XrpSpPayoutAllocation>,
+    /// Membership used for stablecoin debits. Balances remain locked while an
+    /// intent is pending; preferences may change only after this is frozen.
+    /// Legacy intents are snapshotted before their first preference change.
+    #[serde(default)]
+    pub eligible_depositors: Option<Vec<Principal>>,
     pub burn_created_at_time_ns: u64,
     /// `None` on legacy snapshots means the ledger-call dispatch outcome is
     /// unknown and must remain held. New intents start at `Some(false)`.

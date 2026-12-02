@@ -19,6 +19,7 @@ export interface NativeXrpPendingPayout {
 }
 
 export interface StabilityPoolNativeXrpActor {
+  opt_out_collateral?: (collateralType: Principal) => Promise<{ Ok: null } | { Err: unknown }>;
   opt_in_native_collateral?: (
     collateralType: Principal,
     payoutAddress: string

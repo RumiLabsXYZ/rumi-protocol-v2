@@ -17,7 +17,7 @@ describe('XrpPayoutRouting pending payouts', () => {
   it('renders pending payout rows and settles before acknowledgement', () => {
     const source = readFileSync(componentPath, 'utf8');
 
-    expect(source).toContain('pendingPayouts = await stabilityPoolService.getMyNativeXrpPayouts()');
+    expect(source).toContain('const rows = await stabilityPoolService.getMyNativeXrpPayouts()');
     expect(source).toContain('Claim #{claimId}');
     expect(source).toContain('payout.payout_address');
     expect(source).toContain('tag {payout.destination_tag[0]}');

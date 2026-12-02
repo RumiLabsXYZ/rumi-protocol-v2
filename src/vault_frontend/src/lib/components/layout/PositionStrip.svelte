@@ -1,6 +1,11 @@
 <!-- src/vault_frontend/src/lib/components/layout/PositionStrip.svelte -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { stabilityPoolService } from '$lib/services/stabilityPoolService';
+  import { threePoolService } from '$lib/services/threePoolService';
+  import type { Principal } from '@dfinity/principal';
+  import { onMount, onDestroy } from 'svelte';
+  import { walletSessionGeneration } from '$lib/services/auth';
+  import { loadPoolPositionValues, netPositionValue } from './positionPools';
   import { appDataStore, userVaults, isLoadingVaults } from '$lib/stores/appDataStore';
   import { isConnected, principal } from '$lib/stores/wallet';
   import { permissionStore } from '$lib/stores/permissionStore';
@@ -28,8 +33,31 @@
     };
   });
 
+  let loadId = 0;
+  let poolLoading = false;
+  let poolError = false;
+  onDestroy(() => { loadId++; });
+  let poolValue: number | null = null;
+  let directValue: number | null = null;
+  async function loadPools(owner: Principal | null, _session?: number) {
+    const id = ++loadId;
+    poolValue = directValue = null;
+    poolLoading = poolError = false;
+    if (!owner) return;
+    poolLoading = true;
+    const values = await loadPoolPositionValues(owner, stabilityPoolService, threePoolService);
+    if (id !== loadId) return;
+    poolValue = values.stabilityPool;
+    directValue = values.walletLp;
+    poolLoading = false;
+    poolError = poolValue === null || directValue === null;
+  }
+  $: void loadPools($isConnected ? $principal : null, $walletSessionGeneration);
+  $: netValue = !$isLoadingVaults ? netPositionValue(summary, poolValue, directValue) : null;
+
   function toggle() {
     expanded = !expanded;
+    if (expanded) void loadPools($principal);
     try {
       localStorage.setItem(STORAGE_KEY, expanded ? '1' : '0');
     } catch {
@@ -109,7 +137,7 @@
       <div class="sk-div"></div>
       <div class="sk-cell"></div>
     </div>
-  {:else if !hasPosition}
+  {:else if !hasPosition && poolValue === 0 && directValue === 0}
     <div class="strip cta">
       <span class="cta-headline">No active position.</span>
       <span class="cta-sub">Lock ICP, ckBTC, or ckXAUT as collateral to mint icUSD.</span>
@@ -153,6 +181,13 @@
 
       {#if expanded}
         <div class="breakdown" id="position-breakdown">
+          <div class="pill"><strong>Net Rumi position</strong> {netValue === null ? '—' : fmtUsd(netValue)}</div>
+          <div class="pill">Vault equity {summary.hasAnyMissingPrice || $isLoadingVaults ? '—' : fmtUsd(summary.totalCollateralUsd - summary.totalBorrowed)}</div>
+          <div class="pill">Stability Pool deposits {poolValue === null ? '—' : fmtUsd(poolValue)}</div>
+          <div class="pill">3Pool (wallet-held 3USD) {directValue === null ? '—' : fmtUsd(directValue)}</div>
+          {#if poolLoading}<div class="pill">Refreshing pool balances…</div>{/if}
+          {#if poolError}<div class="pill">Some pool values are unavailable. <button on:click={() => loadPools($principal)}>Refresh balances</button></div>{/if}
+          <div class="pill">Net = vault equity + Stability Pool deposits + wallet-held 3USD. Deposited 3USD is counted in the Stability Pool only.</div>
           {#each summary.perCollateral as asset (asset.principal)}
             <div class="pill">
               <span class="pill-symbol">{asset.symbol}</span>

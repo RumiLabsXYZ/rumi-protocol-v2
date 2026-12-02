@@ -1224,6 +1224,7 @@ pub(crate) fn prepare_or_reuse_native_xrp_absorb_intent_in_state(
         collateral_received_drops: plan.collateral_received_drops,
         collateral_price_e8s: plan.collateral_price_e8s,
         allocations: plan.allocations.clone(),
+        eligible_depositors: Some(state.native_xrp_eligible_depositors(&plan.collateral_type, &plan.stables_consumed)),
         burn_created_at_time_ns: now_ns,
         burn_attempted: Some(false),
         status: NativeXrpAbsorbIntentStatus::Prepared,
@@ -1446,13 +1447,14 @@ pub(crate) fn apply_native_xrp_absorb_success_in_state_at(
         &intent.allocations,
         &backend_result,
     )?;
-    state.process_native_xrp_absorb_success_at(
+    state.process_native_xrp_absorb_success_with_membership_at(
         intent.vault_id,
         intent.collateral_type,
         &intent.stables_consumed,
         intent.collateral_received_drops,
         &backend_result.payout_claims,
         now_ns,
+        intent.eligible_depositors.as_deref(),
     )?;
     state.take_pending_native_xrp_absorb(intent.vault_id);
 
@@ -2307,6 +2309,14 @@ pub(crate) async fn execute_native_xrp_absorb_with_io(
     }
 
     let allocations = match read_state(|s| {
+        if let Some(intent) = s.get_pending_native_xrp_absorb(vault_info.vault_id) {
+            // Unburned/unknown-burn retries retain the original destinations,
+            // tags, amounts and recipients, irrespective of future preferences.
+            return Ok(intent.allocations.into_iter().map(|a| NativeXrpPayoutAllocation {
+                claimant: a.claimant, payout_address: a.payout_address,
+                destination_tag: a.destination_tag, drops: a.drops,
+            }).collect());
+        }
         s.build_native_xrp_payout_allocations(
             vault_info.collateral_type,
             &stables_consumed,
@@ -3017,7 +3027,7 @@ pub(crate) fn is_duplicate_chain_claim_error(error: &rumi_protocol_backend::Prot
 pub async fn notify_liquidatable_vaults(
     vaults: Vec<LiquidatableVaultInfo>,
 ) -> Vec<LiquidationResult> {
-    if read_state(|s| s.configuration.emergency_pause) {
+    if read_state(crate::pool_liquidations_paused) {
         log!(
             INFO,
             "Pool is paused — ignoring {} liquidatable vaults",
@@ -3128,7 +3138,7 @@ pub async fn execute_liquidation(vault_id: u64) -> Result<LiquidationResult, Sta
         return Err(StabilityPoolError::Unauthorized);
     }
 
-    if read_state(|s| s.configuration.emergency_pause) {
+    if read_state(crate::pool_liquidations_paused) {
         return Err(StabilityPoolError::EmergencyPaused);
     }
 
@@ -3385,7 +3395,7 @@ async fn sp_absorb_chain_vault_core(
             });
         }
 
-        if read_state(|s| s.configuration.emergency_pause) {
+        if read_state(crate::pool_liquidations_paused) {
             return Err(StabilityPoolError::EmergencyPaused);
         }
         let protocol_id = read_state(|s| s.protocol_canister_id);
@@ -3397,7 +3407,7 @@ async fn sp_absorb_chain_vault_core(
             });
             return Err(error);
         }
-        if read_state(|s| s.configuration.emergency_pause) {
+        if read_state(crate::pool_liquidations_paused) {
             return Err(StabilityPoolError::EmergencyPaused);
         }
 
@@ -3448,7 +3458,7 @@ async fn sp_absorb_chain_vault_core(
         return mutate_state(|s| apply_chain_absorb_success_in_state(s, &plan, result));
     }
 
-    if read_state(|s| s.configuration.emergency_pause) {
+    if read_state(crate::pool_liquidations_paused) {
         return Err(StabilityPoolError::EmergencyPaused);
     }
 
@@ -3489,18 +3499,18 @@ async fn sp_absorb_chain_vault_core(
         Some(intent) => intent.icusd_minting_account,
         None => fetch_icusd_minting_account(plan.icusd_ledger).await?,
     };
-    if read_state(|s| s.configuration.emergency_pause) {
+    if read_state(crate::pool_liquidations_paused) {
         return Err(StabilityPoolError::EmergencyPaused);
     }
     preflight_chain_absorb_with_backend(protocol_id, vault_id, plan.icusd_to_burn_e8s).await?;
-    if read_state(|s| s.configuration.emergency_pause) {
+    if read_state(crate::pool_liquidations_paused) {
         return Err(StabilityPoolError::EmergencyPaused);
     }
     let now = ic_cdk::api::time();
     mutate_state(|s| {
         prepare_or_reuse_chain_absorb_intent_in_state(s, &plan, minting_account, now)
     })?;
-    if read_state(|s| s.configuration.emergency_pause) {
+    if read_state(crate::pool_liquidations_paused) {
         mutate_state(|s| {
             clear_unburned_chain_absorb_intent_in_state(s, vault_id);
         });
@@ -3567,7 +3577,7 @@ pub async fn run_chain_absorb_auto_tick(
         return Ok(None);
     }
 
-    if read_state(|s| s.configuration.emergency_pause) {
+    if read_state(crate::pool_liquidations_paused) {
         let tick = ChainAbsorbAutoTickRecord {
             started_at_ns,
             completed_at_ns: ic_cdk::api::time(),
@@ -4182,7 +4192,7 @@ async fn prepare_new_three_usd_absorb_with_io(
     if let Some(existing) = read_state(|s| s.get_pending_three_usd_absorb(vault.vault_id)) {
         return Ok(existing);
     }
-    if read_state(|s| s.configuration.emergency_pause) {
+    if read_state(crate::pool_liquidations_paused) {
         return Err(StabilityPoolError::EmergencyPaused);
     }
     crate::ensure_no_pool_balance_async_in_flight()?;
@@ -4197,7 +4207,7 @@ async fn prepare_new_three_usd_absorb_with_io(
     // Revalidate immediately before creating the first durable identity.
     crate::ensure_no_pool_balance_async_in_flight()?;
     mutate_state(|s| {
-        if s.configuration.emergency_pause {
+        if crate::pool_liquidations_paused(s) {
             return Err(StabilityPoolError::EmergencyPaused);
         }
         if s.protocol_canister_id != protocol {
@@ -4948,7 +4958,7 @@ fn ordinary_fresh_dispatch_guard(
 ) -> Result<(), String> {
     ordinary_admission_guard(intent.stable_ledger, Some(&intent.request_id))?;
     read_state(|state| {
-        if state.configuration.emergency_pause {
+        if crate::pool_liquidations_paused(state) {
             return Err("ordinary liquidation paused before a new backend/approval dispatch".into());
         }
         if state.protocol_canister_id != protocol_id {
@@ -4978,7 +4988,7 @@ fn ordinary_recovery_dispatch_guard(
 ) -> Result<(), String> {
     ordinary_admission_guard(intent.stable_ledger, Some(&intent.request_id))?;
     read_state(|state| {
-        if state.configuration.emergency_pause {
+        if crate::pool_liquidations_paused(state) {
             return Err("ordinary liquidation paused before exact backend recovery".into());
         }
         if state.protocol_canister_id != protocol_id {
@@ -5012,7 +5022,7 @@ async fn start_ordinary_liquidation(
     if let Err(reason) = ordinary_admission_guard(selection.ledger, None) {
         return ordinary_failure(vault_info, reason);
     }
-    if read_state(|state| state.configuration.emergency_pause) {
+    if read_state(crate::pool_liquidations_paused) {
         return ordinary_failure(vault_info, "ordinary liquidation paused during admission preflight");
     }
     // The fee query awaited above. Re-read every immutable binding before the
@@ -6598,7 +6608,7 @@ async fn execute_single_liquidation(vault_info: &LiquidatableVaultInfo) -> Liqui
                 admitted: Some(false),
             };
         }
-        if read_state(|state| state.configuration.emergency_pause) {
+        if read_state(crate::pool_liquidations_paused) {
             return LiquidationResult {
                 vault_id: vault_info.vault_id,
                 stables_consumed: BTreeMap::new(),
@@ -7062,7 +7072,7 @@ async fn execute_single_liquidation(vault_info: &LiquidatableVaultInfo) -> Liqui
                     continue;
                 }
             }
-            if read_state(|s| s.configuration.emergency_pause) {
+            if read_state(crate::pool_liquidations_paused) {
                 log!(INFO, "Holding 3USD absorb {} after fee query because the pool is paused", intent.absorb_id);
                 continue;
             }
@@ -7116,7 +7126,7 @@ async fn execute_single_liquidation(vault_info: &LiquidatableVaultInfo) -> Liqui
 
         // Approval can complete while an administrator pauses the pool. Do not
         // cross the backend pull boundary for a fresh/unseen request afterward.
-        if should_approve && read_state(|s| s.configuration.emergency_pause) {
+        if should_approve && read_state(crate::pool_liquidations_paused) {
             log!(INFO, "Holding 3USD absorb {} after approval because the pool was paused before backend dispatch", intent.absorb_id);
             continue;
         }
@@ -9488,6 +9498,7 @@ mod tests {
             ciborium::de::from_reader(snapshot.as_slice()).expect("decode pre-CL08 intent");
 
         assert_eq!(decoded.burn_attempted, None);
+        assert_eq!(decoded.eligible_depositors, None);
         assert!(decoded.burn_proof.is_none());
         state.put_pending_native_xrp_absorb(decoded).unwrap();
         replace_state(state);
@@ -9594,6 +9605,40 @@ mod tests {
         assert!(!crate::pool_token_balance_mutation_blocked(&[
             ckusdc_ledger()
         ]));
+        replace_state(StabilityPoolState::default());
+    }
+
+    #[test]
+    fn native_xrp_preference_edits_keep_prepared_and_unknown_attempt_identity() {
+        for attempted in [Some(false), Some(true), None] {
+            let mut state = test_state();
+            add_deposit_direct(&mut state, user_a(), icusd_ledger(), 100_00000000);
+            state.opt_in_native_collateral_with_tag(&user_a(), xrp_ledger(), valid_xrp_address(), Some(7)).unwrap();
+            let plan = native_xrp_plan(144, 60_00000000, 12_000_000);
+            let mut intent = prepare_or_reuse_native_xrp_absorb_intent_in_state(&mut state, &plan, 1).unwrap();
+            intent.burn_attempted = attempted;
+            state.put_pending_native_xrp_absorb(intent.clone()).unwrap();
+            state.freeze_pending_native_xrp_membership().unwrap();
+            state.opt_out_collateral(&user_a(), xrp_ledger()).unwrap();
+            replace_state(state);
+            let mut io = FakeNativeXrpAbsorbIo {
+                preflight: Some(xrp_preflight(144, 60_00000000, 12_000_000)),
+                submit_result: Some(xrp_backend_result(144, 60_00000000, 12_000_000)),
+                ..Default::default()
+            };
+            let result = futures::executor::block_on(execute_native_xrp_absorb_with_io(&xrp_vault(144, 60_00000000), &mut io));
+            if attempted == Some(false) {
+                assert!(result.success, "known unsubmitted attempt uses original tuple after disable: {:?}", result.error_message);
+                assert_eq!(io.burn_attempts, 1);
+                assert_eq!(io.submitted_requests[0].allocations, intent.allocations);
+                assert_eq!(read_state(|s| s.native_xrp_pending_payouts_for(&user_a()))[0].destination_tag, Some(7));
+            } else {
+                assert!(!result.success);
+                assert_eq!(io.burn_attempts, 0, "unknown burn never creates a second payment");
+                assert!(io.submitted_requests.is_empty());
+                assert_eq!(read_state(|s| s.get_pending_native_xrp_absorb(144)).unwrap(), intent);
+            }
+        }
         replace_state(StabilityPoolState::default());
     }
 
