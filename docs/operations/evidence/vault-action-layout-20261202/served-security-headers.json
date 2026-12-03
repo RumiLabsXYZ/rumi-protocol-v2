@@ -1,0 +1,36 @@
+{
+  "pass": true,
+  "checks": [
+    {
+      "name": "Content-Security-Policy",
+      "sha256": "3b14e148f821143b5205a151ec63e0a615d143414810a056f2eb5d77bc2c5e54",
+      "pass": true
+    },
+    {
+      "name": "Permissions-Policy",
+      "sha256": "05d545e8aad78312580297d6d89e1ba4a07f7026cbb4e7315e6fbeffbc78fa6d",
+      "pass": true
+    },
+    {
+      "name": "Referrer-Policy",
+      "sha256": "636646ce0490d0cbf958ebfa35139da0b1748819e05b14e86f275d7e7b9876c9",
+      "pass": true
+    },
+    {
+      "name": "Strict-Transport-Security",
+      "sha256": "dcd2270a895010108fc08d1b772c6f17bf08348387858eb8ffff18a75994b0dd",
+      "pass": true
+    },
+    {
+      "name": "X-Content-Type-Options",
+      "sha256": "f495210addd4c5882999afa5e924569823b6f504f3c95c760b36a0e1ba9e633e",
+      "pass": true
+    },
+    {
+      "name": "X-Frame-Options",
+      "sha256": "36aa3700fc28d74c58906b570aef1b1f96ea9a0d454a0ab2db99ade3eb942b8b",
+      "pass": true
+    }
+  ],
+  "permissionChanges": 0
+}
