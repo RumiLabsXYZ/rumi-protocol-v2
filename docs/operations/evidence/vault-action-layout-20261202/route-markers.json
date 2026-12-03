@@ -1,0 +1,171 @@
+{
+  "frozenOnly": true,
+  "liveWalletOrFinancialAction": false,
+  "checks": [
+    {
+      "route": "/vaults",
+      "name": "approved single-line aligned action layout",
+      "values": [
+        "input-panel-collateral",
+        "input-panel-debt",
+        "input-submit-row",
+        "action-input-repay"
+      ],
+      "keys": [
+        "/_app/immutable/chunks/BJNl58_U.js"
+      ]
+    },
+    {
+      "route": "/vaults",
+      "name": "3USD input selector and caption",
+      "values": [
+        "lp-input",
+        "lp-caption",
+        "Repays"
+      ],
+      "keys": [
+        "/_app/immutable/chunks/BJNl58_U.js"
+      ]
+    },
+    {
+      "route": "/vaults",
+      "name": "quoted 3USD repayment controls",
+      "values": [
+        "Repay with 3USD",
+        "Maximum 3USD to pay",
+        "Minimum coverage at execution"
+      ],
+      "keys": [
+        "/_app/immutable/chunks/BJNl58_U.js"
+      ]
+    },
+    {
+      "route": "/vaults",
+      "name": "saved exact-request recovery",
+      "values": [
+        "Check saved repayment",
+        "Retry saved request only",
+        "Verify payment block"
+      ],
+      "keys": [
+        "/_app/immutable/chunks/BJNl58_U.js"
+      ]
+    },
+    {
+      "route": "/vaults",
+      "name": "funded credit wording",
+      "values": [
+        "icUSD applied to debt"
+      ],
+      "keys": [
+        "/_app/immutable/chunks/BJNl58_U.js"
+      ]
+    },
+    {
+      "route": "/vaults",
+      "name": "runtime quote and repayment interface",
+      "values": [
+        "get_three_usd_repayment_quote",
+        "repay_to_vault_with_three_usd",
+        "reconcile_three_usd_repayment",
+        "get_my_three_usd_repayment"
+      ],
+      "keys": [
+        "/_app/immutable/chunks/E305a6uI.js",
+        "/_app/immutable/chunks/cqv-g_bH.js"
+      ]
+    },
+    {
+      "route": "/points",
+      "name": "already-served current season UI",
+      "values": [
+        "Season 2 status",
+        "Season 1 totals are shown separately"
+      ],
+      "keys": [
+        "/_app/immutable/chunks/Dru3huHY.js"
+      ]
+    },
+    {
+      "route": "/vaults",
+      "name": "preserved XRP withdrawal handoff",
+      "values": [
+        "Continue withdrawal"
+      ],
+      "keys": [
+        "/_app/immutable/nodes/61.Wzv14Jjs.js"
+      ]
+    },
+    {
+      "route": "/vaults",
+      "name": "preserved XRP receiving address status",
+      "values": [
+        "XRP awaiting a receiving address"
+      ],
+      "keys": [
+        "/_app/immutable/nodes/61.Wzv14Jjs.js"
+      ]
+    },
+    {
+      "route": "/vaults",
+      "name": "preserved XRP settlement controls",
+      "values": [
+        "Settle claim",
+        "Confirm settlement"
+      ],
+      "keys": [
+        "/_app/immutable/nodes/61.Wzv14Jjs.js"
+      ]
+    },
+    {
+      "route": "/vaults",
+      "name": "preserved XRP ledger transaction link label",
+      "values": [
+        "View XRP Ledger transaction"
+      ],
+      "keys": [
+        "/_app/immutable/nodes/61.Wzv14Jjs.js"
+      ]
+    },
+    {
+      "route": "/vaults",
+      "name": "preserved XRP ledger transaction destination",
+      "values": [
+        "https://xrpscan.com/tx/"
+      ],
+      "keys": [
+        "/_app/immutable/chunks/E305a6uI.js"
+      ]
+    },
+    {
+      "route": "/vaults",
+      "name": "preserved XRP validated delivery",
+      "values": [
+        "Delivered on the XRP Ledger"
+      ],
+      "keys": [
+        "/_app/immutable/nodes/61.Wzv14Jjs.js"
+      ]
+    },
+    {
+      "route": "/vaults",
+      "name": "preserved XRP saved receipt retrieval",
+      "values": [
+        "Show XRP withdrawals"
+      ],
+      "keys": [
+        "/_app/immutable/nodes/61.Wzv14Jjs.js"
+      ]
+    },
+    {
+      "route": "/vaults",
+      "name": "preserved XRP receipt retention notice",
+      "values": [
+        "Completed receipts are saved in this browser."
+      ],
+      "keys": [
+        "/_app/immutable/nodes/61.Wzv14Jjs.js"
+      ]
+    }
+  ]
+}
