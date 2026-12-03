@@ -129,18 +129,6 @@
     {/if}
   </div>
 
-  {#if $isConnected && $principal}
-    {#key sessionKey}
-      <XrpWithdrawalClaims owner={$principal.toText()} {receipts} listedVaultIds={sortedVaults.filter(v => v.owner === $principal?.toText()).map(v => v.vaultId)}
-        bind:this={claimPanel} {sessionKey} on:claimstate={claimStateChanged} />
-    {/key}
-  {:else if claimsLink}
-    <section class="glass-card signed-out-claims" id="xrp-claims">
-      <h2>XRP withdrawal receipts</h2>
-      <p>Connect the same wallet you used to withdraw your XRP to see your claim and continue the withdrawal.</p>
-    </section>
-  {/if}
-
   {#if !canViewVaults}
     <div class="empty-state glass-card">
       <p class="empty-text">Connect your wallet to view vaults.</p>
@@ -182,6 +170,18 @@
         {/key}
       </section>
     {/if}
+  {/if}
+
+  {#if $isConnected && $principal}
+    {#key sessionKey}
+      <XrpWithdrawalClaims owner={$principal.toText()} {receipts} listedVaultIds={sortedVaults.filter(v => v.owner === $principal?.toText()).map(v => v.vaultId)}
+        bind:this={claimPanel} {sessionKey} on:claimstate={claimStateChanged} />
+    {/key}
+  {:else if claimsLink}
+    <section class="glass-card signed-out-claims" id="xrp-claims">
+      <h2>XRP withdrawal receipts</h2>
+      <p>Connect the same wallet you used to withdraw your XRP to see your claim and continue the withdrawal.</p>
+    </section>
   {/if}
 </div>
 
