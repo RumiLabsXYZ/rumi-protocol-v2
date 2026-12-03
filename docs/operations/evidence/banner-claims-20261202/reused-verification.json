@@ -1,0 +1,19 @@
+{
+  "source": "3f637be76d28a97996b497071ed5231ac72eee93",
+  "claimsTestsReused": 12,
+  "claimsTestLogSha256": "8cc344aa34f3a5056c88f79547f85d859b3559638acbcce40241a3e9cf4126fc",
+  "claimsPageAndTestsUnchangedSincePassingRun": [
+    {
+      "path": "src/vault_frontend/src/routes/vaults/+page.svelte",
+      "testedBlob": "c5379d4e3f2ab3b9a5deb6dd4b97e7777121c00d",
+      "releaseBlob": "c5379d4e3f2ab3b9a5deb6dd4b97e7777121c00d"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/components/vault/XrpWithdrawalClaims.spec.ts",
+      "testedBlob": "405a8b6bc39622354042e648adc94919c62e68c3",
+      "releaseBlob": "405a8b6bc39622354042e648adc94919c62e68c3"
+    }
+  ],
+  "bannerVerification": "Existing owner desktop/mobile/320px observation and source build reused; no new wallet action",
+  "telemetryIncluded": false
+}

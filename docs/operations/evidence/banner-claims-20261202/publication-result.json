@@ -1,0 +1,254 @@
+{
+  "schema": "rumi-banner-claims-live-result-v1",
+  "status": "DEPLOYED_SERVED_BYTES_VERIFIED",
+  "verifiedAt": "2026-12-03T06:32:16.915Z",
+  "source": "3f637be76d28a97996b497071ed5231ac72eee93",
+  "sourceTree": "ea0df8222d38f17bb8377d247dd24378406912c0",
+  "authorityUserMessage": "01a23a8d-ad20-7d51-997b-cf8c09dac323",
+  "scope": [
+    "Single slim Season 2 invitation",
+    "Claims panel after the full vault list"
+  ],
+  "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+  "version": "1796279139384",
+  "entrySha256": "368b4e5277b6f51b6f85bcb2d52f330cda9ef1b165345b5049393c1189cd70d7",
+  "previousVersion": "1796276872709",
+  "previousEntrySha256": "b0a09b23cdc4cce7624d5a9353fabe2074e415d6b7decc283c7fd919634d7bab",
+  "manifestSha256": "eae7a924ed6ec6fdc0972a2308b9566bfbae3de303ad1a0091b77402bfdbb24a",
+  "planSha256": "72a6ff8189c2d8592c66c9df8c3b937c1c745b7ceeed7ec7636b4f29f09fccdd",
+  "build": {
+    "native": 0,
+    "seconds": 20.872769000008702,
+    "ownedRssBytes": 2570141696,
+    "physicalGrowthBytes": 51679232,
+    "logSHA256": "b5716c6c8b39d8958c93cc4c317921d3a6e0030e034bac98fbb4f0fd6059aed1"
+  },
+  "productionBuilds": 1,
+  "reusedVerification": {
+    "source": "3f637be76d28a97996b497071ed5231ac72eee93",
+    "claimsTestsReused": 12,
+    "claimsTestLogSha256": "8cc344aa34f3a5056c88f79547f85d859b3559638acbcce40241a3e9cf4126fc",
+    "claimsPageAndTestsUnchangedSincePassingRun": [
+      {
+        "path": "src/vault_frontend/src/routes/vaults/+page.svelte",
+        "testedBlob": "c5379d4e3f2ab3b9a5deb6dd4b97e7777121c00d",
+        "releaseBlob": "c5379d4e3f2ab3b9a5deb6dd4b97e7777121c00d"
+      },
+      {
+        "path": "src/vault_frontend/src/lib/components/vault/XrpWithdrawalClaims.spec.ts",
+        "testedBlob": "405a8b6bc39622354042e648adc94919c62e68c3",
+        "releaseBlob": "405a8b6bc39622354042e648adc94919c62e68c3"
+      }
+    ],
+    "bannerVerification": "Existing owner desktop/mobile/320px observation and source build reused; no new wallet action",
+    "telemetryIncluded": false
+  },
+  "newTestsOrDependencyInstalls": 0,
+  "stage": {
+    "phase": "stage",
+    "verifiedAt": "2026-12-03T06:28:41.348Z",
+    "pass": true,
+    "batchId": "720",
+    "exactUploadedEncodings": 264,
+    "uploadBytes": 4423546,
+    "createCount": 88,
+    "encodingSetCount": 264,
+    "actualInputBytesMatchFrozenFiles": true,
+    "actualReturnedChunkIdsBoundToCommit": true,
+    "onlyApprovedCreateAndSetOperations": true,
+    "noAdditionalCanisterCalls": true
+  },
+  "activation": {
+    "phase": "activate",
+    "verifiedAt": "2026-12-03T06:31:22.608Z",
+    "pass": true,
+    "batchId": "721",
+    "exactUploadedEncodings": 6,
+    "uploadBytes": 5776,
+    "createCount": 0,
+    "encodingSetCount": 6,
+    "actualInputBytesMatchFrozenFiles": true,
+    "actualReturnedChunkIdsBoundToCommit": true,
+    "onlyApprovedCreateAndSetOperations": true,
+    "noAdditionalCanisterCalls": true
+  },
+  "nativeCalls": [
+    {
+      "key": "stage-create-batch",
+      "exitCode": 0,
+      "receiptSha256": "7a03f6cf926a82408409ef548b9aa8c3b5b33de7aa19c541c46199749ccf6ccc",
+      "argumentSha256": "8a0498d93b8d76da62759d63ce3c0bda2e82cde93f08230e7d1b835b583b6f52",
+      "stdoutSha256": "faedd2aaf6f8f8846fb1812731f4313f35d72253bda3a545dc5ad89d2b43cee6"
+    },
+    {
+      "key": "stage-chunks-01",
+      "exitCode": 0,
+      "receiptSha256": "b2c9b7ca7dde26a43bb84ffba0f8aeeb022f31536285c32e03d1364e2fad3671",
+      "argumentSha256": "950141a1e7f957442961f52e04ee754462d3d6594bd8372aba78ee6d1ad9ae83",
+      "stdoutSha256": "4e09b362a081ff49f052299cbac8aead9fc1d8a92ea66f73f6b1af70de30cd2b"
+    },
+    {
+      "key": "stage-chunks-02",
+      "exitCode": 0,
+      "receiptSha256": "6818996bade435ea3cab1b3868e659701bbf155c6e52b4f3f87b1fb6428a467e",
+      "argumentSha256": "d4e38ed539856cd67dd355d3097592f0dfa0d9faa71d5193f2db1d8235432c7a",
+      "stdoutSha256": "226bd49afbc0de70e176036dac5e78a4321a5d65355df8864213839f828bc3df"
+    },
+    {
+      "key": "stage-chunks-03",
+      "exitCode": 0,
+      "receiptSha256": "a7fb3d1512e94b7d9f1462f9cb857d7d9d489e5fa3220db61bcda27b3970a101",
+      "argumentSha256": "fbf94781869d64e59ada0bb9e58a7e15fa6efe8005bc5cb41322c35f419988fb",
+      "stdoutSha256": "c6c266535060a59f3ffd015cfaaa30f6d084cbe3115f4b1b3b01ce4f07c21d93"
+    },
+    {
+      "key": "stage-chunks-04",
+      "exitCode": 0,
+      "receiptSha256": "ceca4111c5f00994edef3e9381c7df7fbabba9d3ea1a7743f7cfd9c661c3934a",
+      "argumentSha256": "f01886ff1e69caab5dbd8eb93eb84796941660266f16b0ca3b18c8b64ab3fb57",
+      "stdoutSha256": "d7dd42e9ff4ba01d096b72cf9ce01097a45840e2e1b6275979af44bf76aba210"
+    },
+    {
+      "key": "stage-commit",
+      "exitCode": 0,
+      "receiptSha256": "d2baf08706fc57fc3d6b61e366a7950f69600b418f52c1dbef0d0ba3ab8d6343",
+      "argumentSha256": "e54d0748d7f9c3e7af28f96d1163fdf34ce428157251808ec3917424b74ad657",
+      "stdoutSha256": "6641275621e47c1cc059ef06763901f785c2e9503377f0851785493e147a67f2"
+    },
+    {
+      "key": "activate-create-batch",
+      "exitCode": 0,
+      "receiptSha256": "912ee4fd0d2fcd4fba917109d75b19b9c19ca3246b9d53961c75cd91895c0313",
+      "argumentSha256": "8a0498d93b8d76da62759d63ce3c0bda2e82cde93f08230e7d1b835b583b6f52",
+      "stdoutSha256": "baa4029d9f3adeb93cb67394a8f647201774c7f9bccfab65e780dc1d716868cd"
+    },
+    {
+      "key": "activate-chunks-01",
+      "exitCode": 0,
+      "receiptSha256": "ac4b0328910685272b19f498ac949a7e5ae90501f69357033de925d411016575",
+      "argumentSha256": "f166360b7e97ea02dc2fe2cf5fa0e7393368efab1e3ad11f6a01f439d0ae3364",
+      "stdoutSha256": "ea6b3e425d21607c988e7e2d11c7335c3c85a19c6186db5be7fb18bda13fcdef"
+    },
+    {
+      "key": "activate-commit",
+      "exitCode": 0,
+      "receiptSha256": "f68c48fb24facbc61c094be7080bfa0176e58f24f5a6cdae1c434ed7fb670eb6",
+      "argumentSha256": "0ac7b8897a3e66fc6b7e2a65d16d947ea140204542d519176dd34510352e4e8a",
+      "stdoutSha256": "6641275621e47c1cc059ef06763901f785c2e9503377f0851785493e147a67f2"
+    }
+  ],
+  "readbacks": {
+    "keys": 2476,
+    "encodings": 4609,
+    "oldKeysPreserved": 2388,
+    "oldPropertiesPreserved": true,
+    "unplannedEncodingsPreserved": true,
+    "storedEncodingsVerified": 270,
+    "servedChecks": 94,
+    "featureMarkerGroups": 17,
+    "servedFeatureBodies": [
+      {
+        "key": "/_app/immutable/nodes/0.D03ualXc.js",
+        "sha256": "53a38ee09be5d8f362881f99662dd9a470e354f843be2eaa66e7bae1b4f3ff67",
+        "bytes": 80160
+      },
+      {
+        "key": "/_app/immutable/nodes/61.B8ScDZJr.js",
+        "sha256": "f91ad69cb290bb7a73cafbe69ea02beb28247e7b56bf33978704739ab1bd7507",
+        "bytes": 78314
+      },
+      {
+        "key": "/_app/immutable/chunks/BxGr-T4x.js",
+        "sha256": "eb5f4378cbafe31dd99dbab56debaf4c7ac27a81650c27ac86a5d83d880201dc",
+        "bytes": 66521
+      },
+      {
+        "key": "/_app/immutable/chunks/BkQVf5_F.js",
+        "sha256": "f5e6efdbc5e599d5616db95186650e2a72b98d415cc0b8ec3890af66720c5a4f",
+        "bytes": 148400
+      },
+      {
+        "key": "/_app/immutable/chunks/cqv-g_bH.js",
+        "sha256": "f57603c9ebc1e04b978aad9b7bf33e3f17a404198ee4bbaea2d4d1d116af3fff",
+        "bytes": 452760
+      },
+      {
+        "key": "/_app/immutable/nodes/51.DcG23zLK.js",
+        "sha256": "31401f06233f664f1bbbadaf2150203e7468d1d89fad03da09264c798c28d417",
+        "bytes": 39155
+      },
+      {
+        "key": "/_app/immutable/assets/VaultCard.DViBFsp6.css",
+        "sha256": "51d614bbd1ff2c84226f18f6c7447bff290225d58c60755f25932945c483e95d",
+        "bytes": 29240
+      },
+      {
+        "key": "/_app/immutable/assets/0.Cnk4y8Ar.css",
+        "sha256": "9842e36c9257b613071b020f7a49dc8c87247cb6efeb4a1c39fc612ab80686f7",
+        "bytes": 87638
+      }
+    ],
+    "bannerStylesheetKeys": [
+      "/_app/immutable/assets/0.Cnk4y8Ar.css"
+    ],
+    "vaultStylesheetKeys": [
+      "/_app/immutable/assets/VaultCard.DViBFsp6.css"
+    ],
+    "securityHeaders": [
+      {
+        "name": "Content-Security-Policy",
+        "sha256": "3b14e148f821143b5205a151ec63e0a615d143414810a056f2eb5d77bc2c5e54",
+        "pass": true
+      },
+      {
+        "name": "Permissions-Policy",
+        "sha256": "05d545e8aad78312580297d6d89e1ba4a07f7026cbb4e7315e6fbeffbc78fa6d",
+        "pass": true
+      },
+      {
+        "name": "Referrer-Policy",
+        "sha256": "636646ce0490d0cbf958ebfa35139da0b1748819e05b14e86f275d7e7b9876c9",
+        "pass": true
+      },
+      {
+        "name": "Strict-Transport-Security",
+        "sha256": "dcd2270a895010108fc08d1b772c6f17bf08348387858eb8ffff18a75994b0dd",
+        "pass": true
+      },
+      {
+        "name": "X-Content-Type-Options",
+        "sha256": "f495210addd4c5882999afa5e924569823b6f504f3c95c760b36a0e1ba9e633e",
+        "pass": true
+      },
+      {
+        "name": "X-Frame-Options",
+        "sha256": "36aa3700fc28d74c58906b570aef1b1f96ea9a0d454a0ab2db99ade3eb942b8b",
+        "pass": true
+      }
+    ],
+    "moduleHash": "04e565b3425fe7510ee16b02adcfe3f01abc9a2725c82a21cb08969241debd62",
+    "controllers": [
+      "cpbhu-5iaaa-aaaad-aalta-cai",
+      "e3mmv-5qaaa-aaaah-aadma-cai",
+      "fd7h3-mgmok-dmojz-awmxl-k7eqn-37mcv-jjkxp-parnt-ehngl-l2z3m-kae",
+      "m66jx-eiaaa-aaaap-quumq-cai",
+      "mi66c-zqlu4-4kxd6-2gtp7-szg5v-6a62a-geoty-fahu5-4trje-xyfby-wqe"
+    ],
+    "authDomainDiscoveryBytePreservation": true
+  },
+  "privateReceiptHashes": {
+    "verified-stage.json": "cbb50b14b9e7ca1003fbde9862a5677ea1ae7724b6423e5dc1088e03f0bda20e",
+    "verified-final.json": "37f8635278f93e271226dfecb651ef3385ed4c5d4adbaaa2b95a2abebce118ab",
+    "served-layout-markers.json": "a61c6d738bd3661e74fcf94da7c159ac265126de2f01d32bfd8b48ee07222f02",
+    "served-security-headers.json": "74e5c40b00c37a6796ba15f27821e14e40fe5b921dafc7de41b884fa4ffc2874",
+    "admission.json": "062ee5bfeb16834eb14e035de685ecd3ea86058d20c7d417b2f904e08d8e1213",
+    "build-closure-verified.json": "4d7a49abe144bcaf58ead8c455d9bac1d54578417c8349f78969dad7c4cfb6d8"
+  },
+  "rollbackPerformed": false,
+  "deletes": 0,
+  "unsets": 0,
+  "propertyPermissionOrControllerChanges": 0,
+  "backendSpPoolOrTelemetryChange": false,
+  "customerWalletSigningOrFundedAction": false,
+  "connectedWalletPostDeploymentVisualObservation": false
+}

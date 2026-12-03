@@ -1,0 +1,198 @@
+{
+  "pass": true,
+  "verifiedAt": "2026-12-03T06:32:35.626Z",
+  "version": "1796279139384",
+  "indexSha256": "368b4e5277b6f51b6f85bcb2d52f330cda9ef1b165345b5049393c1189cd70d7",
+  "source": "3f637be76d28a97996b497071ed5231ac72eee93",
+  "markerGroups": 17,
+  "checks": [
+    {
+      "name": "single slim Season 2 invitation",
+      "route": "/vaults",
+      "keys": [
+        "/_app/immutable/nodes/0.D03ualXc.js"
+      ],
+      "pass": true
+    },
+    {
+      "name": "claims recovery below vaults",
+      "route": "/vaults",
+      "keys": [
+        "/_app/immutable/nodes/61.B8ScDZJr.js"
+      ],
+      "pass": true
+    },
+    {
+      "name": "approved single-line aligned action layout",
+      "route": "/vaults",
+      "keys": [
+        "/_app/immutable/chunks/BxGr-T4x.js"
+      ],
+      "pass": true
+    },
+    {
+      "name": "3USD input selector and caption",
+      "route": "/vaults",
+      "keys": [
+        "/_app/immutable/chunks/BxGr-T4x.js"
+      ],
+      "pass": true
+    },
+    {
+      "name": "quoted 3USD repayment controls",
+      "route": "/vaults",
+      "keys": [
+        "/_app/immutable/chunks/BxGr-T4x.js"
+      ],
+      "pass": true
+    },
+    {
+      "name": "saved exact-request recovery",
+      "route": "/vaults",
+      "keys": [
+        "/_app/immutable/chunks/BxGr-T4x.js"
+      ],
+      "pass": true
+    },
+    {
+      "name": "funded credit wording",
+      "route": "/vaults",
+      "keys": [
+        "/_app/immutable/chunks/BxGr-T4x.js"
+      ],
+      "pass": true
+    },
+    {
+      "name": "runtime quote and repayment interface",
+      "route": "/vaults",
+      "keys": [
+        "/_app/immutable/chunks/BkQVf5_F.js",
+        "/_app/immutable/chunks/cqv-g_bH.js"
+      ],
+      "pass": true
+    },
+    {
+      "name": "already-served current season UI",
+      "route": "/points",
+      "keys": [
+        "/_app/immutable/nodes/51.DcG23zLK.js"
+      ],
+      "pass": true
+    },
+    {
+      "name": "preserved XRP withdrawal handoff",
+      "route": "/vaults",
+      "keys": [
+        "/_app/immutable/nodes/61.B8ScDZJr.js"
+      ],
+      "pass": true
+    },
+    {
+      "name": "preserved XRP receiving address status",
+      "route": "/vaults",
+      "keys": [
+        "/_app/immutable/nodes/61.B8ScDZJr.js"
+      ],
+      "pass": true
+    },
+    {
+      "name": "preserved XRP settlement controls",
+      "route": "/vaults",
+      "keys": [
+        "/_app/immutable/nodes/61.B8ScDZJr.js"
+      ],
+      "pass": true
+    },
+    {
+      "name": "preserved XRP ledger transaction link label",
+      "route": "/vaults",
+      "keys": [
+        "/_app/immutable/nodes/61.B8ScDZJr.js"
+      ],
+      "pass": true
+    },
+    {
+      "name": "preserved XRP ledger transaction destination",
+      "route": "/vaults",
+      "keys": [
+        "/_app/immutable/chunks/BkQVf5_F.js"
+      ],
+      "pass": true
+    },
+    {
+      "name": "preserved XRP validated delivery",
+      "route": "/vaults",
+      "keys": [
+        "/_app/immutable/nodes/61.B8ScDZJr.js"
+      ],
+      "pass": true
+    },
+    {
+      "name": "preserved XRP saved receipt retrieval",
+      "route": "/vaults",
+      "keys": [
+        "/_app/immutable/nodes/61.B8ScDZJr.js"
+      ],
+      "pass": true
+    },
+    {
+      "name": "preserved XRP receipt retention notice",
+      "route": "/vaults",
+      "keys": [
+        "/_app/immutable/nodes/61.B8ScDZJr.js"
+      ],
+      "pass": true
+    }
+  ],
+  "servedBodies": [
+    {
+      "key": "/_app/immutable/nodes/0.D03ualXc.js",
+      "sha256": "53a38ee09be5d8f362881f99662dd9a470e354f843be2eaa66e7bae1b4f3ff67",
+      "bytes": 80160
+    },
+    {
+      "key": "/_app/immutable/nodes/61.B8ScDZJr.js",
+      "sha256": "f91ad69cb290bb7a73cafbe69ea02beb28247e7b56bf33978704739ab1bd7507",
+      "bytes": 78314
+    },
+    {
+      "key": "/_app/immutable/chunks/BxGr-T4x.js",
+      "sha256": "eb5f4378cbafe31dd99dbab56debaf4c7ac27a81650c27ac86a5d83d880201dc",
+      "bytes": 66521
+    },
+    {
+      "key": "/_app/immutable/chunks/BkQVf5_F.js",
+      "sha256": "f5e6efdbc5e599d5616db95186650e2a72b98d415cc0b8ec3890af66720c5a4f",
+      "bytes": 148400
+    },
+    {
+      "key": "/_app/immutable/chunks/cqv-g_bH.js",
+      "sha256": "f57603c9ebc1e04b978aad9b7bf33e3f17a404198ee4bbaea2d4d1d116af3fff",
+      "bytes": 452760
+    },
+    {
+      "key": "/_app/immutable/nodes/51.DcG23zLK.js",
+      "sha256": "31401f06233f664f1bbbadaf2150203e7468d1d89fad03da09264c798c28d417",
+      "bytes": 39155
+    },
+    {
+      "key": "/_app/immutable/assets/VaultCard.DViBFsp6.css",
+      "sha256": "51d614bbd1ff2c84226f18f6c7447bff290225d58c60755f25932945c483e95d",
+      "bytes": 29240
+    },
+    {
+      "key": "/_app/immutable/assets/0.Cnk4y8Ar.css",
+      "sha256": "9842e36c9257b613071b020f7a49dc8c87247cb6efeb4a1c39fc612ab80686f7",
+      "bytes": 87638
+    }
+  ],
+  "alignedFieldHeightCssVerified": true,
+  "bannerStylesheetKeys": [
+    "/_app/immutable/assets/0.Cnk4y8Ar.css"
+  ],
+  "stylesheetKeys": [
+    "/_app/immutable/assets/VaultCard.DViBFsp6.css"
+  ],
+  "proof": "served bytes and route reachability",
+  "connectedWalletVisualOrFinancialAction": false
+}
