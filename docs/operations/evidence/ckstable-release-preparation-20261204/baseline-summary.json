@@ -1,0 +1,49 @@
+{
+  "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+  "capturedAt": "2026-12-04T11:14:37.148Z",
+  "started": "2026-12-04T11:14:10.333Z",
+  "readOnly": true,
+  "stableDoubleRead": true,
+  "certificateVerifiedByAgent": true,
+  "moduleHash": "04e565b3425fe7510ee16b02adcfe3f01abc9a2725c82a21cb08969241debd62",
+  "controllers": [
+    "cpbhu-5iaaa-aaaad-aalta-cai",
+    "e3mmv-5qaaa-aaaah-aadma-cai",
+    "m66jx-eiaaa-aaaap-quumq-cai",
+    "mi66c-zqlu4-4kxd6-2gtp7-szg5v-6a62a-geoty-fahu5-4trje-xyfby-wqe",
+    "fd7h3-mgmok-dmojz-awmxl-k7eqn-37mcv-jjkxp-parnt-ehngl-l2z3m-kae"
+  ],
+  "served": [
+    {
+      "path": "/",
+      "status": 200,
+      "bytes": 3971,
+      "sha256": "368b4e5277b6f51b6f85bcb2d52f330cda9ef1b165345b5049393c1189cd70d7"
+    },
+    {
+      "path": "/_app/version.json",
+      "status": 200,
+      "bytes": 27,
+      "sha256": "716c4e4be0b2a0f505b61c6fc3b350153d8ec0b3f1ea942c840f010ec525e2d0"
+    },
+    {
+      "path": "/.well-known/ic-architecture",
+      "status": 200,
+      "bytes": 1048,
+      "sha256": "22bcdf6a5f1ad8e4c1b241a46e3a7f1ae5bec0ab16a79e62ce215288e862f702"
+    },
+    {
+      "path": "/.well-known/ii-derivation-origin",
+      "status": 200,
+      "bytes": 44,
+      "sha256": "16cf6b5a8eb787b3222ba58308cd6234755b20be869337e1e11e42b51eee53a0"
+    }
+  ],
+  "inventoryKeys": 2476,
+  "inventoryEncodings": 4609,
+  "rawInventorySha256": "ae86ce3fa00e0b8d32aed3196d5c43eb626f1d498441e9afb1f03efd826f048b",
+  "rawInventoryBytes": 6522330,
+  "gzipFile": "inventory-before.json.gz",
+  "gzipSha256": "b8c1c0d77748c6cf1f141a6c9640d4106f5dd29d5ce7eea1c891a0b949dd48f4",
+  "gzipBytes": 256765
+}

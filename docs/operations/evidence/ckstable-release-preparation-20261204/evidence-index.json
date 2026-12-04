@@ -1,0 +1,94 @@
+{
+  "files": [
+    {
+      "path": "PREPARED-BUILD-REQUEST.json",
+      "bytes": 3470,
+      "sha256": "1c4c309e1d170fd19ab6d0f267f9628a9a256bf1549bbb5649d25310ee6b3175"
+    },
+    {
+      "path": "baseline-summary.json",
+      "bytes": 1617,
+      "sha256": "23f3d5915c3e232cc87fbb5d155579a7d2531c6b7e8d5d09b1ae6740b71a6428"
+    },
+    {
+      "path": "build-preflight.json",
+      "bytes": 73,
+      "sha256": "dfbeca0fe2e31168b41a6bfb114b22a3319035714934089316d46505b3edc69d"
+    },
+    {
+      "path": "capture-rollback.mjs",
+      "bytes": 2754,
+      "sha256": "c52a259cc2a611b439de67f6fd6a6e183ef2043a9f87da9731efba970badf8b2"
+    },
+    {
+      "path": "freeze-artifact.mjs",
+      "bytes": 10033,
+      "sha256": "54ef398519c6f803bc025b2350ddedfb5bb83b43479669f0ebe86e5aa1fb7069"
+    },
+    {
+      "path": "frontend-live-idl.mjs",
+      "bytes": 10296,
+      "sha256": "20f32f0c55067d8f969b83e1f6f8d0fd7f4851298d4d37be0cc15ff75b70eebe"
+    },
+    {
+      "path": "inventory-before.json.gz",
+      "bytes": 256765,
+      "sha256": "b8c1c0d77748c6cf1f141a6c9640d4106f5dd29d5ce7eea1c891a0b949dd48f4"
+    },
+    {
+      "path": "preparation-summary.json",
+      "bytes": 1691,
+      "sha256": "384aa8e34c3cead02532b15aeee7b09d03c37ca8dbaab32cc9b88ea9138cdc5b"
+    },
+    {
+      "path": "read-asset-baseline.mjs",
+      "bytes": 3845,
+      "sha256": "7f47e417cbe945b3ae1ff32f1c4ea41f12a63d18c29fbee365ad62183294fa4b"
+    },
+    {
+      "path": "resource-admission-observation.json",
+      "bytes": 522,
+      "sha256": "21693fedd3124c615d57fbc46e67e3a56d9a4c3535a131ba471750c25c8d1ca9"
+    },
+    {
+      "path": "rollback-before.json",
+      "bytes": 2103,
+      "sha256": "ccdb4bde846289405d3210bf000ed8c4afd0adf8623e5fcf34c060249a1f0c3c"
+    },
+    {
+      "path": "rollback-entry/index.br.bin",
+      "bytes": 760,
+      "sha256": "f8f08ae3fe86eb8eeed387e92c6d29dcf609ec581059fe07f2ac464b70225422"
+    },
+    {
+      "path": "rollback-entry/index.gzip.bin",
+      "bytes": 942,
+      "sha256": "370680a45906bd128a088a1f615b45a1f0a8fd54e9b9037c7e5e56b12f691abe"
+    },
+    {
+      "path": "rollback-entry/index.identity.bin",
+      "bytes": 3971,
+      "sha256": "368b4e5277b6f51b6f85bcb2d52f330cda9ef1b165345b5049393c1189cd70d7"
+    },
+    {
+      "path": "rollback-entry/version.br.bin",
+      "bytes": 29,
+      "sha256": "ca2c21ed9a159419c473b64ea4da82a50f16c4233ac5fecb932077e8bf53dd4d"
+    },
+    {
+      "path": "rollback-entry/version.gzip.bin",
+      "bytes": 47,
+      "sha256": "dd64754356d27a9a52557269b760367677663ef28a528d0fa36cb7f62119d971"
+    },
+    {
+      "path": "rollback-entry/version.identity.bin",
+      "bytes": 27,
+      "sha256": "716c4e4be0b2a0f505b61c6fc3b350153d8ec0b3f1ea942c840f010ec525e2d0"
+    },
+    {
+      "path": "run-allocated-build.py",
+      "bytes": 7310,
+      "sha256": "52add2cff2e1ad014767db8dd1fa78b52bd1c79a582b601eecb460debd5d1b85"
+    }
+  ]
+}

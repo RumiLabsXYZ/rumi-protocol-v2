@@ -1,0 +1,68 @@
+{
+  "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+  "capturedAt": "2026-12-04T11:15:40.335Z",
+  "anonymousReadsOnly": true,
+  "baselineInventorySha256": "ae86ce3fa00e0b8d32aed3196d5c43eb626f1d498441e9afb1f03efd826f048b",
+  "entryKeys": [
+    "/index.html",
+    "/_app/version.json"
+  ],
+  "encodings": [
+    {
+      "key": "/index.html",
+      "encoding": "br",
+      "file": "rollback-entry/index.br.bin",
+      "bytes": 760,
+      "sha256": "f8f08ae3fe86eb8eeed387e92c6d29dcf609ec581059fe07f2ac464b70225422"
+    },
+    {
+      "key": "/index.html",
+      "encoding": "gzip",
+      "file": "rollback-entry/index.gzip.bin",
+      "bytes": 942,
+      "sha256": "370680a45906bd128a088a1f615b45a1f0a8fd54e9b9037c7e5e56b12f691abe"
+    },
+    {
+      "key": "/index.html",
+      "encoding": "identity",
+      "file": "rollback-entry/index.identity.bin",
+      "bytes": 3971,
+      "sha256": "368b4e5277b6f51b6f85bcb2d52f330cda9ef1b165345b5049393c1189cd70d7"
+    },
+    {
+      "key": "/_app/version.json",
+      "encoding": "br",
+      "file": "rollback-entry/version.br.bin",
+      "bytes": 29,
+      "sha256": "ca2c21ed9a159419c473b64ea4da82a50f16c4233ac5fecb932077e8bf53dd4d"
+    },
+    {
+      "key": "/_app/version.json",
+      "encoding": "gzip",
+      "file": "rollback-entry/version.gzip.bin",
+      "bytes": 47,
+      "sha256": "dd64754356d27a9a52557269b760367677663ef28a528d0fa36cb7f62119d971"
+    },
+    {
+      "key": "/_app/version.json",
+      "encoding": "identity",
+      "file": "rollback-entry/version.identity.bin",
+      "bytes": 27,
+      "sha256": "716c4e4be0b2a0f505b61c6fc3b350153d8ec0b3f1ea942c840f010ec525e2d0"
+    }
+  ],
+  "permissions": {
+    "Commit": [
+      "fd7h3-mgmok-dmojz-awmxl-k7eqn-37mcv-jjkxp-parnt-ehngl-l2z3m-kae"
+    ],
+    "Prepare": [
+      "fd7h3-mgmok-dmojz-awmxl-k7eqn-37mcv-jjkxp-parnt-ehngl-l2z3m-kae"
+    ],
+    "ManagePermissions": []
+  },
+  "publisher": "fd7h3-mgmok-dmojz-awmxl-k7eqn-37mcv-jjkxp-parnt-ehngl-l2z3m-kae",
+  "explicitCommit": true,
+  "explicitPrepare": true,
+  "managePermissions": false,
+  "rollbackRequiresSeparateBoundedAuthorization": true
+}
