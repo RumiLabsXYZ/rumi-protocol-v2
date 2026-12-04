@@ -20,6 +20,7 @@ import { ApiClient, updateMinIcusdAmount } from './apiClient';
 import { Principal } from '@dfinity/principal';
 import { readThreeUsdRepayment, saveThreeUsdRepayment, prepareThreeUsdRepayment } from '../threeUsdRepayment';
 import { walletOperations } from './walletOperations';
+import { computeSafeCkStableRepayCapacity } from '../../utils/repayLimits';
 const ctx={expectedPrincipalText:'aaaaa-aa',assertCurrent:()=>true};
 beforeEach(()=>{
  localStorage.clear();
@@ -66,6 +67,35 @@ it('dispatches exact six-decimal stable input as debt-denominated e8s',async()=>
  const result=await ApiClient.repayToVaultWithStableBound(ctx,33,12_500_000n,'CKUSDC');
  expect(result.success).toBe(true);
  expect(fx.stable).toHaveBeenCalledWith({vault_id:33n,amount:12_500_000n,token_type:{CKUSDC:null}});
+});
+it('covers the approval and backend pull fees at the corrected ckUSDC Max through the OISY path', async()=>{
+ fx.oisy=true;
+ let balance=400_531_464n; // Synthetic reconstruction, not a live wallet read.
+ fx.directApprove.mockImplementationOnce(async()=>{balance-=10_000n;return {Ok:1n};});
+ fx.stable.mockImplementationOnce(async({amount}:{amount:bigint})=>{
+   const base=amount/100n;
+   const debit=base+base/100n+10_000n;
+   expect(debit).toBeLessThanOrEqual(balance);
+   balance-=debit;
+   return {Ok:2n};
+ });
+ const max=computeSafeCkStableRepayCapacity(balance,0.01);
+ expect((await ApiClient.repayToVaultWithStableBound(ctx,51,max,'CKUSDC')).success).toBe(true);
+ expect(max).toBe(39_654_600_300n);
+ expect(balance).toBe(1n);
+ expect(fx.directApprove).toHaveBeenCalledOnce();
+ expect(fx.directApprove.mock.calls[0][0].amount).toBeGreaterThan(400_521_463n);
+ expect(fx.directApprove.mock.invocationCallOrder[0]).toBeLessThan(fx.stable.mock.invocationCallOrder[0]);
+ expect(walletOperations.checkCollateralAllowanceBound).not.toHaveBeenCalled();
+ expect(fx.stable).toHaveBeenCalledWith({vault_id:51n,amount:max,token_type:{CKUSDC:null}});
+});
+it('keeps a sufficient non-OISY allowance without another approval at the conservative Max', async()=>{
+ const max=computeSafeCkStableRepayCapacity(400_531_464n,0.01);
+ expect((await ApiClient.repayToVaultWithStableBound(ctx,51,max,'CKUSDC')).success).toBe(true);
+ expect(walletOperations.checkCollateralAllowanceBound).toHaveBeenCalledOnce();
+ expect(walletOperations.approveCollateralTransferBound).not.toHaveBeenCalled();
+ expect(fx.directApprove).not.toHaveBeenCalled();
+ expect(fx.stable).toHaveBeenCalledWith({vault_id:51n,amount:max,token_type:{CKUSDC:null}});
 });
 it('rejects stable precision the backend would otherwise truncate',async()=>{
  const result=await ApiClient.repayToVaultWithStableBound(ctx,33,12_500_002n,'CKUSDC');

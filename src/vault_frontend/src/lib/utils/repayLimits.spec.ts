@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeSafeIcusdRepayMax, quoteFullIcusdRepayment, repaymentPreview, normalizedRepaymentE8s } from './repayLimits';
+import { computeSafeCkStableRepayCapacity, computeSafeIcusdRepayMax, quoteFullIcusdRepayment, repaymentPreview, normalizedRepaymentE8s } from './repayLimits';
 
 describe('repayment authorization and settlement estimates', () => {
   it('uses the spendable balance without increasing a near-full payment', () => {
@@ -54,5 +54,39 @@ describe('full repayment quote', () => {
     expect(quoteFullIcusdRepayment(6_001_298_575n, 7_000_000_000n)).toBe(6_001_299_000n);
     expect(quoteFullIcusdRepayment(6_001_298_575n, 6_001_298_600n)).toBe(6_001_298_600n);
     expect(quoteFullIcusdRepayment(6_001_299_000n, 7_000_000_000n)).toBe(6_001_299_000n);
+  });
+});
+
+describe('ckStable capacity including fresh approval', () => {
+  it('reproduces the reported amounts with an explicitly synthetic balance', () => {
+    // Verified public 1% rate; this is not evidence of the actual wallet balance.
+    const balance = 400_531_464n;
+    expect(Math.floor((Number(balance) / 1e6 - 0.01) / 1.01 * 1e6)).toBe(396_555_904);
+    const entered = 396_555_900n;
+    // Backend floors the surcharge; approval and transfer cost 10,000 each.
+    const debit = entered + entered / 100n + 20_000n;
+    expect(debit).toBe(400_541_459n);
+    expect(debit - balance).toBe(9_995n);
+    const cap = computeSafeCkStableRepayCapacity(balance, 0.01);
+    expect(cap).toBe(39_654_600_300n);
+    const base = cap / 100n;
+    expect(base + base / 100n + 20_000n).toBeLessThanOrEqual(balance);
+  });
+
+  it.each([0, 0.0005, 0.01, 1e-7])('bounds rounded surcharge plus two fees at rate %s', rate => {
+    const base = computeSafeCkStableRepayCapacity(2_000_000n, rate) / 100n;
+    expect(Number(base) + Math.ceil(Number(base) * rate) + 20_000).toBeLessThanOrEqual(2_000_000);
+    expect(Number(base + 1n) + Math.ceil(Number(base + 1n) * rate) + 20_000).toBeGreaterThan(2_000_000);
+  });
+
+  it('retains raw-unit boundaries above Number safe-integer precision', () => {
+    expect(computeSafeCkStableRepayCapacity(9_007_199_254_760_993n, 0)).toBe(900_719_925_474_099_300n);
+    expect(computeSafeCkStableRepayCapacity(20_001n, 0)).toBe(100n);
+    expect(computeSafeCkStableRepayCapacity(20_000n, 0)).toBe(0n);
+    expect(computeSafeCkStableRepayCapacity(19_999n, 0)).toBe(0n);
+  });
+
+  it.each([null, NaN, Infinity, -0.01])('has no capacity without a valid loaded fee: %s', rate => {
+    expect(computeSafeCkStableRepayCapacity(1_000_000n, rate)).toBe(0n);
   });
 });
