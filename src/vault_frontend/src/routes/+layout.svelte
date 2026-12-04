@@ -106,7 +106,7 @@
 </header>
 {#if !isBitcoinRoute}<PositionStrip /><XrpPendingDepositBanner />{/if}
 <ToastContainer />
-<main class="main-content"><VaultPullRecoveryBanner />{#if POINTS_ENABLED && !isBitcoinRoute && !currentPath.startsWith('/points')}<SeasonBar />{/if}<slot /></main>
+<main class="main-content"><VaultPullRecoveryBanner />{#if POINTS_ENABLED && !isBitcoinRoute && !currentPath.startsWith('/points')}<div class="season-invitation" data-page={currentPath.replace(/\/$/, '') || '/'}><SeasonBar /></div>{/if}<slot /></main>
 <footer class="app-footer">
   <div class="footer-inner">
     <div class="footer-links">
@@ -237,6 +237,39 @@
 
   /* ── Main content ── */
   .main-content { padding:calc(4.75rem + var(--rumi-xrp-recovery-height, 0px) + var(--rumi-strip-height, 0px)) 2rem 2rem;min-height:100vh;position:relative;z-index:1;max-width:1200px;margin:0 auto; }
+  /* The invitation belongs to each route's content column, not the wider shell.
+     Match existing page widths/insets without changing the pages themselves. */
+  .season-invitation { box-sizing:border-box;margin:0 auto; }
+  .season-invitation[data-page='/vaults'] { max-width:800px; }
+  .season-invitation[data-page='/'],
+  .season-invitation[data-page='/earn'],
+  .season-invitation[data-page='/stability-pool'],
+  .season-invitation[data-page='/3usd'],
+  .season-invitation[data-page='/redeem'] { max-width:820px; }
+  .season-invitation[data-page='/swap'] { max-width:420px; }
+  .season-invitation[data-page='/liquidations'] { max-width:860px; }
+  .season-invitation[data-page='/explorer'],
+  .season-invitation[data-page^='/explorer/'] { padding-inline:1rem; }
+  .season-invitation[data-page='/redeem'] { padding-inline:1rem; }
+  .season-invitation[data-page='/docs'],
+  .season-invitation[data-page^='/docs/'] { max-width:700px; }
+  .season-invitation[data-page='/doge'] { max-width:700px;padding-inline:1.5rem; }
+  .season-invitation[data-page='/doge/borrow'] { max-width:720px;padding-inline:1rem; }
+  .season-invitation[data-page='/solana'] { max-width:896px;padding-inline:1rem; }
+  .season-invitation[data-page='/ckusdc'] { max-width:1200px;padding-inline:2rem; }
+  .season-invitation[data-page='/liquidity'],
+  .season-invitation[data-page='/treasury'] { max-width:1152px;padding-inline:1rem; }
+  @media (max-width:850px) { .season-invitation[data-page='/ckusdc'] { padding-inline:22px; } }
+  @media (max-width:520px) {
+    .season-invitation[data-page='/earn'],
+    .season-invitation[data-page='/stability-pool'],
+    .season-invitation[data-page='/3usd'],
+    .season-invitation[data-page='/swap'] { padding-inline:.5rem; }
+  }
+  @media (max-width:480px) {
+    .season-invitation[data-page='/doge'] { padding-inline:1rem; }
+    .season-invitation[data-page='/ckusdc'] { padding-inline:12px; }
+  }
   .app-footer { padding:1.5rem 2rem;border-top:1px solid var(--rumi-border); }
   .footer-inner { max-width:1200px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:0.75rem; }
   .footer-links { display:flex;flex-wrap:wrap;justify-content:center;gap:0.375rem 1.25rem; }
