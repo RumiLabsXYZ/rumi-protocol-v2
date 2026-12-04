@@ -1,0 +1,24 @@
+{
+  "checked_at": "2026-12-04T10:08:27.370024+00:00",
+  "build_source": "3f637be76d28a97996b497071ed5231ac72eee93",
+  "rows": [
+    {
+      "key": "index.html",
+      "matches_retained_artifact": true,
+      "sha256": "368b4e5277b6f51b6f85bcb2d52f330cda9ef1b165345b5049393c1189cd70d7",
+      "length": 3971
+    },
+    {
+      "key": "_app/version.json",
+      "matches_retained_artifact": true,
+      "sha256": "716c4e4be0b2a0f505b61c6fc3b350153d8ec0b3f1ea942c840f010ec525e2d0",
+      "length": 27
+    },
+    {
+      "key": "_app/immutable/chunks/BxGr-T4x.js",
+      "matches_retained_artifact": true,
+      "sha256": "eb5f4378cbafe31dd99dbab56debaf4c7ac27a81650c27ac86a5d83d880201dc",
+      "length": 66521
+    }
+  ]
+}

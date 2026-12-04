@@ -1,0 +1,46 @@
+{
+  "test_files": 4,
+  "tests_passed": 91,
+  "tests_failed": 0,
+  "production_build_run": false,
+  "ci_run": false,
+  "deployed": false,
+  "wallet_or_funded_operation": false,
+  "files": [
+    "src/lib/utils/repayLimits.spec.ts",
+    "src/lib/components/vault/VaultCard.repayRefresh.spec.ts",
+    "src/lib/services/protocol/apiClient.repay.spec.ts",
+    "src/lib/components/vault/VaultCard.repay.spec.ts"
+  ],
+  "command": "../../node_modules/.bin/vitest run src/lib/utils/repayLimits.spec.ts src/lib/components/vault/VaultCard.repayRefresh.spec.ts src/lib/services/protocol/apiClient.repay.spec.ts src/lib/components/vault/VaultCard.repay.spec.ts --maxWorkers=1",
+  "typecheck": {
+    "errors": 34,
+    "warnings": 67,
+    "introduced_diagnostics": 0,
+    "removed_diagnostics": 0,
+    "baseline_source": "3f637be76d28a97996b497071ed5231ac72eee93"
+  },
+  "diff_check": "PASS",
+  "independent_source_reviews": {
+    "flow": "PASS",
+    "arithmetic": "PASS after fixing exact raw-unit admission finding"
+  },
+  "resource_cleanup": {
+    "removed": 0,
+    "eligible": 0,
+    "blocked": 75,
+    "free_percent_at_inventory": 6
+  },
+  "fixture": {
+    "synthetic_balance_e6s": "400531464",
+    "rate": "0.01",
+    "old_displayed_max": "396.555904",
+    "entered": "396.555900",
+    "entered_total_including_two_ledger_fees_e6s": "400541459",
+    "shortfall_e6s": "9995",
+    "new_max": "396.546003",
+    "new_total_e6s": "400531463",
+    "remaining_e6s": "1",
+    "actual_customer_balance_proven": false
+  }
+}

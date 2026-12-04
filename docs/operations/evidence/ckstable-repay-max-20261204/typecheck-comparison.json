@@ -1,0 +1,8 @@
+{
+  "baseline_source": "3f637be76d28a97996b497071ed5231ac72eee93",
+  "same_diagnostics_ignoring_shifted_lines": true,
+  "baseline_count": 101,
+  "candidate_count": 101,
+  "introduced": [],
+  "removed": []
+}

@@ -1,0 +1,24 @@
+{
+  "observed_date_utc": "2026-12-04",
+  "identity": "anonymous",
+  "network": "ic",
+  "method_kind": "query",
+  "queries": [
+    {
+      "canister": "xevnm-gaaaa-aaaar-qafnq-cai",
+      "method": "icrc1_fee",
+      "result_text": "(10_000 : nat)"
+    },
+    {
+      "canister": "cngnf-vqaaa-aaaar-qag4q-cai",
+      "method": "icrc1_fee",
+      "result_text": "(10_000 : nat)"
+    },
+    {
+      "canister": "rumi_protocol_backend",
+      "method": "get_ckstable_repay_fee",
+      "result_text": "(0.01 : float64)"
+    }
+  ],
+  "private_balances_or_wallet_calls": false
+}
