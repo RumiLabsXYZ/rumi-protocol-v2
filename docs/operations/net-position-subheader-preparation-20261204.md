@@ -1,0 +1,11 @@
+# Standalone net position preparation — December 4, 2026
+
+Owner: Ellis, existing customer-resolution/frontend publisher. Serves connected Rumi users who need a visible total of their position without opening the breakdown; original evidence is Rob’s December 4 screenshot and request in Merritt’s chat (message 01a2406f-4134-7d63-b763-d6c5b0256d7e).
+
+Expected result: collapsed shared subheader shows Net position in dollars; expanded view reconciles vault collateral minus debt, Stability Pool deposit value, and directly wallet-held 3USD at virtual price. SP-deposited 3USD is counted in SP only. Pool-only accounts remain visible. Unavailable reads show a dash, with explicit refresh after expansion; stale wallet-session reads cannot restore a previous total. Mobile places Net position on its own first line; the existing measured strip-height offsets page content.
+
+Source baseline is the currently served slim banner/claims release, not the mixed XRP candidate. Reused only position component/helper/tests from c0c1642e; all XRP preference/backend deltas are excluded. Backend/API/declarations/permissions are unchanged. Source implementation pin: 35a498c85ecfa6a218b0233cdf6b6075aa85b029. Validation pending resource allocation; no passing test/build/served implementation claim yet.
+
+Bounded matrix: collapsed/expanded × desktop 1280 px/mobile 375 px/narrow 320 px × mixed vault+SP+LP / pool-only / unavailable; component fixtures additionally cover same-owner wallet-session replacement, owner switch, disconnect, price failure, vault-read failure and refresh, confirmed empty balances. No production wallets or financial operations. Existing retained summary arithmetic tests included; no broad full suite or backend build.
+
+Preparation sequence: focused one-worker tests plus localhost browser fixtures in a dedicated allocation; fix only observed defects; one separately allocated production frontend build; freeze exact asset inventory and entry activation/rollback payload; push readable approval packet and hashes. No production publication until Rob approves. XRP/backend release remains independent and held. Existing Lookout status should record this frontend-only delivery separately from XRP preference work, with actual test/build/publication grades.
