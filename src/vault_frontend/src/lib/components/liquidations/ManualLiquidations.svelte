@@ -1,7 +1,9 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, onDestroy } from "svelte";
   import { walletStore as wallet } from "$lib/stores/wallet";
   import { protocolService } from '$lib/services/protocol';
+  import { walletSessionGeneration } from '$lib/services/auth';
+  import { manualLiquidationHold, POOL_LIQUIDATION_HOLD_MESSAGE } from './manualLiquidationHold';
   import { ApiClient } from '$lib/services/protocol/apiClient';
   import { formatNumber, formatStableDisplay, formatStableTx, formatTokenBalance } from '$lib/utils/format';
   import { tweened } from 'svelte/motion';
@@ -127,9 +129,13 @@
   let availabilityReadError = '';
   let botClaimedVaultIds = new Set<string>();
   let lockRejectedVaultIds = new Set<string>();
+  let poolHeldVaultIds = new Set<string>();
+  let destroyed = false;
+  onDestroy(() => { destroyed = true; queueReadGeneration++; });
   let queueReadGeneration = 0;
 
   function manualAvailability(vaultId: number): string {
+    if (poolHeldVaultIds.has(String(vaultId))) return POOL_LIQUIDATION_HOLD_MESSAGE;
     if (isLoading) return 'Checking liquidation availability. Please wait.';
     if (availabilityReadError) return availabilityReadError;
     if (botClaimedVaultIds.has(String(vaultId)) || lockRejectedVaultIds.has(String(vaultId))) {
@@ -138,13 +144,18 @@
     return '';
   }
 
-  function rememberBotLock(vaultId: number, message: string) {
-    if (!message.includes(`Vault #${vaultId} is locked — bot liquidation in progress`)) return;
-    // A newer rejection outranks a status read already in flight. Only a new
-    // successful availability read may make this row actionable again.
+  function rememberLiquidationHold(vaultId: number, message: string): 'pool' | 'bot' | null {
+    const hold = manualLiquidationHold(vaultId, message);
+    if (!hold || destroyed) return null;
+    // A late public bot-claim read cannot override a newer backend rejection.
     queueReadGeneration++;
     isLoading = false;
-    lockRejectedVaultIds = new Set([...lockRejectedVaultIds, String(vaultId)]);
+    if (hold === 'pool') {
+      poolHeldVaultIds = new Set([...poolHeldVaultIds, String(vaultId)]);
+    } else {
+      lockRejectedVaultIds = new Set([...lockRejectedVaultIds, String(vaultId)]);
+    }
+    return hold;
   }
 
   let liquidationError = "";
@@ -451,6 +462,8 @@
       if (claims.status === 'rejected') throw claims.reason;
       botClaimedVaultIds = new Set(Array.from(claims.value, id => id.toString()));
       lockRejectedVaultIds = new Set();
+      // Bot IDs say nothing about unresolved pool operations. Keep known pool
+      // holds; only an operator can reconcile their retained requests.
     } catch (error) {
       if (generation !== queueReadGeneration) return;
       console.error("Error loading liquidation availability:", error);
@@ -467,15 +480,17 @@
     }
   }
 
-  async function checkAndApproveAllowance(icusdAmount: number): Promise<boolean> {
+  async function checkAndApproveAllowance(icusdAmount: number, isCurrent: () => boolean): Promise<boolean> {
     try {
       isApprovingAllowance = true;
       const amountE8s = BigInt(Math.floor(icusdAmount * 1e8));
       const spenderCanisterId = CONFIG.currentCanisterId;
       const currentAllowance = await walletOperations.checkIcusdAllowance(spenderCanisterId);
+      if (!isCurrent()) return false;
       if (currentAllowance < amountE8s) {
         const LARGE_APPROVAL = BigInt(100_000_000_000_000_000);
         const approvalResult = await walletOperations.approveIcusdTransfer(LARGE_APPROVAL, spenderCanisterId);
+        if (!isCurrent()) return false;
         if (!approvalResult.success) { liquidationError = approvalResult.error || "Failed to approve icUSD transfer"; return false; }
 
         if (isOisyWallet()) {
@@ -484,8 +499,9 @@
         }
         await new Promise(resolve => setTimeout(resolve, 1000));
       }
-      return true;
+      return isCurrent();
     } catch (error) {
+      if (!isCurrent()) return false;
       console.error("Error checking/approving allowance:", error);
       liquidationError = "Failed to approve icUSD transfer.";
       return false;
@@ -495,6 +511,10 @@
   async function handleLiquidate(vault: CandidVault) {
     if (!isConnected) { liquidationError = "Please connect your wallet"; return; }
     if (processingVaultId !== null) return;
+    const owner = $wallet.principal?.toText();
+    const session = $walletSessionGeneration;
+    const isCurrent = () => !destroyed && $wallet.isConnected &&
+      $wallet.principal?.toText() === owner && $walletSessionGeneration === session;
     const unavailable = manualAvailability(vault.vault_id);
     if (unavailable) { liquidationError = unavailable; return; }
     const inputAmount = getInputVal(vault);
@@ -528,7 +548,7 @@
       }
 
       if (token === 'icUSD' && !isOisyWallet()) {
-        if (!await checkAndApproveAllowance(effectiveAmount * 1.20)) { processingVaultId = null; return; }
+        if (!await checkAndApproveAllowance(effectiveAmount * 1.20, isCurrent)) { processingVaultId = null; return; }
       }
 
       // Non-Oisy: re-fetch to confirm the vault is still liquidatable. For Oisy
@@ -538,6 +558,7 @@
       if (!isOisyWallet()) {
         await loadLiquidatableVaults();
       }
+      if (!isCurrent()) return;
       const unavailableNow = manualAvailability(vault.vault_id);
       if (unavailableNow) { liquidationError = unavailableNow; return; }
       if (!liquidatableVaults.find(v => v.vault_id === vault.vault_id)) {
@@ -558,6 +579,9 @@
         result = await protocolService.partialLiquidateVaultWithStable(vault.vault_id, effectiveAmount, token);
       }
 
+      const hold = !result.success ? rememberLiquidationHold(vault.vault_id, result.error ?? '') : null;
+      if (!isCurrent()) return;
+      if (hold === 'pool') { liquidationError = POOL_LIQUIDATION_HOLD_MESSAGE; return; }
       if (result.success) {
         const seizure = calculateSeizure(vault, effectiveAmount);
         if (isXrp && xrpPayout?.ok) {
@@ -572,6 +596,7 @@
             liquidationAmounts[vault.vault_id] = '';
           } else {
             const recovered = await recoverXrpClaimsForVault(vault);
+            if (!isCurrent()) return;
             if (recovered.length > 0) {
               const r = registerRecoveredXrpClaims(recovered);
               liquidationSuccess = `Liquidation accepted for vault #${vault.vault_id}. XRP ${r.noun} ${r.label} ${r.verb} outstanding and can be settled from this screen.`;
@@ -599,11 +624,11 @@
         }
       } else {
         const msg = result.error || "Liquidation failed";
-        rememberBotLock(vault.vault_id, msg);
         if (msg.includes('Click Liquidate again')) {
           liquidationSuccess = 'Approved! Click Liquidate again to complete.';
         } else if (isXrp && isAmbiguousLiquidationError(msg)) {
           const recovered = await recoverXrpClaimsForVault(vault);
+          if (!isCurrent()) return;
           if (recovered.length > 0) {
             const r = registerRecoveredXrpClaims(recovered);
             liquidationSuccess = `Liquidation may have landed for vault #${vault.vault_id}. XRP ${r.noun} ${r.label} ${r.verb} outstanding and can be settled from this screen.`;
@@ -616,9 +641,12 @@
       }
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
-      rememberBotLock(vault.vault_id, msg);
+      const hold = rememberLiquidationHold(vault.vault_id, msg);
+      if (!isCurrent()) return;
+      if (hold === 'pool') { liquidationError = POOL_LIQUIDATION_HOLD_MESSAGE; return; }
       if (isXrp && isAmbiguousLiquidationError(msg)) {
         const recovered = await recoverXrpClaimsForVault(vault);
+        if (!isCurrent()) return;
         if (recovered.length > 0) {
           const r = registerRecoveredXrpClaims(recovered);
           liquidationSuccess = `Liquidation may have landed for vault #${vault.vault_id}. XRP ${r.noun} ${r.label} ${r.verb} outstanding and can be settled from this screen.`;
@@ -726,7 +754,8 @@
     <div class="liq-list">
       {#each sortedVaults as vault (vault.vault_id)}
         {@const reserved = botClaimedVaultIds.has(String(vault.vault_id)) || lockRejectedVaultIds.has(String(vault.vault_id))}
-        {@const manualUnavailable = isLoading || !!availabilityReadError || reserved}
+        {@const poolHeld = poolHeldVaultIds.has(String(vault.vault_id))}
+        {@const manualUnavailable = isLoading || !!availabilityReadError || reserved || poolHeld}
         {@const cr = calculateCollateralRatio(vault)}
         {@const debt = getVaultDebt(vault)}
         {@const capParams = getLiquidationCapParams(vault)}
@@ -776,7 +805,8 @@
             </div>
 
             <div class="card-right">
-              {#if reserved}<p class="availability-note" role="status">Reserved for bot liquidation. Refresh to check manual availability.</p>
+              {#if poolHeld}<p class="availability-note" role="status">{POOL_LIQUIDATION_HOLD_MESSAGE}</p>
+              {:else if reserved}<p class="availability-note" role="status">Reserved for bot liquidation. Refresh to check manual availability.</p>
               {:else if isLoading}<p class="availability-note" role="status">Checking liquidation availability…</p>{/if}
               {#if isXrp}
                 <div class="xrp-payout-fields">
@@ -847,6 +877,7 @@
                   disabled={manualUnavailable || !isConnected || processingVaultId !== null || inputVal <= 0 || (isXrp && !(xrpPayoutAddresses[vault.vault_id] ?? '').trim())}>
                   {#if isProcessingThis}
                     {isApprovingAllowance ? 'Approving…' : 'Liquidating…'}
+                  {:else if poolHeld}Pool recovery pending
                   {:else if reserved}Reserved
                   {:else if availabilityReadError}Unavailable
                   {:else if isLoading}Checking…
