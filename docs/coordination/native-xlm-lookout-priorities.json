@@ -75,7 +75,7 @@
       "title": "User flows, Candid, and monitoring",
       "status": "in_progress",
       "blockedReason": "",
-      "nextAction": "Interface and frontend declarations are synced. Next, implement supported user flows with explicit pending/unresolved states; keep them unavailable until route and integration safety is resolved. The explorer formatter test still needs to run.",
+      "nextAction": "Interface and frontend declarations are synced. Next, implement supported user flows with explicit pending/unresolved states; keep them unavailable until route and integration safety is resolved. The focused explorer formatter case passed locally; served-build inclusion remains unverified. Supported production flows remain open.",
       "cardIds": [
         "WP5"
       ]
