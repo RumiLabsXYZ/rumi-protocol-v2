@@ -103,8 +103,8 @@ it('keeps the current request loading when an older quote fails', async () => {
   oldFail(Error('old quote failure')); await settle();
   expect(target.textContent).not.toContain('old quote failure');
   expect(target.querySelector('.output-display')?.textContent).toContain('Fetching quote');
-  currentResolve(route(498500000n, 1500000n)); await settle();
-  expect(impact()?.textContent).toBe('-0.02%');
+  currentResolve(route(498500000n, 1500000n));
+  await vi.waitFor(() => expect(impact()?.textContent).toBe('-0.02%'));
 });
 it('does not mark favorable execution as an adverse impact warning', async () => {
   fx.quote.mockImplementation(async (_from, _to, input) => input === 100000000n ? ref() : route(275000000n, 0n));
