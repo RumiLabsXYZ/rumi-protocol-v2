@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { createEventDispatcher } from 'svelte';
+  import { createEventDispatcher, onDestroy } from 'svelte';
   import { walletStore } from '../../stores/wallet';
   import { ammService, AMM_SWAP_V2_READY, AMM_TOKENS, parseTokenAmount, formatTokenAmount, type AmmToken } from '../../services/ammService';
   import type { AmmOperation } from '../../services/ammOperationStore';
@@ -16,6 +16,8 @@
     isOisyArrFalseNegative,
   } from '../../services/protocol/oisyResilience';
   import { TokenService } from '../../services/tokenService';
+  import { walletSessionGeneration } from '../../services/auth';
+  import { quoteSwapPriceImpact, formatSwapPriceImpact, swapPriceImpactWarning } from './swapPriceImpact';
   import { routeVenueLabel } from './routePresentation';
   import { get } from 'svelte/store';
   import OisyAccountCheck from './OisyAccountCheck.svelte';
@@ -38,7 +40,10 @@
   let error = '';
   let notice = '';
   let currentRoute: SwapRoute | null = null;
-  let midMarketRate: number | null = null;
+  let priceImpactValue: number | null = null;
+  let quoteGeneration = 0;
+  let destroyed = false;
+  onDestroy(() => { destroyed = true; quoteGeneration++; if (quoteTimer) clearTimeout(quoteTimer); });
   let slippageBps = 50;
   let showSlippage = false;
   // User-picked venue (RouteOption id); null = router default (best quote).
@@ -165,94 +170,61 @@
     return (outputValue / inputValue).toFixed(6);
   })();
 
-  // Price impact: pure slippage only (excludes swap fee). Uses the GROSS pool
-  // output, because estimatedOutput is net of the flat output ledger fee
-  // (FE-003), which is not price impact and would distort small trades.
-  $: priceImpact = (() => {
-    if (!currentRoute || !amount || parseFloat(amount) <= 0 || !midMarketRate) return null;
-    const inputValue = parseFloat(amount);
-    const outputValue = Number(currentRoute.grossOutput) / Math.pow(10, toToken.decimals);
-    const effectiveRate = outputValue / inputValue;
-    // Remove fee component: output already has fee deducted, so divide it out
-    const feeBps = parseFloat(currentRoute.feeDisplay.replace(/[~%]/g, '')) * 100;
-    const feeRate = feeBps / 10000;
-    const rateExFee = effectiveRate / (1 - feeRate);
-    const impact = ((midMarketRate - rateExFee) / midMarketRate) * 100;
-    if (Math.abs(impact) < 0.005) return '0.00';
-    return impact.toFixed(2);
-  })();
-
-  // Price impact warning levels: 2% yellow, 5% red
-  $: impactLevel = (() => {
-    if (priceImpact === null) return 'none';
-    const val = Math.abs(parseFloat(priceImpact));
-    if (val >= 5) return 'danger';
-    if (val >= 2) return 'warn';
-    return 'none';
-  })();
+  $: priceImpact = formatSwapPriceImpact(priceImpactValue);
+  // Favorable execution is not an adverse-impact warning or confirmation.
+  $: impactLevel = swapPriceImpactWarning(priceImpactValue);
 
   $: routeVenue = currentRoute ? routeVenueLabel(currentRoute) : null;
 
-  // Debounced quote
-  $: if (amount && parseFloat(amount) > 0) {
-    currentRoute = null;
-    debouncedQuote();
-  } else {
-    currentRoute = null;
-  }
+  // Bind route, comparison and balance snapshot to one form/wallet generation.
+  $: scheduleQuote(amount, fromToken, toToken, venueOverride,
+    $walletStore.principal?.toText() ?? null, $walletSessionGeneration, $walletStore.isConnected);
 
-  function debouncedQuote() {
+  function scheduleQuote(value: string | number, from: AmmToken, to: AmmToken,
+    venue: string | null, _owner: string | null, _session: number, _connected: boolean) {
+    const generation = ++quoteGeneration;
     if (quoteTimer) clearTimeout(quoteTimer);
-    quoteTimer = setTimeout(fetchQuote, 400);
+    currentRoute = null;
+    priceImpactValue = null;
+    beforeToBalanceSnapshot = null;
+    quoting = false;
+    if (Number(value) > 0) {
+      quoteTimer = setTimeout(() => fetchQuote(generation, String(value), from, to, venue), 400);
+    }
   }
 
-  async function fetchQuote() {
-    const val = parseFloat(amount);
-    if (!val || val <= 0) { currentRoute = null; return; }
+  async function fetchQuote(generation: number, value: string, from: AmmToken, to: AmmToken, venue: string | null) {
+    const isCurrent = () => !destroyed && generation === quoteGeneration;
+    if (!isCurrent()) return;
     try {
       quoting = true;
       error = '';
-      const amountRaw = parseTokenAmount(String(amount), fromToken.decimals);
+      const amountRaw = parseTokenAmount(value, from.decimals);
       const walletState = get(walletStore);
-      // Run quote + signer/fee pre-warm + destination-balance snapshot in
-      // parallel so the click handler stays synchronous all the way to the
-      // first Oisy consent screen (popup gate). Awaiting any of these inside
-      // handleSwap would burn the browser's user-gesture window and trip
-      // Oisy's "Signer window should not be opened outside of click handler"
-      // guard.
+      // Preserve existing pre-warm behavior outside the signing click path.
       const [route, , , snapshot] = await Promise.all([
-        resolveRoute(fromToken, toToken, amountRaw, { venue: venueOverride ?? undefined }),
+        resolveRoute(from, to, amountRaw, { venue: venue ?? undefined }),
         preWarmOisySigner(),
         preWarmOisyFees(),
         walletState.principal
-          ? TokenService.getTokenBalance(toToken.ledgerId, walletState.principal, { skipCache: true }).catch(() => null)
+          ? TokenService.getTokenBalance(to.ledgerId, walletState.principal, { skipCache: true }).catch(() => null)
           : Promise.resolve(null),
       ]);
+      if (!isCurrent()) return;
+      const impact = await quoteSwapPriceImpact(from, to, amountRaw, route, resolveRoute);
+      if (!isCurrent()) return;
       currentRoute = route;
+      priceImpactValue = impact;
       beforeToBalanceSnapshot = snapshot as bigint | null;
-      midMarketRate = await fetchMidMarketRate(currentRoute);
     } catch (err: any) {
+      if (!isCurrent()) return;
       currentRoute = null;
+      priceImpactValue = null;
       beforeToBalanceSnapshot = null;
       error = `Quote failed: ${err.message}`;
       console.warn('Quote failed:', err.message, err);
     } finally {
-      quoting = false;
-    }
-  }
-
-  /** Approximate zero-slippage rate by quoting a tiny amount. Works for all route types. */
-  async function fetchMidMarketRate(route: SwapRoute): Promise<number | null> {
-    try {
-      // Quote 0.01 of the input token (small enough for negligible impact even on thin pools).
-      // Use the GROSS output: the flat ledger fee dominates a 0.01-token quote
-      // and would wreck the rate if the net estimate were used (FE-003).
-      const tinyAmount = BigInt(Math.pow(10, Math.max(fromToken.decimals - 2, 0)));
-      const tinyRoute = await resolveRoute(fromToken, toToken, tinyAmount, { venue: venueOverride ?? undefined });
-      const tinyOut = Number(tinyRoute.grossOutput) / Math.pow(10, toToken.decimals);
-      return tinyOut * 100; // scale up to per-1-token rate
-    } catch {
-      return null;
+      if (isCurrent()) quoting = false;
     }
   }
 
@@ -303,7 +275,7 @@
     if (id === currentRoute?.selectedVenue) return;
     venueOverride = id;
     currentRoute = null;
-    void fetchQuote();
+
   }
 
   function setSlippage(bps: number) {
@@ -568,15 +540,13 @@
           <span class="info-label">Swap fee</span>
           <span class="info-value">{currentRoute?.feeDisplay ?? '—'}</span>
         </div>
-        {#if priceImpact !== null}
-          <div class="info-row">
-            <span class="info-label">Price impact</span>
+        <div class="info-row">
+            <span class="info-label" title={currentRoute?.type === 'three_pool_swap' ? 'Compared with a small quote on the same route, excluding swap and transfer fees.' : 'Compared with a small quote on the same route, excluding transfer fees.'}>Price impact</span>
             <span class="info-value"
               class:impact-warn={impactLevel === 'warn'}
               class:impact-danger={impactLevel === 'danger'}
-              class:impact-favorable={parseFloat(priceImpact) < 0}>{priceImpact}%</span>
+              class:impact-favorable={priceImpactValue !== null && priceImpactValue < 0}>{priceImpact === null ? 'Unavailable' : `${priceImpact}%`}</span>
           </div>
-        {/if}
         {#if currentRoute && routeVenue}
           <div class="info-row">
             <span class="info-label">Route</span>

@@ -315,6 +315,14 @@ describe('swapRouter — provider registry integration', () => {
   // ──────────────────────────────────────────────────────────────
 
   describe('Case 1 (stablecoin <-> stablecoin, 3pool vs ICPswap)', () => {
+    it('preserves the exact output-denominated fee for Rob’s price-impact comparison', async () => {
+      threePoolMock.quoteSwap.mockResolvedValue({ amount_out: 250213100n, fee_native: 828437n, fee_bps: 33, is_rebalancing: false });
+      const route = await resolveRoute(icUsd, ckUsdc, 25110580216n, { venue: 'three_pool' });
+      expect(route.grossOutput).toBe(250213100n);
+      expect(route.swapFeeOutput).toBe(828437n);
+      expect(threePoolMock.quoteSwap).toHaveBeenCalledWith(0, 2, 25110580216n);
+    });
+
     it('routes to icpswap_stable_direct when ICPswap strictly beats the 3pool', async () => {
       threePoolMock.quoteSwap.mockResolvedValue({ amount_out: 900n, fee_bps: 30, is_rebalancing: false });
       stableCkusdtCkusdcMock.supports.mockReturnValue(true);
