@@ -1,0 +1,66 @@
+{
+  "runtimeFilesChanged": [
+    "src/vault_frontend/src/lib/components/swap/SwapInterface.svelte",
+    "src/vault_frontend/src/lib/components/swap/swapPriceImpact.ts",
+    "src/vault_frontend/src/lib/services/swapRouter.ts"
+  ],
+  "protectedFiles": [
+    {
+      "path": "src/vault_frontend/src/lib/components/vault/VaultCard.svelte",
+      "sha256": "7ea019a360b8c990a0cd21390806e89d30282137852d904518a063a6b3a023ec",
+      "matchesServedSource": true
+    },
+    {
+      "path": "src/vault_frontend/src/lib/components/vault/ThreeUsdRepayment.svelte",
+      "sha256": "75e7e2948871127ec5910a7014a0ce1d62743493ba0ab716abf146b361f1f050",
+      "matchesServedSource": true
+    },
+    {
+      "path": "src/vault_frontend/src/lib/components/points/SeasonBar.svelte",
+      "sha256": "e658329c73ae1f5b9216d77bb50eb1e57a60c53444617cbab5352e2ef51e58a7",
+      "matchesServedSource": true
+    },
+    {
+      "path": "src/vault_frontend/src/routes/vaults/+page.svelte",
+      "sha256": "087e864c669f8ad3102ea3d5524a1d9808326b15a9f0bd529c1fb4f3aed5e282",
+      "matchesServedSource": true
+    },
+    {
+      "path": "src/vault_frontend/src/lib/components/liquidations/ManualLiquidations.svelte",
+      "sha256": "ec1ad46d8e0ae5270db1b2cea8673621debc385b470c8c4882d8cf1514851915",
+      "matchesServedSource": true
+    },
+    {
+      "path": "src/vault_frontend/src/lib/components/layout/PositionStrip.svelte",
+      "sha256": "f346444ef472fbce64b63a985255914cb93ad9c5ce5248f59e0374e7c0139bdd",
+      "matchesServedSource": true
+    },
+    {
+      "path": "scripts/generate-frontend-discovery.mjs",
+      "sha256": "830091d1cec2202faa6208e9338d137d34eb928e45aa74732471a7fb9d4242b6",
+      "matchesServedSource": true
+    },
+    {
+      "path": "scripts/verify-frontend-auth-assets.mjs",
+      "sha256": "f70e9a4ddba9184960c01cdf27afdcb07ba4870789f7fca3c161adc5adf2e8ee",
+      "matchesServedSource": true
+    },
+    {
+      "path": "src/vault_frontend/static/.ic-assets.json",
+      "sha256": "9574bd7f81c52b76682d6775a25fffc3dc6091f515e81247325279c82e9fcf79",
+      "matchesServedSource": true
+    },
+    {
+      "path": "src/vault_frontend/package.json",
+      "sha256": "56870919b1ad8ca19b1eaa02c9464632f90ce9f21810fbb8eef922a694654304",
+      "matchesServedSource": true
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "b7d03faca7b1a77344930ad428862f4fdc77976f446143337b862969d39c7ef2",
+      "matchesServedSource": true
+    }
+  ],
+  "allOtherSourcePathsUnchangedFromServedSource": true,
+  "otherChanges": "three focused test files and previously committed release evidence only"
+}

@@ -1,0 +1,53 @@
+{
+  "canonicalBase": "e3374fdd02284db9c881abca4d4c93414dd8d95f",
+  "integrationHead": "d407d103ada7a37e4be37eff42e6937ba277a796",
+  "integrationTree": "b3f02c0c3e56bf2ecdf74195a55f4fa771e9f05d",
+  "integrationBranch": "codex/swap-impact-main-integration-20261204",
+  "runtimeCandidate": "f4e2cc3e16e29d6988a08b5ad489c9932e70c660",
+  "runtimeBase": "3f637be76d28a97996b497071ed5231ac72eee93",
+  "fileCount": 6,
+  "allSixFilesIdentical": true,
+  "files": [
+    {
+      "path": "src/vault_frontend/src/lib/components/swap/SwapInterface.priceImpact.spec.ts",
+      "sha256": "8bd97045d2dd0dbca809a2d686ed8dcf547677162bbafbb117eec126e3ab75f9",
+      "releaseBlob": "036d7f0dd63317da56565dbf82cdbb15ac2f1d48",
+      "integrationBlob": "036d7f0dd63317da56565dbf82cdbb15ac2f1d48"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/components/swap/SwapInterface.svelte",
+      "sha256": "093c270908dbdd0dc1e6fe3f87d4d730129652ef74bb0772707b1611b6de3a79",
+      "releaseBlob": "4a098d17544bd8ea662fa5d66f19096899771018",
+      "integrationBlob": "4a098d17544bd8ea662fa5d66f19096899771018"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/components/swap/swapPriceImpact.spec.ts",
+      "sha256": "beecde206d6ff4d6c251018ed29638ff0b7dd132d7ca860af71172a48a000283",
+      "releaseBlob": "399c3b3594a0f5bbcd438c85b2ae391f6ad684f4",
+      "integrationBlob": "399c3b3594a0f5bbcd438c85b2ae391f6ad684f4"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/components/swap/swapPriceImpact.ts",
+      "sha256": "d6f878e79ce3da6064ba704a50edea9ba821ee4fb197275c6a31b933d17cf9cf",
+      "releaseBlob": "4e4c222d1dab66c5a2186ddf4c59ab7eee79ab81",
+      "integrationBlob": "4e4c222d1dab66c5a2186ddf4c59ab7eee79ab81"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/services/swapRouter.spec.ts",
+      "sha256": "0a64ba92cf4f04e297226f109891c589e8c593589ebffc156bb3403716b2b617",
+      "releaseBlob": "8cba133dfce110f2616623ba60b07c43a5a44db8",
+      "integrationBlob": "8cba133dfce110f2616623ba60b07c43a5a44db8"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/services/swapRouter.ts",
+      "sha256": "82efa5d74ef90e8ca2c07e19cc27f9d3fb4eb83ead19e91cece4672e36f7cc63",
+      "releaseBlob": "9b0353a7e618e084aa01dd5d232a00f357959031",
+      "integrationBlob": "9b0353a7e618e084aa01dd5d232a00f357959031"
+    }
+  ],
+  "backendOrDeclarationFilesChanged": false,
+  "prCreated": false,
+  "merged": false,
+  "buildExecuted": false,
+  "productionMutation": false
+}

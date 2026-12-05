@@ -1,0 +1,34 @@
+{
+  "originalSource": "96e05e1f5f0008343b34b64cbf92ce6b63948d67",
+  "finalTestSource": "f4e2cc3e16e29d6988a08b5ad489c9932e70c660",
+  "originalResult": {
+    "total": 53,
+    "passed": 52,
+    "failed": 1,
+    "reportSha256": "a57342e039e14ca6f1419cd61d99dc8ce7d78ea69c8b99a1dc63105a31ca65f4",
+    "rootClosureSha256": "a4c37fded941310b749c73ca74286c96a17438a18073aa0702583f9b49fd07ae"
+  },
+  "focusedResult": {
+    "executed": 1,
+    "passed": 1,
+    "failed": 0,
+    "intentionallyFilteredSiblings": 7,
+    "reportSha256": "664d9ff27a5580e4a9e3c8b1bff2c602c6609a96b25304b45bf29fb0967bef87",
+    "rootClosureSha256": "31d413fe6bd62a9d7ca05eed1c7ac63b15a35c204b529ba4098a1ad4145f7a86"
+  },
+  "combinedTargetedPassingEvidence": 53,
+  "notANewFullSuiteRun": true,
+  "productFilesUnchangedDuringFixtureCorrection": true,
+  "exactCustomerQuote": {
+    "inputIcusd": "251.10580216",
+    "grossCkusdc": "250.213100",
+    "swapFeeCkusdc": "0.828437",
+    "netCkusdc": "250.203100",
+    "displayedImpact": "0.01%",
+    "adverseWarning": false
+  },
+  "ciRun": false,
+  "productionBuild": false,
+  "publication": false,
+  "walletOrSwap": false
+}

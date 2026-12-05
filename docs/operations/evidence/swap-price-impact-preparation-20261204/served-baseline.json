@@ -1,0 +1,84 @@
+{
+  "capturedAtUtc": "2026-12-05T05:12:09.347Z",
+  "capturedAtLocal": "2026-12-04T21:12:09.347000-08:00",
+  "readOnly": true,
+  "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+  "version": "1796279139384",
+  "publishedSource": "3f637be76d28a97996b497071ed5231ac72eee93",
+  "rows": [
+    {
+      "path": "/",
+      "bytes": 3971,
+      "sha256": "368b4e5277b6f51b6f85bcb2d52f330cda9ef1b165345b5049393c1189cd70d7"
+    },
+    {
+      "path": "/_app/version.json",
+      "bytes": 27,
+      "sha256": "716c4e4be0b2a0f505b61c6fc3b350153d8ec0b3f1ea942c840f010ec525e2d0",
+      "version": "1796279139384"
+    },
+    {
+      "path": "/.well-known/ii-derivation-origin",
+      "bytes": 44,
+      "sha256": "16cf6b5a8eb787b3222ba58308cd6234755b20be869337e1e11e42b51eee53a0"
+    },
+    {
+      "path": "/.well-known/ic-architecture",
+      "bytes": 1048,
+      "sha256": "22bcdf6a5f1ad8e4c1b241a46e3a7f1ae5bec0ab16a79e62ce215288e862f702"
+    }
+  ],
+  "swapRows": [
+    {
+      "path": "/swap",
+      "bytes": 3971,
+      "sha256": "368b4e5277b6f51b6f85bcb2d52f330cda9ef1b165345b5049393c1189cd70d7",
+      "matchesFrozenLiveArtifact": true
+    },
+    {
+      "path": "/_app/immutable/nodes/57.BGrn_IjX.js",
+      "bytes": 47759,
+      "sha256": "5f858e8c3163890e9303d0d78fb65451e7262b4e6a93ec19ef6e057af6e59a89",
+      "matchesFrozenLiveArtifact": true
+    }
+  ],
+  "securityHeaders": [
+    {
+      "name": "Content-Security-Policy",
+      "sha256": "3b14e148f821143b5205a151ec63e0a615d143414810a056f2eb5d77bc2c5e54",
+      "matchesPriorRelease": true
+    },
+    {
+      "name": "Permissions-Policy",
+      "sha256": "05d545e8aad78312580297d6d89e1ba4a07f7026cbb4e7315e6fbeffbc78fa6d",
+      "matchesPriorRelease": true
+    },
+    {
+      "name": "Referrer-Policy",
+      "sha256": "636646ce0490d0cbf958ebfa35139da0b1748819e05b14e86f275d7e7b9876c9",
+      "matchesPriorRelease": true
+    },
+    {
+      "name": "Strict-Transport-Security",
+      "sha256": "dcd2270a895010108fc08d1b772c6f17bf08348387858eb8ffff18a75994b0dd",
+      "matchesPriorRelease": true
+    },
+    {
+      "name": "X-Content-Type-Options",
+      "sha256": "f495210addd4c5882999afa5e924569823b6f504f3c95c760b36a0e1ba9e633e",
+      "matchesPriorRelease": true
+    },
+    {
+      "name": "X-Frame-Options",
+      "sha256": "36aa3700fc28d74c58906b570aef1b1f96ea9a0d454a0ab2db99ade3eb942b8b",
+      "matchesPriorRelease": true
+    }
+  ],
+  "fullLiveInventoryRefreshed": false,
+  "historicalFullInventory": {
+    "source": "docs/operations/banner-claims-live-result-20261202.md",
+    "keys": 2476,
+    "encodings": 4609
+  },
+  "noQuoteWalletOrProductionMutation": true
+}
