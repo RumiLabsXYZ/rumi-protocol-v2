@@ -1,0 +1,158 @@
+{
+  "state": "PREPARED_NOT_ISSUED",
+  "allocationId": null,
+  "owner": "Original Adrian",
+  "resource": "LOCAL",
+  "sourceCheckout": "/private/tmp/rumi-native-xrp-liquidation-stop-20261204",
+  "sourceHead": "a98c04b870302e92769bb1e9b1502d2632718a7f",
+  "sourceTree": "aa06a3a4cbc80c1c826b716c14e7e436ac043025",
+  "deployedBackendSourceTree": "9b262a85f7b721b6b70a10e0e8b2345451b446c8",
+  "network": "ic",
+  "targetBackend": "tfesu-vyaaa-aaaap-qrd7a-cai",
+  "baselineManagementModuleHash": "157cb8321100b7656106a50254c7629a0b08916e928a5d9a9b5e54a584edbc21",
+  "createdAt": "2026-12-05T04:37:31.815843+00:00",
+  "sourcePins": [
+    {
+      "path": "Cargo.toml",
+      "sha256": "b25c765164b7414004df6f45f21d6f6d3540aa0f0dae3ecdd81c04e5ad438d47"
+    },
+    {
+      "path": "Cargo.lock",
+      "sha256": "bcf7bbee5b27261b2879f60d72507fefd718bc30b51f8eb3fce4622ff1f5c573"
+    },
+    {
+      "path": "icp.yaml",
+      "sha256": "680e46af26eed614075343fc44c35cd621d1034f47dadd2dbc0599448bf1322a"
+    },
+    {
+      "path": "scripts/verify-xrpl-icusd-artifact.sh",
+      "sha256": "f3ad97a7031ecbe0b1eb5aac3152142ae8fdc7c367f41b42cce4a83cec63700e"
+    },
+    {
+      "path": "scripts/rumi-backend-upgrade-args.sh",
+      "sha256": "16c44bb597a23f79ea5ec5052dd240932b7e50e1d0ac83941b2029963fe441fc"
+    },
+    {
+      "path": "src/rumi_protocol_backend/src/guard.rs",
+      "sha256": "3b2e820a82b49fb76fe7a1ebc82c254c305546f90b61ffacb2ec7ec35738aa69"
+    },
+    {
+      "path": "src/rumi_protocol_backend/src/lib.rs",
+      "sha256": "52309a8ea08c6a04e717703812c71b774f769f0a1d94148ca325303f3204929e"
+    },
+    {
+      "path": "src/rumi_protocol_backend/src/main.rs",
+      "sha256": "9a13323872ec1b360a2335b5158207f4784ca05ee7ecadf705cbe9239a154002"
+    },
+    {
+      "path": "src/rumi_protocol_backend/src/sp_liquidation.rs",
+      "sha256": "ccc3f3c384d91ff38aa68fcef1ae721531693522e15e84bb4cbd9b887055de7f"
+    },
+    {
+      "path": "src/rumi_protocol_backend/src/state.rs",
+      "sha256": "c91d488590e5caf94be493953f7d43279ed57114043c47a9aab8892dd60dff58"
+    },
+    {
+      "path": "src/rumi_protocol_backend/src/vault.rs",
+      "sha256": "43b910be432dc7bf69874a7fa577329c9012908fbecb03e6053231a097a56bf0"
+    },
+    {
+      "path": "src/rumi_protocol_backend/src/native_xrp_liquidation_stop_tests.rs",
+      "sha256": "9ceeffaac82cea804c24fdba339aea6006ffffe1c32124de06866bc529d4816f"
+    },
+    {
+      "path": "src/rumi_protocol_backend/rumi_protocol_backend.did",
+      "sha256": "1a41982b85ce36995b7514a84f0c9969a6fc8f8684c7e60b435b8360bfd376b5"
+    },
+    {
+      "path": "src/stability_pool/src/liquidation.rs",
+      "sha256": "a504dbeb23b0460674d81db58f16b3f2ab60f7f06dc65bac41bfd9260a361ec3"
+    }
+  ],
+  "steps": [
+    {
+      "name": "six new backend stop regressions",
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "rumi_protocol_backend",
+        "--lib",
+        "native_xrp_liquidation_stop_tests",
+        "--",
+        "--test-threads=1"
+      ]
+    },
+    {
+      "name": "26 existing native SP proof/replay contract tests",
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "rumi_protocol_backend",
+        "--lib",
+        "vault::xrp_sp_absorb_contract_tests",
+        "--",
+        "--test-threads=1"
+      ]
+    },
+    {
+      "name": "existing unobserved burn with preflight rejection never reburns",
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "stability_pool",
+        "--lib",
+        "ambiguous_native_xrp_burn_survives_retry_preflight_error_and_never_reburns",
+        "--",
+        "--test-threads=1"
+      ]
+    },
+    {
+      "name": "one canonical backend mainnet build",
+      "argv": [
+        "icp",
+        "build",
+        "rumi_protocol_backend",
+        "-e",
+        "mainnet-live"
+      ]
+    }
+  ],
+  "environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_NET_OFFLINE": "true",
+    "RAYON_NUM_THREADS": "1"
+  },
+  "observedTools": {
+    "rustc": "1.92.0 (ded5c06cf 2025-12-08)",
+    "cargo": "1.92.0 (344c4567c 2025-10-21)",
+    "icp": "1.3.0"
+  },
+  "proposedLimitsRequireSchedulerAdmission": {
+    "totalSecondsIncludingClosure": 3600,
+    "closureSeconds": 90,
+    "minimumFreeBytes": 21474836480,
+    "maximumPhysicalGrowthBytes": 17179869184,
+    "maximumOwnedRssBytes": 8589934592,
+    "maximumLogBytes": 8388608
+  },
+  "runnerAndCache": "Existing accepted scheduler runner and owned warm cache must be source-bound and verified before admission. No cache deletion, new dependencies, compiler/toolchain install or substitute command allowed.",
+  "artifactChecks": [
+    "Capture actual compressed install-file SHA256 and separate decompressed content SHA256, sizes and executable-code section against established repository limit/reserve",
+    "Preserve production XRPL environment marker via canonical verifier; no testnet fixture feature",
+    "Compare compiled Candid/service identity and source declarations; no intentional interface change",
+    "Record native exits, artifact/source pins and owned-process closure before releasing slot"
+  ],
+  "exclusions": [
+    "No deployment, stop/start, snapshot write/export, config mutation or Frozen-to-Active change",
+    "No pool/bot pause or collateral allowlist change",
+    "No wallet, financial action, journal replay/clear, new spending, private inquiry, CI or additional workers",
+    "No broad test/audit campaign, dependency installation or paid capacity"
+  ],
+  "buildsOrTestsStarted": false
+}

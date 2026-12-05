@@ -1,0 +1,60 @@
+(
+  opt record {
+    last_redemption_time = 0 : nat64;
+    status = variant { Frozen };
+    decimals = 6 : nat8;
+    recovery_interest_rate_apr = null;
+    redemption_fee_ceiling = blob "\00\00\02\00\05\00\00\00\00\00\00\00\00\00\00\00";
+    healthy_cr = null;
+    debt_ceiling = 3_000_000_000_000 : nat64;
+    min_vault_debt = 10_000_000 : nat64;
+    rate_curve = opt record {
+      method = variant { Linear };
+      markers = vec {
+        record {
+          multiplier = blob "\00\00\00\00\05\00\00\00\00\00\00\00\00\00\00\00";
+          cr_level = blob "\00\00\1c\00\01\6c\38\7a\73\02\c6\7d\d7\2a\c6\26";
+        };
+        record {
+          multiplier = blob "\00\00\1c\00\20\d0\22\e4\3c\05\26\cf\e4\af\b4\6b";
+          cr_level = blob "\00\00\1c\00\f0\27\8f\07\05\c4\7e\6d\32\f0\9e\2b";
+        };
+        record {
+          multiplier = blob "\00\00\1c\00\d1\2f\dd\6b\a8\06\93\67\f2\57\da\35";
+          cr_level = blob "\00\00\04\00\eb\41\00\00\00\00\00\00\00\00\00\00";
+        };
+        record {
+          multiplier = blob "\00\00\00\00\01\00\00\00\00\00\00\00\00\00\00\00";
+          cr_level = blob "\00\00\1c\00\04\d8\70\8e\02\24\3e\a4\4b\68\6e\41";
+        };
+      };
+    };
+    recovery_borrowing_fee = null;
+    min_xrc_sources = null;
+    min_collateral_deposit = 1_000_000 : nat64;
+    last_price = opt (0.724463276 : float64);
+    last_price_timestamp = opt (1_796_443_980_000_000_000 : nat64);
+    redemption_tier = 3 : nat8;
+    redemption_fee_floor = blob "\00\00\03\00\05\00\00\00\00\00\00\00\00\00\00\00";
+    borrow_threshold_ratio = blob "\00\00\02\00\80\00\00\00\00\00\00\00\00\00\00\00";
+    custody_kind = opt variant { NativeXrp };
+    ledger_fee = 0 : nat64;
+    recovery_target_cr = blob "\00\00\14\00\80\aa\aa\f3\8d\98\91\2b\07\00\00\00";
+    current_base_rate = blob "\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00";
+    ledger_canister_id = principal "5zjma-7dsov-wwsll-yojyc-23tbo-ruxmz-i";
+    price_source = variant {
+      Xrc = record {
+        quote_asset_class = variant { FiatCurrency };
+        quote_asset = "USD";
+        base_asset_class = variant { Cryptocurrency };
+        base_asset = "XRP";
+      }
+    };
+    liquidation_bonus = blob "\00\00\03\00\33\04\00\00\00\00\00\00\00\00\00\00";
+    display_color = opt "#23292F";
+    borrowing_fee = blob "\00\00\03\00\02\00\00\00\00\00\00\00\00\00\00\00";
+    interest_rate_apr = blob "\00\00\03\00\0f\00\00\00\00\00\00\00\00\00\00\00";
+    symbol = opt "XRP";
+    liquidation_ratio = blob "\00\00\02\00\75\00\00\00\00\00\00\00\00\00\00\00";
+  },
+)

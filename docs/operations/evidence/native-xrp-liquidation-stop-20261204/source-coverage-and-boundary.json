@@ -1,0 +1,57 @@
+{
+  "source": "a98c04b870302e92769bb1e9b1502d2632718a7f",
+  "sourceReviewOnly": true,
+  "manualRoutes": [
+    {
+      "function": "liquidate_vault_partial",
+      "gateBeforeLocatedMoneyOrClaimCalls": [
+        "transfer_icusd_from("
+      ]
+    },
+    {
+      "function": "liquidate_vault_partial_with_stable",
+      "gateBeforeLocatedMoneyOrClaimCalls": [
+        "transfer_stable_from("
+      ]
+    },
+    {
+      "function": "liquidate_vault",
+      "gateBeforeLocatedMoneyOrClaimCalls": [
+        "transfer_icusd_from("
+      ]
+    },
+    {
+      "function": "partial_liquidate_vault",
+      "gateBeforeLocatedMoneyOrClaimCalls": [
+        "transfer_icusd_from("
+      ]
+    }
+  ],
+  "stableStateFieldsChanged": false,
+  "candidSourceAndDeclarationsChanged": false,
+  "sixNewRustTestsWrittenNotExecuted": true,
+  "rustfmtNewTestFile": "PASS",
+  "gitDiffCheck": "PASS",
+  "independentReviews": {
+    "routeCoverage": "PASS source-only",
+    "settlementPreservation": "PASS source-only"
+  },
+  "runtimeSourceFilesChanged": [
+    "src/rumi_protocol_backend/src/guard.rs",
+    "src/rumi_protocol_backend/src/lib.rs",
+    "src/rumi_protocol_backend/src/main.rs",
+    "src/rumi_protocol_backend/src/native_xrp_liquidation_stop_tests.rs",
+    "src/rumi_protocol_backend/src/sp_liquidation.rs",
+    "src/rumi_protocol_backend/src/state.rs",
+    "src/rumi_protocol_backend/src/vault.rs"
+  ],
+  "bridgeFreeze": {
+    "originalHumanChat": "01a1a48c-240e-77f0-8205-91e3120e76c0",
+    "originalHumanMessage": "01a2446c-4dd6-7921-8611-49877dde3bf6",
+    "text": "yeah, freeze xrp. i don\u2019t want anyone getting liquidated",
+    "liveStatus": "Frozen",
+    "nativeCustody": "NativeXrp",
+    "liftAuthorizedByThisTask": false
+  },
+  "preExistingNativeAbsorbBehavior": "No burn proof => preflight repeated before burn; proven burn => original submit route; unknown burn on rejected preflight remains retained for existing exact-proof admin recovery. No new SP code."
+}
