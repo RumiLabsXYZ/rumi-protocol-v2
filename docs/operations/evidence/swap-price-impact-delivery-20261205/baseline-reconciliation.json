@@ -1,0 +1,11 @@
+{
+  "pass": true,
+  "freshCapturedAt": "2026-12-05T20:57:20.320Z",
+  "approvedInventorySha256": "1ff0e57aff550303f1ead5537e372bef6a1832e9def50ea462fc26d921da4f3c",
+  "freshInventorySha256": "b4841cfff36ba74f69832eae3868f7798a7e8751915f4b1052acd7ba3b12f0ee",
+  "exactAssetsPropertiesEncodingsMatch": true,
+  "moduleAndControllersMatch": true,
+  "servedEntryVersionAndDiscoveryMatch": true,
+  "keys": 2476,
+  "encodings": 4609
+}

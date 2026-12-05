@@ -1,0 +1,25 @@
+{
+  "scope": "Independent read-only approved swap asset executor review",
+  "rounds": 1,
+  "reviewers": [
+    {
+      "name": "swap_release_review_a",
+      "verdict": "PASS",
+      "blockingIssues": [],
+      "verified": "Exact scope, CI fail-closed gate, old encoding/property preservation, durable unknown-outcome markers, rollback guards"
+    },
+    {
+      "name": "swap_release_review_b",
+      "verdict": "PASS",
+      "blockingIssues": [],
+      "verified": "Seven writes and exact group bindings, typed reply buffer, preservation/readback, held absent CI/merge and admission"
+    }
+  ],
+  "missingExecutionEvidence": [
+    "ci-merge.json",
+    "admission.json",
+    "stage and activation receipts"
+  ],
+  "noTestsBuildsNetworkOrWritesByReviewers": true,
+  "sourceOrArtifactChanges": 0
+}

@@ -1,0 +1,28 @@
+{
+  "pass": true,
+  "pr": 678,
+  "run": 47569436315,
+  "attempt": 1,
+  "head": "d407d103ada7a37e4be37eff42e6937ba277a796",
+  "base": "e3374fdd02284db9c881abca4d4c93414dd8d95f",
+  "actualCheckout": "09c299e3f712b478ce77ea80cb9aed82cbaff38f",
+  "orderedParents": [
+    "e3374fdd02284db9c881abca4d4c93414dd8d95f",
+    "d407d103ada7a37e4be37eff42e6937ba277a796"
+  ],
+  "checkoutTree": "b3f02c0c3e56bf2ecdf74195a55f4fa771e9f05d",
+  "exactSingleStandardFrontendJob": true,
+  "allJobsTerminalSuccess": true,
+  "reviewDecision": "No repository-required reviewer and no change-request review; two independent publisher reviews PASS",
+  "checks": "frontend SUCCESS",
+  "ciLogSha256": "02992dbd20836f2ea5410d20caebd508fcd1df91ec3ef496979c9dc56809bf44",
+  "terminalSha256": "d25fdbade369bb66a750608461771d4b39fe6a143b5543c3ca4c400ae46540ea",
+  "checkoutLogged": true,
+  "selectedLogLines": [
+    "2026-12-05T21:08:46.9590685Z  Test Files  5 passed (5)",
+    "2026-12-05T21:08:46.9591865Z       Tests  22 passed (22)",
+    "2026-12-05T21:09:12.0835519Z > node ../../scripts/verify-frontend-auth-assets.mjs && node ../../scripts/generate-frontend-discovery.mjs",
+    "2026-12-05T21:09:12.1439947Z Generated two discovery assets for 7 approved Rumi services (ic)"
+  ],
+  "noRerun": true
+}

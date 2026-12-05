@@ -1,0 +1,28 @@
+{
+  "approval": {
+    "source": "3c0f4876df7556c68cbd3d1f0c827775f999635c",
+    "packetCommit": "2d5308df66f949ae4730e06b97c89f844a6a7e65",
+    "packetSHA256": "d9624af4ccd159c930fa163debf3ea1e164bc368f68c1c15b30e8e0a2c6d7dad",
+    "authorityThread": "01a1a48c-240e-77f0-8205-91e3120e76c0",
+    "authorityUserMessage": "01a247fd-0b1f-7342-8ae7-bbf72ad4189e",
+    "authorityUserText": "both",
+    "scope": "Merge narrow six-file PR only on required green CI and publish exact frozen artifact if production matches packet",
+    "productionWritesPerformed": 0
+  },
+  "merge": {
+    "pr": 678,
+    "head": "d407d103ada7a37e4be37eff42e6937ba277a796",
+    "requiredChecksPassed": true,
+    "merged": true,
+    "mergeCommit": "270fd2945b2217fe1960c99090018282087893b0",
+    "mergedAt": "2026-12-05T21:11:27Z",
+    "tree": "b3f02c0c3e56bf2ecdf74195a55f4fa771e9f05d",
+    "syntheticCI": "09c299e3f712b478ce77ea80cb9aed82cbaff38f",
+    "ciRun": 47569436315,
+    "ciAttempt": 1,
+    "frozenProductionSource": "3c0f4876df7556c68cbd3d1f0c827775f999635c",
+    "sourceMergeOnly": true
+  },
+  "canonicalBranch": "codex/swap-impact-main-integration-20261204",
+  "frozenArtifactManifestSHA256": "9797f4c7040b0c8055d94b8d48e114b3e6a3a028e16a1968256519f809cdfbbc"
+}

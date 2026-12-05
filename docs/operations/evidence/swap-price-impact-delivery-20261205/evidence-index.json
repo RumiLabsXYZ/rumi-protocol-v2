@@ -1,0 +1,60 @@
+{
+  "createdAt": "2026-12-05T21:16:21.628427+00:00",
+  "files": [
+    {
+      "path": "actual-activate-input-verification.json",
+      "bytes": 379,
+      "sha256": "9c493f5b86fdd04df7ea1f1c27dbd087d342bfe007c4a97325c5d06445c1e1e4"
+    },
+    {
+      "path": "actual-stage-input-verification.json",
+      "bytes": 381,
+      "sha256": "0156336729cb2e9253c425a548128b48721ebbc8e1fe1c4307f95f95e668af08"
+    },
+    {
+      "path": "adversarial-review.json",
+      "bytes": 796,
+      "sha256": "8ff9bbaa8d7130f64b97334709bf01146f994da36dee28d1d45148709758443b"
+    },
+    {
+      "path": "approval-and-merge.json",
+      "bytes": 1246,
+      "sha256": "9aaefd10cf6b5fd833e1616d0a1e79c800e906a41ee6fdc242c72b74814f377b"
+    },
+    {
+      "path": "asset-operation-receipts.json",
+      "bytes": 4116,
+      "sha256": "f2f64acbc44cc9b37ad174a3dedcb607a6c3115451ed1f16b667703620cb13cd"
+    },
+    {
+      "path": "baseline-reconciliation.json",
+      "bytes": 427,
+      "sha256": "c77dbe1c14646e825d5a5898fd9a829e79ad9ed4597fa23e467ff3f7469e150c"
+    },
+    {
+      "path": "hosted-ci-verification.json",
+      "bytes": 1274,
+      "sha256": "ef81f26159aa4c54889d6e732f331e99355ad9b8f2aa19b2133425f2028b262c"
+    },
+    {
+      "path": "independent-hosted-closure.json",
+      "bytes": 1301,
+      "sha256": "e931d9e1ab7ff91cb7ed3a7d1b2c77554f3f4fbe5bc0d60c9286e0705db9b080"
+    },
+    {
+      "path": "publication-admission.json",
+      "bytes": 2229,
+      "sha256": "5a32d5b65634464c9b6c383aab717407b5cf93cbebba9d9e5e20deea5c17ff2f"
+    },
+    {
+      "path": "route-binding-verification.json",
+      "bytes": 9528,
+      "sha256": "85faccb457eb9472c4de5b733e764ca4c6d3e8004665c40965c554a71b237c14"
+    },
+    {
+      "path": "served-verification.json",
+      "bytes": 7998,
+      "sha256": "1a4e07194e13fbea369458c8a603cfddad6367d16fe9694c12101853635e73f9"
+    }
+  ]
+}

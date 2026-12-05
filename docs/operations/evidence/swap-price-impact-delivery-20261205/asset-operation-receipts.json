@@ -1,0 +1,110 @@
+{
+  "pass": true,
+  "assetMutationCalls": 7,
+  "stage": {
+    "phase": "stage",
+    "batchId": "722",
+    "creates": 33,
+    "sets": 99,
+    "chunkCalls": 2,
+    "planSha256": "ffae5b0f62f1b287a4f88f6f8060f8ece8b3b940c5e82e432da9fa56cd615cb6",
+    "typedCommitReply": true
+  },
+  "activation": {
+    "phase": "activate",
+    "batchId": "723",
+    "creates": 0,
+    "sets": 6,
+    "chunkCalls": 1,
+    "planSha256": "ffae5b0f62f1b287a4f88f6f8060f8ece8b3b940c5e82e432da9fa56cd615cb6",
+    "typedCommitReply": true
+  },
+  "operations": [
+    {
+      "name": "stage-create-batch",
+      "native": 0,
+      "startedAt": "2026-12-05T21:12:35.147010+00:00",
+      "finishedAt": "2026-12-05T21:12:36.931519+00:00",
+      "method": "create_batch",
+      "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+      "argumentBytes": 9,
+      "argumentSHA256": "8a0498d93b8d76da62759d63ce3c0bda2e82cde93f08230e7d1b835b583b6f52",
+      "stdoutSHA256": "619e65efa61c14d0b591a3b7e52860db2224ed809e5c3a165911b5f9c1fee48b",
+      "typedReplyReceived": true
+    },
+    {
+      "name": "stage-chunks-01",
+      "native": 0,
+      "startedAt": "2026-12-05T21:12:36.980280+00:00",
+      "finishedAt": "2026-12-05T21:12:40.426292+00:00",
+      "method": "create_chunks",
+      "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+      "argumentBytes": 993507,
+      "argumentSHA256": "84b93e8de2c481ee6cfc1fecb4358218f6694a75ba5b5c84cbca95905ab9085f",
+      "stdoutSHA256": "8d482db85c65fbd950a7ee8e0c77e750e7bdd7441a4405b3d43e0956f1bc532a",
+      "typedReplyReceived": true
+    },
+    {
+      "name": "stage-chunks-02",
+      "native": 0,
+      "startedAt": "2026-12-05T21:12:40.474365+00:00",
+      "finishedAt": "2026-12-05T21:12:41.998340+00:00",
+      "method": "create_chunks",
+      "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+      "argumentBytes": 1571,
+      "argumentSHA256": "8252fc0a467a90f4649c2936f08361eaaa44e5550858f444ea4c15795b1c19e7",
+      "stdoutSHA256": "ebf3a26cb9fd1e52763e125addac4d97dbc5ee62aba125c96909d0d466c52af3",
+      "typedReplyReceived": true
+    },
+    {
+      "name": "stage-commit",
+      "native": 0,
+      "startedAt": "2026-12-05T21:12:55.206832+00:00",
+      "finishedAt": "2026-12-05T21:12:57.512051+00:00",
+      "method": "commit_batch",
+      "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+      "argumentBytes": 63474,
+      "argumentSHA256": "e9e113931205df2a44f5bb765d82df9b335564ae2273157d62c416c130a98461",
+      "stdoutSHA256": "6641275621e47c1cc059ef06763901f785c2e9503377f0851785493e147a67f2",
+      "typedReplyReceived": true
+    },
+    {
+      "name": "activate-create-batch",
+      "native": 0,
+      "startedAt": "2026-12-05T21:14:08.467406+00:00",
+      "finishedAt": "2026-12-05T21:14:10.193856+00:00",
+      "method": "create_batch",
+      "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+      "argumentBytes": 9,
+      "argumentSHA256": "8a0498d93b8d76da62759d63ce3c0bda2e82cde93f08230e7d1b835b583b6f52",
+      "stdoutSHA256": "0276eb0c6e5c88d347892c825eeabcb59ca320496e69e95e78012ef0a6e5efc1",
+      "typedReplyReceived": true
+    },
+    {
+      "name": "activate-chunks-01",
+      "native": 0,
+      "startedAt": "2026-12-05T21:14:10.238285+00:00",
+      "finishedAt": "2026-12-05T21:14:11.961356+00:00",
+      "method": "create_chunks",
+      "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+      "argumentBytes": 5823,
+      "argumentSHA256": "82d0748b1d29ba0cb46dab1f0882639314073e6e87e2593a0ff4a1b0d2e1b9c4",
+      "stdoutSHA256": "6bae4223fa797258c869e4b92c3a5f5db595cf765e4734a2420b0aa373687daa",
+      "typedReplyReceived": true
+    },
+    {
+      "name": "activate-commit",
+      "native": 0,
+      "startedAt": "2026-12-05T21:14:36.133074+00:00",
+      "finishedAt": "2026-12-05T21:14:37.823406+00:00",
+      "method": "commit_batch",
+      "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+      "argumentBytes": 578,
+      "argumentSHA256": "7092b1867fa44b3d08eda8cc40385602be9ef2a720cd3a283158bf0ddbde0bc0",
+      "stdoutSHA256": "6641275621e47c1cc059ef06763901f785c2e9503377f0851785493e147a67f2",
+      "typedReplyReceived": true
+    }
+  ],
+  "rollbackPerformed": false,
+  "sourceMergeSeparateFromAssetCalls": true
+}
