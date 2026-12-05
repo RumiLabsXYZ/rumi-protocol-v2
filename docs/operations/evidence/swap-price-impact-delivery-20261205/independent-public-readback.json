@@ -1,0 +1,44 @@
+{
+  "at": "2026-12-05T21:16:00.663831+00:00",
+  "pass": true,
+  "publicOrigin": "https://tcfua-yaaaa-aaaap-qrd7q-cai.icp0.io",
+  "sourceMerge": "270fd2945b2217fe1960c99090018282087893b0",
+  "sourcePR": 678,
+  "version": "1796448370733",
+  "exactFrozenArtifactSource": "3c0f4876df7556c68cbd3d1f0c827775f999635c",
+  "artifactManifestSHA256": "9797f4c7040b0c8055d94b8d48e114b3e6a3a028e16a1968256519f809cdfbbc",
+  "servedRows": [
+    {
+      "key": "/",
+      "bytes": 3971,
+      "sha256": "ade306c7d1ead5fbd486a7f9c771ce336545ccba26d753ca44915763d2a97c6d",
+      "exactFrozenMatch": true
+    },
+    {
+      "key": "/swap",
+      "bytes": 3971,
+      "sha256": "ade306c7d1ead5fbd486a7f9c771ce336545ccba26d753ca44915763d2a97c6d",
+      "exactFrozenMatch": true
+    },
+    {
+      "key": "/_app/version.json",
+      "bytes": 27,
+      "sha256": "1b61cfc558f0030783c079f58a4024f591f507151dcbca6a4c2989b5d121bf82",
+      "exactFrozenMatch": true
+    },
+    {
+      "key": "/_app/immutable/nodes/57.BcDOJ6iK.js",
+      "bytes": 48824,
+      "sha256": "ef53c73d23b371425ab3ae567c7bf55d8aa3be51236c68de4147f3f4e6329c1c",
+      "exactFrozenMatch": true
+    },
+    {
+      "key": "/_app/immutable/chunks/OLFo0Ywi.js",
+      "bytes": 34328,
+      "sha256": "c983fbc88701a5004e919bd288d0ce1d8694b19d977a920992e7f2cd764e7678",
+      "exactFrozenMatch": true
+    }
+  ],
+  "scope": "Anonymous public HTTP byte equality only; no quote, wallet, swap or protected data",
+  "allPriorHoldPreserved": true
+}

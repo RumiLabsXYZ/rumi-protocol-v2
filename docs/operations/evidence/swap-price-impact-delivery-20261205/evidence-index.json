@@ -42,6 +42,11 @@
       "sha256": "e931d9e1ab7ff91cb7ed3a7d1b2c77554f3f4fbe5bc0d60c9286e0705db9b080"
     },
     {
+      "path": "independent-public-readback.json",
+      "bytes": 1485,
+      "sha256": "9326f5037c771d2cab38a0df72c869ea5fb2e7dad72f848a2824863f8e2fa120"
+    },
+    {
       "path": "publication-admission.json",
       "bytes": 2229,
       "sha256": "5a32d5b65634464c9b6c383aab717407b5cf93cbebba9d9e5e20deea5c17ff2f"

@@ -41,4 +41,6 @@ Every one of the **105 changed content encodings** was fetched and matched to it
 
 [Fresh baseline reconciliation](evidence/swap-price-impact-delivery-20261205/baseline-reconciliation.json), [served verification](evidence/swap-price-impact-delivery-20261205/served-verification.json), [route binding](evidence/swap-price-impact-delivery-20261205/route-binding-verification.json), [complete evidence index](evidence/swap-price-impact-delivery-20261205/evidence-index.json).
 
+Cody also independently fetched the public certified-origin root, `/swap`, version and both corrected code files and matched each byte-for-byte to the frozen artifact; he separately confirmed the merged source. [Independent public readback](evidence/swap-price-impact-delivery-20261205/independent-public-readback.json), SHA256 `9326f5037c771d2cab38a0df72c869ea5fb2e7dad72f848a2824863f8e2fa120`. No additional release mutation followed.
+
 This closes the approved swap display delivery. Source, targeted checks, required CI, merge and served publication are verified separately. Customer wallet/signing/broadcast/settlement are untested. No backend, pool, bot, reserve or wallet mutation was performed; all separate financial and release holds remain intact. The existing customer case is updated; live Lookout publication is not claimed by this report.
