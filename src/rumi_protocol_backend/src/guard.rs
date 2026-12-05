@@ -262,6 +262,13 @@ impl VaultLiquidationGuard {
         Self::acquire(vault_id, None, false, None, false, true, None)
     }
 
+    /// Admission lock for a NEW liquidation. Ordinary borrower locks and the
+    /// exact retry/settlement constructors deliberately retain their old gates.
+    pub fn new_for_liquidation(vault_id: u64) -> Result<Self, crate::ProtocolError> {
+        read_state(|state| state.ensure_new_liquidation_allowed(vault_id))?;
+        Self::new(vault_id)
+    }
+
     /// Per-vault lock for settling an EXISTING XRP claim (`settle_xrp_claim`). The
     /// claim's custody nonce is the source vault id; the lock only serializes the
     /// custody address' XRPL Sequence. Settling pays out collateral that already left

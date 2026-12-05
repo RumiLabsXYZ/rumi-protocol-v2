@@ -7677,6 +7677,12 @@ fn stability_pool_preflight_xrp_absorb(
     }
     let caller = ic_cdk::api::caller();
     let now = ic_cdk::api::time();
+    read_state(|s| {
+        if s.stability_pool_canister != Some(caller) {
+            return Err(ProtocolError::GenericError("Caller is not the registered stability pool canister".into()));
+        }
+        s.ensure_new_liquidation_allowed(vault_id)
+    })?;
     mutate_state(|s| {
         rumi_protocol_backend::vault::stability_pool_preflight_xrp_absorb_in_state(
             s,
@@ -9801,7 +9807,8 @@ fn get_liquidatable_vaults() -> Vec<CandidVault> {
         s.vault_id_to_vaults
             .values()
             .filter(|vault| {
-                if s.has_pending_nicp_claim(vault.vault_id) { return false; }
+                if s.has_pending_nicp_claim(vault.vault_id)
+                    || s.collateral_liquidations_paused(&vault.collateral_type) { return false; }
                 let ratio = rumi_protocol_backend::compute_collateral_ratio(vault, dummy_rate, s);
                 // Zero ratio means no price available — don't mark as liquidatable
                 if ratio == Ratio::from(Decimal::ZERO) {
@@ -9845,7 +9852,8 @@ fn get_liquidatable_vaults_page(start_id: u64, limit: u64) -> VaultsPageResponse
         let mut vaults = Vec::with_capacity(limit);
         let mut next_start_id: Option<u64> = None;
         for (id, vault) in s.vault_id_to_vaults.range(start_id..) {
-            if s.has_pending_nicp_claim(*id) { continue; }
+            if s.has_pending_nicp_claim(*id)
+                || s.collateral_liquidations_paused(&vault.collateral_type) { continue; }
             let ratio = rumi_protocol_backend::compute_collateral_ratio(vault, dummy_rate, s);
             if ratio == Ratio::from(Decimal::ZERO) {
                 continue;

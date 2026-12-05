@@ -5491,6 +5491,25 @@ fn checked_liquidation_denominator(target: Ratio, bonus: Ratio) -> Option<Ratio>
 }
 
 impl State {
+    /// Temporary source-bound stop for NEW native-XRP liquidations only.
+    /// Lifting this hold requires a separately approved backend release. Do not
+    /// reuse it for borrower operations or already-dispatched settlement.
+    pub fn collateral_liquidations_paused(&self, collateral: &Principal) -> bool {
+        *collateral == xrp_collateral_principal()
+            || self.get_collateral_config(collateral).is_some_and(|config| config.is_native_xrp())
+    }
+
+    pub fn ensure_new_liquidation_allowed(&self, vault_id: u64) -> Result<(), crate::ProtocolError> {
+        if self.vault_id_to_vaults.get(&vault_id)
+            .is_some_and(|vault| self.collateral_liquidations_paused(&vault.collateral_type))
+        {
+            return Err(crate::ProtocolError::TemporarilyUnavailable(
+                "Native-XRP liquidations are temporarily paused; existing settlement recovery remains available".into(),
+            ));
+        }
+        Ok(())
+    }
+
     /// Record a failed 3USD refund attempt while retaining the liability row,
     /// including when the automatic retry cap is reached.
     pub fn note_pending_3usd_refund_failure(&mut self, nonce: u128) -> Option<u8> {

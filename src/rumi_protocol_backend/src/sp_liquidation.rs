@@ -904,7 +904,7 @@ pub async fn prepare(request: SpLiquidationRequest) -> Result<SpLiquidationRecei
         }
         SpLiquidationPayment::Icusd => {}
     }
-    let _guard = crate::guard::VaultLiquidationGuard::new(request.vault_id)?;
+    let _guard = crate::guard::VaultLiquidationGuard::new_for_liquidation(request.vault_id)?;
     let (initial_ledger, _, _) = read_state(|state| {
         payment_ledger_and_surcharge(state, request.payment, request.max_debt_e8s)
     })?;
@@ -2030,6 +2030,20 @@ pub async fn reconcile_payout(
     Ok(receipt(&committed))
 }
 
+/// Stop only a first payment dispatch. Already-attempted or proven payments
+/// retain their exact persisted reconciliation path and settlement identity.
+pub(crate) fn ensure_payment_admission(
+    state: &crate::state::State,
+    vault_id: u64,
+    payment_attempted: bool,
+    payment_block_index: Option<u64>,
+) -> Result<(), ProtocolError> {
+    if !payment_attempted && payment_block_index.is_none() {
+        state.ensure_new_liquidation_allowed(vault_id)?;
+    }
+    Ok(())
+}
+
 /// Execute or resume one exact prepared request. No fresh nonce is allocated
 /// after the first dispatch fence.
 pub async fn execute(request_id_arg: Vec<u8>) -> Result<SpLiquidationReceipt, ProtocolError> {
@@ -2053,6 +2067,9 @@ pub async fn execute(request_id_arg: Vec<u8>) -> Result<SpLiquidationReceipt, Pr
         settle_post_accounting(key, &journal).await?;
         return settle_payout(key, caller).await;
     }
+    read_state(|state| ensure_payment_admission(
+        state, journal.vault_id, journal.payment_attempted, journal.payment_block_index,
+    ))?;
     if !journal.payment_attempted && journal.payment_block_index.is_none() {
         if let Err(reason) = validate_predispatch_quote(&journal) {
             let _ = cancel_predispatch_quote(key, caller, reason.clone());

@@ -2626,6 +2626,7 @@ pub fn stability_pool_liquidation_candidate(
     }
     let vault = state.vault_id_to_vaults.get(&vault_id)?;
     let config = state.get_collateral_config(&vault.collateral_type)?;
+    if state.collateral_liquidations_paused(&vault.collateral_type) { return None; }
     if !config.status.allows_liquidation() || vault.borrowed_icusd_amount.to_u64() == 0 {
         return None;
     }
@@ -3096,6 +3097,9 @@ pub async fn check_vaults() {
         let vault_notifications: Vec<LiquidatableVaultInfo> = read_state(|s| {
             unhealthy_vaults
                 .iter()
+                // Keep the unhealthy scan intact: a liquidation stop is not a
+                // recovery and must not retire existing routing/journal state.
+                .filter(|v| !s.collateral_liquidations_paused(&v.collateral_type))
                 .map(|v| {
                     let collateral_price_usd = s
                         .get_collateral_price_decimal(&v.collateral_type)
@@ -4673,3 +4677,7 @@ pub async fn process_pending_transfer() {
         log!(INFO, "[process_pending_transfer] No more pending transfers");
     }
 }
+
+
+#[cfg(test)]
+mod native_xrp_liquidation_stop_tests;

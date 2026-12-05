@@ -12267,7 +12267,7 @@ pub async fn liquidate_vault_partial(
     reject_if_bot_processing(vault_id)?; // LIQ-101: don't double-seize a bot-claimed vault
                                          // BK-001/002: per-vault lock so two different callers can't race this vault
                                          // and both be paid the full pre-state collateral from the shared pool.
-    let _vault_liq_guard = VaultLiquidationGuard::new(vault_id)?;
+    let _vault_liq_guard = VaultLiquidationGuard::new_for_liquidation(vault_id)?;
     if let Err(e) = reject_active_xrp_sp_absorb_preflight(vault_id, ic_cdk::api::time()) {
         guard_principal.fail();
         return Err(e);
@@ -12682,7 +12682,7 @@ pub async fn liquidate_vault_partial_with_stable(
     let guard_principal =
         GuardPrincipal::new(caller, &format!("liquidate_vault_stable_{}", vault_id))?;
     reject_if_bot_processing(vault_id)?; // LIQ-101: don't double-seize a bot-claimed vault
-    let _vault_liq_guard = VaultLiquidationGuard::new(vault_id)?; // BK-001/002 per-vault lock
+    let _vault_liq_guard = VaultLiquidationGuard::new_for_liquidation(vault_id)?; // BK-001/002 per-vault lock
     if let Err(e) = reject_active_xrp_sp_absorb_preflight(vault_id, ic_cdk::api::time()) {
         guard_principal.fail();
         return Err(e);
@@ -14044,7 +14044,7 @@ pub async fn liquidate_vault(vault_id: u64) -> Result<SuccessWithFee, ProtocolEr
     let caller = ic_cdk::api::caller();
     let guard_principal = GuardPrincipal::new(caller, &format!("liquidate_vault_{}", vault_id))?;
     reject_if_bot_processing(vault_id)?; // LIQ-101: don't double-seize a bot-claimed vault
-    let _vault_liq_guard = VaultLiquidationGuard::new(vault_id)?; // BK-001/002 per-vault lock
+    let _vault_liq_guard = VaultLiquidationGuard::new_for_liquidation(vault_id)?; // BK-001/002 per-vault lock
     if let Err(e) = reject_active_xrp_sp_absorb_preflight(vault_id, ic_cdk::api::time()) {
         guard_principal.fail();
         return Err(e);
@@ -14702,7 +14702,7 @@ pub async fn partial_liquidate_vault(arg: VaultArg) -> Result<SuccessWithFee, Pr
     let guard_principal =
         GuardPrincipal::new(caller, &format!("partial_liquidate_vault_{}", arg.vault_id))?;
     reject_if_bot_processing(arg.vault_id)?; // LIQ-101: don't double-seize a bot-claimed vault
-    let _vault_liq_guard = VaultLiquidationGuard::new(arg.vault_id)?; // BK-001/002 per-vault lock
+    let _vault_liq_guard = VaultLiquidationGuard::new_for_liquidation(arg.vault_id)?; // BK-001/002 per-vault lock
     if let Err(e) = reject_active_xrp_sp_absorb_preflight(arg.vault_id, ic_cdk::api::time()) {
         guard_principal.fail();
         return Err(e);
