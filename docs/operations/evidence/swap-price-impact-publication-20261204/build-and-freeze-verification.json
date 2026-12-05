@@ -1,0 +1,42 @@
+{
+  "at": "2026-12-05T05:28:12.899501+00:00",
+  "allocationId": "ellis-swap-impact-build-fca21638-373b-40cd-923e-04461d0b00fd",
+  "verdict": "ONE_OFFLINE_FRONTEND_BUILD_PASS",
+  "native": 0,
+  "sourceHead": "3c0f4876df7556c68cbd3d1f0c827775f999635c",
+  "sourceTree": "36ba5c2043a9b76a5d329838339ae1843c46583b",
+  "allSourcePinsUnchanged": true,
+  "ownedPgid": 51954,
+  "independentGroupEmpty": true,
+  "seconds": 19.108541083987802,
+  "peakRssBytes": 2550415360,
+  "physicalGrowthBytes": 40460288,
+  "version": {
+    "version": "1796448370733"
+  },
+  "builtFileCount": 763,
+  "builtIndexSHA256": "ade306c7d1ead5fbd486a7f9c771ce336545ccba26d753ca44915763d2a97c6d",
+  "manifestSHA256": "f660c81e9c5c2a2418510ea9e1d0fb9cc7904add6775c890da324f4155d8b47e",
+  "resultSHA256": "07c8a435efb5c33ff1cc225d3c85a2e10e82a715ee5bb4260040c75bd02c1a72",
+  "logSHA256": "b535dc62bf510506d89c63bd5f9e39c83f867b75b235f7723a1b763f63b7011f",
+  "reused53ChecksNoReplay": true,
+  "notUploadedOrPublished": true,
+  "originalRootProofSha256": "07c738d319378ba674456ee9638994b367961d152acd0e22454aa2bb4407a831",
+  "originalRootOutputManifestSha256": "f660c81e9c5c2a2418510ea9e1d0fb9cc7904add6775c890da324f4155d8b47e",
+  "frozenArtifactVerification": {
+    "at": "2026-12-05T05:29:39.845043+00:00",
+    "verdict": "FROZEN_COPY_EXACTLY_MATCHES_INDEPENDENT_BUILD_MANIFEST",
+    "source": "3c0f4876df7556c68cbd3d1f0c827775f999635c",
+    "sourceTree": "36ba5c2043a9b76a5d329838339ae1843c46583b",
+    "physicalFiles": 763,
+    "totalPhysicalBytes": 11389377,
+    "version": "1796448370733",
+    "indexSHA256": "ade306c7d1ead5fbd486a7f9c771ce336545ccba26d753ca44915763d2a97c6d",
+    "artifactManifestSHA256": "9797f4c7040b0c8055d94b8d48e114b3e6a3a028e16a1968256519f809cdfbbc",
+    "matchesRootBuildManifest": true,
+    "everyFrozenFileSHAAndSizeVerified": true,
+    "noBuildOrPublicationStarted": true,
+    "allocationAlreadyReleased": true
+  },
+  "frozenArtifactRootProofSha256": "033b8d7eaee2c6875e7c1a055fc9ea54446a46bfb320eb10c70bf7e06d4a0446"
+}

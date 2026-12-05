@@ -1,0 +1,26 @@
+{
+  "offline": true,
+  "pass": true,
+  "checks": [
+    {
+      "file": "_app/immutable/nodes/57.BcDOJ6iK.js",
+      "sha256": "ef53c73d23b371425ab3ae567c7bf55d8aa3be51236c68de4147f3f4e6329c1c",
+      "bytes": 48824,
+      "markers": [
+        "Price impact",
+        "Unavailable",
+        "swapFeeOutput",
+        "excluding swap and transfer fees."
+      ]
+    },
+    {
+      "file": "_app/immutable/chunks/OLFo0Ywi.js",
+      "sha256": "c983fbc88701a5004e919bd288d0ce1d8694b19d977a920992e7f2cd764e7678",
+      "bytes": 34328,
+      "markers": [
+        "swapFeeOutput"
+      ]
+    }
+  ],
+  "notBrowserOrWalletProof": true
+}
