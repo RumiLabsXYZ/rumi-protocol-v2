@@ -13,5 +13,21 @@
   "originalPacketCommit": "6534d4cfb6c2a5b6c899e09895e336ea4933b15a",
   "originalPacketSHA256": "d39e8601810229ab0d10a8020ec9a4f781d90a809210b1e2a38ec4f92da6157f",
   "statusAmendedPacketSHA256": "deb85277a3746e4a8d42852544740fa578fdc2e4b92e4687ad4ba56bae126a9b",
-  "frozenEvidenceIndexAppliesToOriginalPacketCommit": true
+  "frozenEvidenceIndexAppliesToOriginalPacketCommit": true,
+  "softwareDelivery": {
+    "status": "MERGED_AND_LIVE",
+    "version": "1796535006608",
+    "receiptCommit": "cf1167861eacb14c644d735c0cd5bd623d5dcaa5",
+    "receiptPath": "docs/operations/combined-net-ck-live-result-20261205.md",
+    "receiptSHA256": "27664192141741689d543aa199229f907225da75791d3315c0958d8bdf1f4416",
+    "publisher": "Existing Ellis owner",
+    "exactCkStableSourceFilesIndependentlyMatched": 6,
+    "reusedFocusedTests": 91,
+    "publicBodiesIndependentlyMatched": 3,
+    "independentReadbackSHA256": "67ed373cf95bc79a61b5a2afbde3dd56b7b60587bbc61a49e79a90d87b11bcb8",
+    "fullMutationAndPreservationReceipts": "Produced by Ellis; independently reviewed by Cody; not repeated by Adrian",
+    "walletOrRepaymentPerformed": false,
+    "customerDebtReductionProven": false,
+    "noFurtherProducerRequested": true
+  }
 }
