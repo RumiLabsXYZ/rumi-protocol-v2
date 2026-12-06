@@ -1,0 +1,18 @@
+{
+  "at": "2026-12-06T05:09:07.070921+00:00",
+  "state": "42_NATIVE_TEST_PASS_18_NATIVE_BROWSER_PASS_RAW_BOOLEAN_PREDICATE_FAILURE_RECONCILED",
+  "browserNative": 0,
+  "browserChecks": 18,
+  "nativeTestCasesReused": 42,
+  "onlyNormalization": "aria-expanded exact strings true/false to booleans for tuple comparison",
+  "rawMonitorPass": false,
+  "rawMonitorUnchanged": true,
+  "allActualGeometryDollarOverflowExpansionAssertionsPass": true,
+  "ownedGroupsIndependentlyAbsent": [
+    48567,
+    48581
+  ],
+  "profileAbsent": true,
+  "noRuntimeReplay": true,
+  "browserResultSHA256": "3ce06167a216401d372c92b94e532625cc7d83e57e813a1dab825d9805c032f7"
+}

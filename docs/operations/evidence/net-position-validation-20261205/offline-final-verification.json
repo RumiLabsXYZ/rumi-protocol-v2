@@ -1,0 +1,43 @@
+{
+  "pass": true,
+  "method": "Offline saved-evidence verification only; exact aria-expanded DOM strings normalized to boolean before unchanged18tuple coverage predicate",
+  "retainedRawWrapperPass": false,
+  "rawWrapperFailurePreserved": true,
+  "actualBrowserDriverNative": 0,
+  "browserObservationsPassed": 18,
+  "retainedTestFiles": 3,
+  "retainedTestsPassed": 42,
+  "firstFailedBrowserObservation": null,
+  "productionBuildOrPublication": false,
+  "liveWalletOrBalanceProof": false,
+  "resourceBoundsPassed": true,
+  "ownedProcessesAndUniqueProfileAbsent": true,
+  "noSetupTestBrowserReplay": true,
+  "sourceUnchanged": true,
+  "files": [
+    {
+      "name": "ellis-net-browser-v4-0bbc3c60-f468-4b79-a3e2-568b0d55d881-RESULT.json",
+      "sha256": "b910874e5abfa3befb6d371bb2a516c76f7f2ddeef64b4180caa5be06b8dd6f1"
+    },
+    {
+      "name": "browser-result.json",
+      "sha256": "3ce06167a216401d372c92b94e532625cc7d83e57e813a1dab825d9805c032f7"
+    },
+    {
+      "name": "browser-ownership.json",
+      "sha256": "640de9b709e80f2a28b2a24f1d1ca5d6c02228e04e78a7bfb0c2b10a3beb7f9d"
+    },
+    {
+      "name": "owner-independent-closure.json",
+      "sha256": "adcbeaa5db894100ce27d8c0ff4374110bc66e0cb02584ec734be870a29a7635"
+    },
+    {
+      "name": "vitest-report.json",
+      "sha256": "d6f95e1b69444435bc562d71a764dfaf373f11554bc71cc49c7ea7c6465f303b"
+    },
+    {
+      "name": "test-result.json",
+      "sha256": "79951668fe477b56113046f1e1267f42898e0472dfe7d6e4158caa1cb4631f47"
+    }
+  ]
+}

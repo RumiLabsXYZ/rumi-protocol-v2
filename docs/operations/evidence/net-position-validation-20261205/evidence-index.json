@@ -1,0 +1,50 @@
+{
+  "recordedAt": "2026-12-06T05:10:42.546159+00:00",
+  "files": [
+    {
+      "path": "1280-pool-only-expanded.png",
+      "bytes": 50846,
+      "sha256": "e4a13c4c87bd04b1bbf5a65b2ae432d1309ed52a08bb4a0a97e8a2c1ef3f03dd"
+    },
+    {
+      "path": "375-mixed-collapsed.png",
+      "bytes": 27881,
+      "sha256": "859a65e7f4bc7fb18c39db31d9566823602de04455b5129b87f5e8394debd071"
+    },
+    {
+      "path": "375-mixed-expanded.png",
+      "bytes": 47727,
+      "sha256": "e97fbddd334530d70ea989da7f5826ec913a09409b4b29f53a1520eaadfd15ad"
+    },
+    {
+      "path": "browser-observations.json",
+      "bytes": 8533,
+      "sha256": "dfa79d181ee140e1b52471549604f28ccecbf4311d42d239001b3ba3f16bce22"
+    },
+    {
+      "path": "independent-final-closure.json",
+      "bytes": 652,
+      "sha256": "f13714ecf2dd62c7ba1f66f011623ca55c1044f92f01ffbaa50699dac2b73a83"
+    },
+    {
+      "path": "offline-final-verification.json",
+      "bytes": 1507,
+      "sha256": "901658ad1a1c5aa1746069cffc617711fb5c54c9719f8913bfc4594c3f88c9c6"
+    },
+    {
+      "path": "owner-independent-closure.json",
+      "bytes": 291,
+      "sha256": "adcbeaa5db894100ce27d8c0ff4374110bc66e0cb02584ec734be870a29a7635"
+    },
+    {
+      "path": "test-summary.json",
+      "bytes": 462,
+      "sha256": "f45d70dbf854502f9847fbb1eaf9d78e6bee71b2b59bcc2b55a0a8009ec8b36a"
+    },
+    {
+      "path": "validation-history.json",
+      "bytes": 1203,
+      "sha256": "99d09073f5563a672ce23cced4f7aa54904d7a6e0f9fc51ea1509bf8781a09f3"
+    }
+  ]
+}

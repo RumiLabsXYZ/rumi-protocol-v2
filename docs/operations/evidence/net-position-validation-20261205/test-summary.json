@@ -1,0 +1,17 @@
+{
+  "pass": true,
+  "source": "e5dd077057ebe0ce38b76010e5d23f095837a569",
+  "native": 0,
+  "setupNative": 0,
+  "selectedFiles": {
+    "PositionStrip.rendered.spec.ts": 12,
+    "positionPools.spec.ts": 3,
+    "positionSummary.spec.ts": 27
+  },
+  "totalPassed": 42,
+  "failed": 0,
+  "pending": 0,
+  "reportSHA256": "d6f95e1b69444435bc562d71a764dfaf373f11554bc71cc49c7ea7c6465f303b",
+  "oneNativeTestRunOnly": true,
+  "laterBrowserContinuationsReusedTests": true
+}

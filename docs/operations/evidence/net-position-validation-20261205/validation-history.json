@@ -1,0 +1,19 @@
+{
+  "rawFailuresPreserved": true,
+  "productSourceChangedDuringValidation": false,
+  "firstTestNative": 0,
+  "firstWrapperNative": 1,
+  "firstCause": "Harness expected38 literal cases, missed4 parameterized cases; actual3files42passed. Browser did not start.",
+  "firstBrowserNative": 1,
+  "firstBrowserCompletedObservations": 0,
+  "firstBrowserCause": "Fixture compared source clientHeight-based compensation to border-inclusive bounding-box height under strict<1px. Numeric failed observation unretained; timing contribution unknown.",
+  "finalBrowserNative": 0,
+  "finalBrowserObservationsPassed": 18,
+  "finalRawMonitorPass": false,
+  "finalRawMonitorCause": "Final monitor tuple predicate expected booleans; actual aria-expanded DOM strings were true/false. Same saved18observations reconciled offline without replay; raw failure remains.",
+  "rootReconciledPass": true,
+  "rootClosureSHA256": "f13714ecf2dd62c7ba1f66f011623ca55c1044f92f01ffbaa50699dac2b73a83",
+  "offlineVerifierSHA256": "7a0b3793c381f930210eb2d4dd14d8ef1bfd2f37f10664a9d498836e82c206c2",
+  "originalNativeReportSHA256": "d6f95e1b69444435bc562d71a764dfaf373f11554bc71cc49c7ea7c6465f303b",
+  "allKitAndVitestReplayAvoided": true
+}
