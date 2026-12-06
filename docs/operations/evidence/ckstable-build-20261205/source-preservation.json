@@ -1,0 +1,66 @@
+{
+  "buildSource": "5e584df53687f444facbcf556bc5be1a2d9a7c13",
+  "buildTree": "bd374ff53294ab3d72fac38f3e88ef770e57a156",
+  "currentServedSource": "3c0f4876df7556c68cbd3d1f0c827775f999635c",
+  "swapPaths": [
+    {
+      "path": "src/vault_frontend/src/lib/components/swap/SwapInterface.priceImpact.spec.ts",
+      "sha256": "8bd97045d2dd0dbca809a2d686ed8dcf547677162bbafbb117eec126e3ab75f9"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/components/swap/SwapInterface.svelte",
+      "sha256": "093c270908dbdd0dc1e6fe3f87d4d730129652ef74bb0772707b1611b6de3a79"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/components/swap/swapPriceImpact.spec.ts",
+      "sha256": "beecde206d6ff4d6c251018ed29638ff0b7dd132d7ca860af71172a48a000283"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/components/swap/swapPriceImpact.ts",
+      "sha256": "d6f878e79ce3da6064ba704a50edea9ba821ee4fb197275c6a31b933d17cf9cf"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/services/swapRouter.spec.ts",
+      "sha256": "0a64ba92cf4f04e297226f109891c589e8c593589ebffc156bb3403716b2b617"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/services/swapRouter.ts",
+      "sha256": "82efa5d74ef90e8ca2c07e19cc27f9d3fb4eb83ead19e91cece4672e36f7cc63"
+    }
+  ],
+  "ckStablePaths": [
+    {
+      "path": "src/vault_frontend/src/lib/components/vault/VaultCard.repay.spec.ts",
+      "sha256": "99967dabe6ff769aea50187e5be589fee85c3e19cb41c6328e0094b3ed919a20"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/components/vault/VaultCard.repayRefresh.spec.ts",
+      "sha256": "df0d0f321ae1c2d5eafbceffc377335a52f02f2943746b4a78f691a3ae18c493"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/components/vault/VaultCard.svelte",
+      "sha256": "f3027e520c826d27f3732836a1b7d30b5473897eedffe8b6e8d1b2b579ad35bb"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/services/protocol/apiClient.repay.spec.ts",
+      "sha256": "015f9851f1df11ebdcb4bbe555b3719332944c5433bc79dc148b3ce6c3d50080"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/utils/repayLimits.spec.ts",
+      "sha256": "faf15670eb801a82a5f93dcffe5bc753c8c7d659408beb361e03c1d39a41ce01"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/utils/repayLimits.ts",
+      "sha256": "0cca6687714f966df430a6572c85acb341478aac8f6765bc22eedbf10abe5d6f"
+    }
+  ],
+  "repeatedTests": 0,
+  "otherBuildInputDiffFromServed": [
+    "src/vault_frontend/src/lib/components/vault/VaultCard.repay.spec.ts",
+    "src/vault_frontend/src/lib/components/vault/VaultCard.repayRefresh.spec.ts",
+    "src/vault_frontend/src/lib/components/vault/VaultCard.svelte",
+    "src/vault_frontend/src/lib/services/protocol/apiClient.repay.spec.ts",
+    "src/vault_frontend/src/lib/utils/repayLimits.spec.ts",
+    "src/vault_frontend/src/lib/utils/repayLimits.ts"
+  ]
+}

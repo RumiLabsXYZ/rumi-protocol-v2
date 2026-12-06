@@ -1,0 +1,30 @@
+{
+  "checkedAt": "2026-12-06T04:50:52.424256+00:00",
+  "source": "3c0f4876df7556c68cbd3d1f0c827775f999635c",
+  "rows": [
+    {
+      "key": "index.html",
+      "matchesFrozen": true,
+      "sha256": "ade306c7d1ead5fbd486a7f9c771ce336545ccba26d753ca44915763d2a97c6d",
+      "length": 3971
+    },
+    {
+      "key": "_app/version.json",
+      "matchesFrozen": true,
+      "sha256": "1b61cfc558f0030783c079f58a4024f591f507151dcbca6a4c2989b5d121bf82",
+      "length": 27
+    },
+    {
+      "key": "_app/immutable/nodes/57.BcDOJ6iK.js",
+      "matchesFrozen": true,
+      "sha256": "ef53c73d23b371425ab3ae567c7bf55d8aa3be51236c68de4147f3f4e6329c1c",
+      "length": 48824
+    },
+    {
+      "key": "_app/immutable/chunks/OLFo0Ywi.js",
+      "matchesFrozen": true,
+      "sha256": "c983fbc88701a5004e919bd288d0ce1d8694b19d977a920992e7f2cd764e7678",
+      "length": 34328
+    }
+  ]
+}

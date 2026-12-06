@@ -1,0 +1,16 @@
+{
+  "action": "Send ckStable private prepared source/build paths, hashes and no-runtime status to Cody chat01a0eeee-d768-71b1-8090-0ca4e680e5b3 via send_message_to_thread",
+  "status": "AUTOMATIC_REVIEW_REJECTED_NOT_DELIVERED",
+  "reason": "This sends private checkout paths, hashes, allocation/build details, and source-status information to another chat, but the trusted user approvals shown authorize different scopes (Vault 208 or a generic test exchange), not this exact ckStable Max disclosure to this destination.",
+  "originalHumanReplyVerified": {
+    "chat": "01a1a48c-240e-77f0-8205-91e3120e76c0",
+    "message": "01a249ad-7cb8-77c3-9f90-7643b36a71ef",
+    "reply": "approved on both",
+    "namedCoordinationApprovalRecorded": true
+  },
+  "messageDelivered": false,
+  "retryOrRelayAttempted": false,
+  "buildStarted": false,
+  "freshGrantReceived": false,
+  "next": "Exact disclosure clarification for current source-preserving one-build packet, without invalidating the recorded original approval."
+}
