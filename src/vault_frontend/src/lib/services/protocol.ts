@@ -70,6 +70,11 @@ export class ProtocolService {
   static repayAndCloseVault = ApiClient.repayAndCloseVault;
   static repayAndCloseVaultBound = ApiClient.repayAndCloseVaultBound;
   static repayToVaultWithStableBound = ApiClient.repayToVaultWithStableBound;
+  static getThreeUsdRepaymentQuote = ApiClient.getThreeUsdRepaymentQuote;
+  static getMyThreeUsdRepaymentBound = ApiClient.getMyThreeUsdRepaymentBound;
+  static repayToVaultWithThreeUsdBound = ApiClient.repayToVaultWithThreeUsdBound;
+  static reconcileThreeUsdRepaymentBound = ApiClient.reconcileThreeUsdRepaymentBound;
+
   static closeVault = ApiClient.closeVault;
   static getVaultHistory = ApiClient.getVaultHistory;
   static getVaultInterestRate = ApiClient.getVaultInterestRate;
@@ -175,6 +180,11 @@ export const protocolService = {
   repayAndCloseVault: ProtocolService.repayAndCloseVault,
   repayAndCloseVaultBound: ProtocolService.repayAndCloseVaultBound,
   repayToVaultWithStableBound: ProtocolService.repayToVaultWithStableBound,
+  getThreeUsdRepaymentQuote: ProtocolService.getThreeUsdRepaymentQuote,
+  getMyThreeUsdRepaymentBound: ProtocolService.getMyThreeUsdRepaymentBound,
+  repayToVaultWithThreeUsdBound: ProtocolService.repayToVaultWithThreeUsdBound,
+  reconcileThreeUsdRepaymentBound: ProtocolService.reconcileThreeUsdRepaymentBound,
+
 
   // Wallet operations
   approveIcpTransfer: ProtocolService.approveIcpTransfer,

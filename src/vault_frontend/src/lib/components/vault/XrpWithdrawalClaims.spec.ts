@@ -115,10 +115,31 @@ afterEach(async () => {
 describe('XRP withdrawal claims on My Vaults', () => {
   it('offers claim recovery even when there are no active vaults and never submits on lookup', async () => {
     expect(target.textContent).toContain('No vaults yet');
+    const empty = target.querySelector('.empty-state')!;
+    expect(empty.compareDocumentPosition(target.querySelector('#xrp-claims')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(mocks.read).not.toHaveBeenCalled();
     await checkClaims();
     await vi.waitFor(() => expect(target.textContent).toContain('275.174474'));
     expect(target.textContent).toContain('#20');
+    expect(mocks.settle).not.toHaveBeenCalled();
+  });
+
+  it('places claim recovery after every sorted vault while keeping existing claim access', async () => {
+    (userVaults as unknown as Writable<unknown[]>).set([
+      { vaultId: 210, owner: mocks.context.expectedPrincipalText, collateralType: 'ICP' },
+      { vaultId: 208, owner: mocks.context.expectedPrincipalText, collateralType: '5zjma-7dsov-wwsll-yojyc-23tbo-ruxmz-i' },
+      { vaultId: 209, owner: mocks.context.expectedPrincipalText, collateralType: 'ICP' },
+    ]);
+    await tick();
+    const panel = target.querySelector('#xrp-claims')!;
+    const vaults = [...target.querySelectorAll('[data-vault-id]')];
+    expect(vaults.map(vault => vault.getAttribute('data-vault-id'))).toEqual(['208', '209', '210']);
+    for (const vault of vaults) {
+      expect(vault.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(button('Show XRP withdrawals')).toBeDefined();
+    expect(button('Check XRP claims')).toBeDefined();
+    expect(mocks.read).not.toHaveBeenCalled();
     expect(mocks.settle).not.toHaveBeenCalled();
   });
 
