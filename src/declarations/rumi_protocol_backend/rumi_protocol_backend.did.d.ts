@@ -1870,6 +1870,7 @@ export interface RepaymentIntentView {
   'max_e8s' : bigint,
 }
 export interface RepaymentSettlement {
+  'three_usd_payment' : [] | [ThreeUsdRepaymentPayment],
   'interest_before' : bigint,
   'last_accrual_time' : bigint,
   'debt_before' : bigint,
@@ -1960,88 +1961,92 @@ export type Result_21 = { 'Ok' : RedemptionQuote } |
   { 'Err' : RedemptionError };
 export type Result_22 = { 'Ok' : number } |
   { 'Err' : ProtocolError };
-export type Result_23 = { 'Ok' : ThreeUsdReserveInventoryPage } |
+export type Result_23 = { 'Ok' : ThreeUsdRepaymentQuote } |
   { 'Err' : ProtocolError };
-export type Result_24 = { 'Ok' : Array<UnsupportedIcrcReceipt> } |
+export type Result_24 = { 'Ok' : ThreeUsdReserveInventoryPage } |
+  { 'Err' : ProtocolError };
+export type Result_25 = { 'Ok' : Array<UnsupportedIcrcReceipt> } |
   { 'Err' : string };
-export type Result_25 = { 'Ok' : number } |
+export type Result_26 = { 'Ok' : number } |
   { 'Err' : ProtocolError };
-export type Result_26 = { 'Ok' : VaultOperationStatus } |
+export type Result_27 = { 'Ok' : VaultOperationStatus } |
   { 'Err' : ProtocolError };
-export type Result_27 = { 'Ok' : Array<Principal> } |
+export type Result_28 = { 'Ok' : Array<Principal> } |
   { 'Err' : ProtocolError };
-export type Result_28 = { 'Ok' : XrpVaultDepositAddress } |
+export type Result_29 = { 'Ok' : XrpVaultDepositAddress } |
   { 'Err' : ProtocolError };
-export type Result_29 = { 'Ok' : CoverageReport } |
-  { 'Err' : XrplIcusdError };
 export type Result_3 = { 'Ok' : ReserveRedemptionAdminStatus } |
   { 'Err' : ProtocolError };
-export type Result_30 = { 'Ok' : Array<QuarantinedReceiptView> } |
+export type Result_30 = { 'Ok' : CoverageReport } |
   { 'Err' : XrplIcusdError };
-export type Result_31 = { 'Ok' : boolean } |
+export type Result_31 = { 'Ok' : Array<QuarantinedReceiptView> } |
+  { 'Err' : XrplIcusdError };
+export type Result_32 = { 'Ok' : boolean } |
   { 'Err' : ProtocolError };
-export type Result_32 = { 'Ok' : ConsentInfo } |
+export type Result_33 = { 'Ok' : ConsentInfo } |
   { 'Err' : Icrc21Error };
-export type Result_33 = { 'Ok' : ChainVaultV1 } |
+export type Result_34 = { 'Ok' : ChainVaultV1 } |
   { 'Err' : ProtocolError };
-export type Result_34 = { 'Ok' : OpenVaultSuccess } |
+export type Result_35 = { 'Ok' : OpenVaultSuccess } |
   { 'Err' : ProtocolError };
-export type Result_35 = { 'Ok' : XrpVaultOpenInfo } |
+export type Result_36 = { 'Ok' : XrpVaultOpenInfo } |
   { 'Err' : ProtocolError };
-export type Result_36 = { 'Ok' : OperatorPayoutRecoveryStatus } |
+export type Result_37 = { 'Ok' : OperatorPayoutRecoveryStatus } |
   { 'Err' : ProtocolError };
-export type Result_37 = { 'Ok' : LegacySpBurnCompensationIdentity } |
+export type Result_38 = { 'Ok' : LegacySpBurnCompensationIdentity } |
   { 'Err' : ProtocolError };
-export type Result_38 = { 'Ok' : PreparedRedemptionOffer } |
+export type Result_39 = { 'Ok' : PreparedRedemptionOffer } |
   { 'Err' : RedemptionOfferRefreshError };
-export type Result_39 = { 'Ok' : RepaymentIntentView } |
-  { 'Err' : XrplIcusdError };
 export type Result_4 = { 'Ok' : NicpRedemptionClaim } |
   { 'Err' : string };
-export type Result_40 = { 'Ok' : ChainSupplyReconciliation } |
+export type Result_40 = { 'Ok' : RepaymentIntentView } |
+  { 'Err' : XrplIcusdError };
+export type Result_41 = { 'Ok' : ChainSupplyReconciliation } |
   { 'Err' : ProtocolError };
-export type Result_41 = { 'Ok' : CkSolIcpPayment } |
+export type Result_42 = { 'Ok' : CkSolIcpPayment } |
   { 'Err' : string };
-export type Result_42 = { 'Ok' : QuarantinedReceiptView } |
+export type Result_43 = { 'Ok' : ThreeUsdRepaymentReceipt } |
+  { 'Err' : ProtocolError };
+export type Result_44 = { 'Ok' : QuarantinedReceiptView } |
   { 'Err' : XrplIcusdError };
-export type Result_43 = { 'Ok' : RedemptionResult } |
+export type Result_45 = { 'Ok' : RedemptionResult } |
   { 'Err' : RedemptionError };
-export type Result_44 = { 'Ok' : ReserveRedemptionResult } |
+export type Result_46 = { 'Ok' : ReserveRedemptionResult } |
   { 'Err' : ProtocolError };
-export type Result_45 = { 'Ok' : ChainHotWalletBalanceRefresh } |
+export type Result_47 = { 'Ok' : ChainHotWalletBalanceRefresh } |
   { 'Err' : ProtocolError };
-export type Result_46 = { 'Ok' : SpBurnRefundReceipt } |
+export type Result_48 = { 'Ok' : SpBurnRefundReceipt } |
   { 'Err' : ProtocolError };
-export type Result_47 = { 'Ok' : RepayAndCloseSuccess } |
+export type Result_49 = { 'Ok' : RepayAndCloseSuccess } |
   { 'Err' : ProtocolError };
-export type Result_48 = { 'Ok' : ThreeUsdReserveIngressV2StatusView } |
-  { 'Err' : ProtocolError };
-export type Result_49 = { 'Ok' : IssuerSetupStatus } |
-  { 'Err' : XrplIcusdError };
 export type Result_5 = { 'Ok' : Array<[Principal, string]> } |
   { 'Err' : ProtocolError };
-export type Result_50 = { 'Ok' : Uint8Array | number[] } |
+export type Result_50 = { 'Ok' : ThreeUsdReserveIngressV2StatusView } |
   { 'Err' : ProtocolError };
-export type Result_51 = { 'Ok' : SpLiquidationReceipt } |
-  { 'Err' : ProtocolError };
-export type Result_52 = { 'Ok' : StabilityPoolLiquidationResult } |
-  { 'Err' : ProtocolError };
-export type Result_53 = { 'Ok' : ChainStabilityPoolLiquidationResult } |
-  { 'Err' : ProtocolError };
-export type Result_54 = { 'Ok' : XrpSpAbsorbResult } |
-  { 'Err' : ProtocolError };
-export type Result_55 = { 'Ok' : XrpSpAbsorbPreflight } |
-  { 'Err' : ProtocolError };
-export type Result_56 = { 'Ok' : XrpSpAbsorbStatus } |
-  { 'Err' : ProtocolError };
-export type Result_57 = { 'Ok' : bigint } |
-  { 'Err' : string };
-export type Result_58 = { 'Ok' : number } |
-  { 'Err' : ProtocolError };
-export type Result_59 = { 'Ok' : Account } |
+export type Result_51 = { 'Ok' : IssuerSetupStatus } |
   { 'Err' : XrplIcusdError };
+export type Result_52 = { 'Ok' : Uint8Array | number[] } |
+  { 'Err' : ProtocolError };
+export type Result_53 = { 'Ok' : SpLiquidationReceipt } |
+  { 'Err' : ProtocolError };
+export type Result_54 = { 'Ok' : StabilityPoolLiquidationResult } |
+  { 'Err' : ProtocolError };
+export type Result_55 = { 'Ok' : ChainStabilityPoolLiquidationResult } |
+  { 'Err' : ProtocolError };
+export type Result_56 = { 'Ok' : XrpSpAbsorbResult } |
+  { 'Err' : ProtocolError };
+export type Result_57 = { 'Ok' : XrpSpAbsorbPreflight } |
+  { 'Err' : ProtocolError };
+export type Result_58 = { 'Ok' : XrpSpAbsorbStatus } |
+  { 'Err' : ProtocolError };
+export type Result_59 = { 'Ok' : bigint } |
+  { 'Err' : string };
 export type Result_6 = { 'Ok' : SuccessWithFee } |
   { 'Err' : ProtocolError };
+export type Result_60 = { 'Ok' : number } |
+  { 'Err' : ProtocolError };
+export type Result_61 = { 'Ok' : Account } |
+  { 'Err' : XrplIcusdError };
 export type Result_7 = { 'Ok' : OperationView } |
   { 'Err' : XrplIcusdError };
 export type Result_8 = { 'Ok' : BotLiquidationResult } |
@@ -2197,6 +2202,44 @@ export type ThreeUsdRefundResolution = {
   };
 export type ThreeUsdRefundSource = { 'DefaultAccount' : null } |
   { 'LegacyHashedReserve' : null };
+export interface ThreeUsdRepaymentArg {
+  'max_three_usd_e8s' : bigint,
+  'operation_id' : bigint,
+  'vault_id' : bigint,
+  'ledger' : Principal,
+  'min_debt_reduction_e8s' : bigint,
+}
+export interface ThreeUsdRepaymentPayment {
+  'operation_id' : bigint,
+  'amount_e8s' : bigint,
+  'ledger' : Principal,
+}
+export type ThreeUsdRepaymentPhase = { 'Rejected' : null } |
+  { 'NeedsReconciliation' : null } |
+  { 'Submitted' : null } |
+  { 'Completed' : null };
+export interface ThreeUsdRepaymentQuote {
+  'max_three_usd_e8s' : bigint,
+  'owner' : Principal,
+  'vault_id' : bigint,
+  'three_usd_amount_e8s' : bigint,
+  'ledger_fee_e8s' : bigint,
+  'debt_reduction_e8s' : bigint,
+  'ledger' : Principal,
+  'expires_at_ns' : bigint,
+  'virtual_price_e18' : bigint,
+  'debt_e8s' : bigint,
+}
+export interface ThreeUsdRepaymentReceipt {
+  'block_index' : [] | [bigint],
+  'operation_id' : bigint,
+  'vault_id' : bigint,
+  'error' : [] | [string],
+  'three_usd_amount_e8s' : bigint,
+  'debt_reduction_e8s' : bigint,
+  'ledger' : Principal,
+  'phase' : ThreeUsdRepaymentPhase,
+}
 export interface ThreeUsdReserveCollateralPayout {
   'destination' : Account,
   'source' : Account,
@@ -2543,6 +2586,7 @@ export interface UpdateChainConfigArg {
 export interface UpgradeArg {
   'mode' : [] | [Mode],
   'description' : [] | [string],
+  'preserve_sp_liquidation_pause' : [] | [boolean],
 }
 export interface Vault {
   'collateral_amount' : bigint,
@@ -2957,6 +3001,10 @@ export interface _SERVICE {
     [],
     Array<PendingIcusdRefundView>
   >,
+  'get_my_three_usd_repayment' : ActorMethod<
+    [],
+    [] | [ThreeUsdRepaymentReceipt]
+  >,
   'get_my_xrp_claims' : ActorMethod<[], Array<[bigint, XrpClaim]>>,
   'get_my_xrp_open_permit' : ActorMethod<[], boolean>,
   'get_my_xrp_pending_deposits' : ActorMethod<
@@ -3058,26 +3106,27 @@ export interface _SERVICE {
     Array<[Principal, CollateralStatus]>
   >,
   'get_three_pool_canister' : ActorMethod<[], [] | [Principal]>,
+  'get_three_usd_repayment_quote' : ActorMethod<[bigint, bigint], Result_23>,
   'get_three_usd_reserve_ingress_enabled' : ActorMethod<[], boolean>,
   'get_three_usd_reserve_inventory_page' : ActorMethod<
     [[] | [ThreeUsdReserveInventoryCursor], number],
-    Result_23
+    Result_24
   >,
   'get_treasury_principal' : ActorMethod<[], [] | [Principal]>,
   'get_treasury_stats' : ActorMethod<[], TreasuryStats>,
-  'get_unsupported_icrc_receipts' : ActorMethod<[], Result_24>,
+  'get_unsupported_icrc_receipts' : ActorMethod<[], Result_25>,
   'get_vault_count' : ActorMethod<[], bigint>,
   'get_vault_history' : ActorMethod<[bigint], Array<[bigint, Event]>>,
   'get_vault_history_paged' : ActorMethod<
     [bigint, bigint, bigint],
     GetEventsFilteredResponse
   >,
-  'get_vault_interest_rate' : ActorMethod<[bigint], Result_25>,
-  'get_vault_operation_status' : ActorMethod<[], Result_26>,
+  'get_vault_interest_rate' : ActorMethod<[bigint], Result_26>,
+  'get_vault_operation_status' : ActorMethod<[], Result_27>,
   'get_vaults' : ActorMethod<[[] | [Principal]], Array<CandidVault>>,
   'get_vaults_page' : ActorMethod<[bigint, bigint], VaultsPageResponse>,
   'get_xrp_claims' : ActorMethod<[], Array<[bigint, XrpClaim]>>,
-  'get_xrp_open_permits' : ActorMethod<[], Result_27>,
+  'get_xrp_open_permits' : ActorMethod<[], Result_28>,
   'get_xrp_pending_deposits' : ActorMethod<
     [],
     Array<[bigint, XrpPendingDeposit]>
@@ -3086,19 +3135,19 @@ export interface _SERVICE {
   'get_xrp_schnorr_key_name' : ActorMethod<[], string>,
   'get_xrp_vault_deposit_address' : ActorMethod<
     [bigint, [] | [bigint]],
-    Result_28
+    Result_29
   >,
   'get_xrpl_icusd_config' : ActorMethod<[], PublicXrplIcusdConfig>,
-  'get_xrpl_icusd_coverage' : ActorMethod<[], Result_29>,
-  'get_xrpl_overflow_evidence' : ActorMethod<[], Result_30>,
-  'get_xrpl_quarantined_receipts' : ActorMethod<[], Result_30>,
-  'grant_xrp_open_permit' : ActorMethod<[Principal], Result_31>,
+  'get_xrpl_icusd_coverage' : ActorMethod<[], Result_30>,
+  'get_xrpl_overflow_evidence' : ActorMethod<[], Result_31>,
+  'get_xrpl_quarantined_receipts' : ActorMethod<[], Result_31>,
+  'grant_xrp_open_permit' : ActorMethod<[Principal], Result_32>,
   'harvest_chain_interest' : ActorMethod<[number], Result>,
   'http_request' : ActorMethod<[HttpRequest], HttpResponse_1>,
   'icrc10_supported_standards' : ActorMethod<[], Array<StandardRecord>>,
   'icrc21_canister_call_consent_message' : ActorMethod<
     [ConsentMessageRequest],
-    Result_32
+    Result_33
   >,
   'icrc28_trusted_origins' : ActorMethod<[], Icrc28TrustedOriginsResponse>,
   'issue_xrpl_from_canonical' : ActorMethod<[IssueFromCanonicalArg], Result_7>,
@@ -3120,32 +3169,32 @@ export interface _SERVICE {
     [VaultIntent, Uint8Array | number[]],
     Result
   >,
-  'open_solana_vault' : ActorMethod<[bigint, bigint, string], Result_33>,
-  'open_vault' : ActorMethod<[bigint, [] | [Principal]], Result_34>,
+  'open_solana_vault' : ActorMethod<[bigint, bigint, string], Result_34>,
+  'open_vault' : ActorMethod<[bigint, [] | [Principal]], Result_35>,
   'open_vault_and_borrow' : ActorMethod<
     [bigint, bigint, [] | [Principal]],
-    Result_34
+    Result_35
   >,
   'open_vault_and_borrow_v2' : ActorMethod<
     [OpenVaultAndBorrowV2Args],
-    Result_34
+    Result_35
   >,
-  'open_vault_v2' : ActorMethod<[OpenVaultV2Args], Result_34>,
+  'open_vault_v2' : ActorMethod<[OpenVaultV2Args], Result_35>,
   'open_vault_with_deposit' : ActorMethod<
     [bigint, [] | [Principal]],
-    Result_34
+    Result_35
   >,
-  'open_xrp_vault' : ActorMethod<[], Result_35>,
-  'operator_recover_pending_payout' : ActorMethod<[bigint], Result_36>,
+  'open_xrp_vault' : ActorMethod<[], Result_36>,
+  'operator_recover_pending_payout' : ActorMethod<[bigint], Result_37>,
   'partial_liquidate_vault' : ActorMethod<[VaultArg], Result_6>,
   'partial_repay_to_vault' : ActorMethod<[VaultArg], Result>,
-  'prepare_legacy_sp_burn_compensation' : ActorMethod<[bigint], Result_37>,
-  'prepare_redemption_offer' : ActorMethod<[bigint], Result_38>,
+  'prepare_legacy_sp_burn_compensation' : ActorMethod<[bigint], Result_38>,
+  'prepare_redemption_offer' : ActorMethod<[bigint], Result_39>,
   'prepare_vault51_nicp_redemption' : ActorMethod<
     [PrepareNicpRedemption],
     Result_4
   >,
-  'prepare_xrpl_repayment' : ActorMethod<[PrepareRepaymentArg], Result_39>,
+  'prepare_xrpl_repayment' : ActorMethod<[PrepareRepaymentArg], Result_40>,
   'provide_liquidity' : ActorMethod<[bigint], Result>,
   'rearm_unsent_legacy_three_usd_refund' : ActorMethod<[bigint], Result_1>,
   'rearm_unsent_v2_default_account_refund' : ActorMethod<[bigint], Result_1>,
@@ -3153,14 +3202,14 @@ export interface _SERVICE {
     [bigint, bigint],
     Result_1
   >,
-  'reconcile_chain_supply' : ActorMethod<[number], Result_40>,
+  'reconcile_chain_supply' : ActorMethod<[number], Result_41>,
   'reconcile_cksol_icp_funding_from_block' : ActorMethod<
     [bigint, bigint],
-    Result_41
+    Result_42
   >,
   'reconcile_held_sp_interest_receipt' : ActorMethod<
     [PendingStabilityPoolInterestNotification, Uint8Array | number[]],
-    Result_31
+    Result_32
   >,
   'reconcile_legacy_three_usd_refund_candidate_block' : ActorMethod<
     [bigint, bigint],
@@ -3183,6 +3232,7 @@ export interface _SERVICE {
     Result_1
   >,
   'reconcile_reserve_redemption' : ActorMethod<[[] | [bigint]], Result_1>,
+  'reconcile_three_usd_repayment' : ActorMethod<[bigint, bigint], Result_43>,
   'reconcile_three_usd_reserve_ingress_candidate_block' : ActorMethod<
     [bigint, bigint, bigint],
     Result_1
@@ -3202,43 +3252,47 @@ export interface _SERVICE {
     Result_1
   >,
   'reconcile_xrpl_borrow_mint' : ActorMethod<[bigint, bigint], Result_7>,
-  'reconcile_xrpl_overflow_receipt' : ActorMethod<[string], Result_42>,
-  'reconcile_xrpl_quarantined_receipt' : ActorMethod<[string], Result_42>,
+  'reconcile_xrpl_overflow_receipt' : ActorMethod<[string], Result_44>,
+  'reconcile_xrpl_quarantined_receipt' : ActorMethod<[string], Result_44>,
   'recover_cksol_deposit_id' : ActorMethod<[Principal, bigint], Result_10>,
-  'recover_pending_payout' : ActorMethod<[bigint], Result_31>,
-  'recover_pending_transfer' : ActorMethod<[bigint], Result_31>,
+  'recover_pending_payout' : ActorMethod<[bigint], Result_32>,
+  'recover_pending_transfer' : ActorMethod<[bigint], Result_32>,
   'recover_stuck_chain_vault' : ActorMethod<[number, bigint], Result_1>,
   'redeem_collateral' : ActorMethod<[Principal, bigint], Result_6>,
   'redeem_icp' : ActorMethod<[bigint], Result_6>,
-  'redeem_quoted' : ActorMethod<[RedeemQuotedRequest], Result_43>,
-  'redeem_reserves' : ActorMethod<[bigint, [] | [Principal]], Result_44>,
-  'refresh_chain_hot_wallet_balance' : ActorMethod<[number], Result_45>,
+  'redeem_quoted' : ActorMethod<[RedeemQuotedRequest], Result_45>,
+  'redeem_reserves' : ActorMethod<[bigint, [] | [Principal]], Result_46>,
+  'refresh_chain_hot_wallet_balance' : ActorMethod<[number], Result_47>,
   'refresh_vault51_redemption_claim' : ActorMethod<[], Result_4>,
   'refund_stability_pool_burn' : ActorMethod<
     [bigint, bigint, SpWritedownProof],
-    Result_46
+    Result_48
   >,
   'register_chain' : ActorMethod<[RegisterChainArg], Result_1>,
   'register_ckdoge_collateral' : ActorMethod<[], Result_1>,
   'register_cksol_collateral' : ActorMethod<[], Result_1>,
   'register_xrp_collateral' : ActorMethod<[], Result_1>,
-  'repay_and_close_vault' : ActorMethod<[VaultArg], Result_47>,
+  'repay_and_close_vault' : ActorMethod<[VaultArg], Result_49>,
   'repay_to_vault' : ActorMethod<[VaultArg], Result>,
   'repay_to_vault_with_stable' : ActorMethod<[VaultArgWithToken], Result>,
+  'repay_to_vault_with_three_usd' : ActorMethod<
+    [ThreeUsdRepaymentArg],
+    Result_43
+  >,
   'reset_bot_budget' : ActorMethod<[bigint], Result_1>,
   'resolve_pending_treasury_stable_transfer' : ActorMethod<[bigint], Result_1>,
   'resolve_stuck_settlement_op' : ActorMethod<[number, bigint], Result_1>,
   'resolve_xrpl_claim' : ActorMethod<[ResolveClaimArg], Result_7>,
-  'resume_cksol_icp_payment' : ActorMethod<[bigint], Result_41>,
+  'resume_cksol_icp_payment' : ActorMethod<[bigint], Result_42>,
   'resume_xrpl_operation' : ActorMethod<[bigint], Result_7>,
   'retire_stability_pool_liquidate_with_reserves_v2' : ActorMethod<
     [bigint, bigint, bigint, bigint, Principal],
-    Result_48
+    Result_50
   >,
   'retry_pending_borrow_fee_mint' : ActorMethod<[bigint], Result_1>,
   'retry_xrpl_fee_mint' : ActorMethod<[bigint], Result_7>,
-  'revoke_xrp_open_permit' : ActorMethod<[Principal], Result_31>,
-  'run_xrpl_issuer_setup_step' : ActorMethod<[], Result_49>,
+  'revoke_xrp_open_permit' : ActorMethod<[Principal], Result_32>,
+  'run_xrpl_issuer_setup_step' : ActorMethod<[], Result_51>,
   'set_amm1_canister' : ActorMethod<[Principal], Result_1>,
   'set_amm1_pool_id' : ActorMethod<[string], Result_1>,
   'set_borrowing_fee' : ActorMethod<[number], Result_1>,
@@ -3397,43 +3451,43 @@ export interface _SERVICE {
   'solana_get_balance' : ActorMethod<[string], Result>,
   'solana_get_mint_supply' : ActorMethod<[], Result>,
   'solana_settlement_address' : ActorMethod<[], Result_2>,
-  'solana_sign_test_transfer' : ActorMethod<[string, bigint], Result_50>,
+  'solana_sign_test_transfer' : ActorMethod<[string, bigint], Result_52>,
   'stability_pool_cancel_liquidation' : ActorMethod<
     [Uint8Array | number[]],
-    Result_51
+    Result_53
   >,
   'stability_pool_cancel_liquidation_bound' : ActorMethod<
     [SpLiquidationRequest, Principal],
-    Result_51
+    Result_53
   >,
   'stability_pool_execute_liquidation' : ActorMethod<
     [Uint8Array | number[]],
-    Result_51
+    Result_53
   >,
-  'stability_pool_liquidate' : ActorMethod<[bigint, bigint], Result_52>,
+  'stability_pool_liquidate' : ActorMethod<[bigint, bigint], Result_54>,
   'stability_pool_liquidate_chain_vault' : ActorMethod<
     [bigint, bigint, SpWritedownProof],
-    Result_53
+    Result_55
   >,
   'stability_pool_liquidate_debt_burned' : ActorMethod<
     [bigint, bigint, SpWritedownProof],
-    Result_52
+    Result_54
   >,
   'stability_pool_liquidate_with_reserves' : ActorMethod<
     [bigint, bigint, bigint, Principal],
-    Result_52
+    Result_54
   >,
   'stability_pool_liquidate_with_reserves_v2' : ActorMethod<
     [bigint, bigint, bigint, bigint, Principal],
-    Result_52
+    Result_54
   >,
   'stability_pool_liquidate_xrp_vault' : ActorMethod<
     [XrpSpAbsorbRequest],
-    Result_54
+    Result_56
   >,
   'stability_pool_liquidation_status' : ActorMethod<
     [Uint8Array | number[]],
-    Result_51
+    Result_53
   >,
   'stability_pool_preflight_chain_absorb' : ActorMethod<
     [bigint, bigint],
@@ -3441,27 +3495,27 @@ export interface _SERVICE {
   >,
   'stability_pool_preflight_xrp_absorb' : ActorMethod<
     [bigint, bigint],
-    Result_55
+    Result_57
   >,
   'stability_pool_prepare_liquidation' : ActorMethod<
     [SpLiquidationRequest],
-    Result_51
+    Result_53
   >,
   'stability_pool_reconcile_liquidation_payment' : ActorMethod<
     [Uint8Array | number[], bigint],
-    Result_51
+    Result_53
   >,
   'stability_pool_reconcile_liquidation_payout' : ActorMethod<
     [Uint8Array | number[], bigint],
-    Result_51
+    Result_53
   >,
   'stability_pool_reconcile_liquidation_protocol_fee' : ActorMethod<
     [Uint8Array | number[], bigint],
-    Result_51
+    Result_53
   >,
   'stability_pool_release_xrp_absorb_preflight' : ActorMethod<
     [bigint, bigint],
-    Result_31
+    Result_32
   >,
   'stability_pool_settle_xrp_claim' : ActorMethod<
     [bigint, Principal, string, [] | [number]],
@@ -3469,26 +3523,26 @@ export interface _SERVICE {
   >,
   'stability_pool_xrp_absorb_status' : ActorMethod<
     [XrpSpAbsorbRequest],
-    Result_56
+    Result_58
   >,
   'stability_pool_xrp_claim_outstanding' : ActorMethod<
     [bigint, Principal],
-    Result_31
+    Result_32
   >,
-  'start_cksol_deposit' : ActorMethod<[], Result_57>,
+  'start_cksol_deposit' : ActorMethod<[], Result_59>,
   'start_cksol_deposit_paid' : ActorMethod<[bigint, bigint], Result_9>,
   'start_cksol_deposit_with_icp' : ActorMethod<
     [bigint, bigint, bigint, bigint, bigint],
-    Result_41
+    Result_42
   >,
-  'submit_burn_proof' : ActorMethod<[number, string], Result_58>,
+  'submit_burn_proof' : ActorMethod<[number, string], Result_60>,
   'sweep_xrp_pending_open' : ActorMethod<[bigint], Result_1>,
   'unfreeze_protocol' : ActorMethod<[], Result_1>,
   'update_collateral_config' : ActorMethod<
     [Principal, CollateralConfig],
     Result_1
   >,
-  'verify_xrpl_icusd_minting_account' : ActorMethod<[], Result_59>,
+  'verify_xrpl_icusd_minting_account' : ActorMethod<[], Result_61>,
   'withdraw_and_close_vault' : ActorMethod<[bigint], Result_11>,
   'withdraw_chain_collateral' : ActorMethod<[bigint, bigint, string], Result_1>,
   'withdraw_chain_collateral_evm' : ActorMethod<
