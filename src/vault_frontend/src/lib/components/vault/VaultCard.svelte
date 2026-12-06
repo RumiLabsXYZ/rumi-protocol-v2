@@ -1348,13 +1348,6 @@
                     Keep vault open
                   </button>
                 </div>
-                <span class="repay-close-hint">
-                  {#if closeOnFullRepay}
-                    Repays all debt, returns your {collateralSymbol}, and closes the vault.
-                  {:else}
-                    Repays all debt and leaves the vault open with {collateralSymbol} deposited.
-                  {/if}
-                </span>
               {:else if isNativeXrp && fullIcusdRepayWithCollateral}
                 <span class="repay-close-hint">
                   After repayment, choose the XRP receiving address for your withdrawal claim. The vault stays open with its XRP account reserve.
