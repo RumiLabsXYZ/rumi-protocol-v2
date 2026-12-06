@@ -1,0 +1,14 @@
+{
+  "pr": 679,
+  "head": "292231723318727970cb9fe9ba1099623c1b2820",
+  "requiredChecksPassed": true,
+  "merged": true,
+  "mergeCommit": "3d840391527a572b4646c8f4629803180c4458fe",
+  "mergedAt": "2026-12-06T05:40:30Z",
+  "tree": "c0c9259a94b288519eafd58778dc03c7f335de5d",
+  "ciRun": 47613759244,
+  "ciAttempt": 1,
+  "productionSource": "43056c653a78f711588a01324a0e2857484c8379",
+  "frontendBuildInputsEqualProductionSource": true,
+  "noBackendImplementationChange": true
+}

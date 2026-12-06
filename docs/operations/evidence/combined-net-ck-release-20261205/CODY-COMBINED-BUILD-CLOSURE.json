@@ -1,0 +1,14 @@
+{
+  "originalRecordSHA256": "5fefa17f2e42c9d5338cc9779331de9516fc63c76fabb10e773f96befd9275ae",
+  "record": {
+    "at": "2026-12-06T05:33:21.194894+00:00",
+    "state": "COMBINED_BUILD_NATIVE_PASS_CLOSED",
+    "native": 0,
+    "source": "43056c653a78f711588a01324a0e2857484c8379",
+    "ownedGroupsIndependentlyAbsent": [
+      60335
+    ],
+    "rawLogSHA256": "ba351ab26770b3e5a6b541ff27dae4bfd43cc263a218ce5c4e21ce13e63c4bfa",
+    "oneBuildOnly": true
+  }
+}

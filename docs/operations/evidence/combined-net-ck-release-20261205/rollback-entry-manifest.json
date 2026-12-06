@@ -1,0 +1,53 @@
+{
+  "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+  "sourceVersion": "1796448370733",
+  "activationHeld": true,
+  "restorationOnlyAfterSeparatelyApprovedExecution": true,
+  "sets": [
+    {
+      "key": "/index.html",
+      "encoding": "br",
+      "file": "rollback-entry/20cf5e08f094e79e535b015e847b5f0e8bdcd36b9f18e478b614122371124d28.bin",
+      "bytes": 767,
+      "sha256": "08556907d7fd06d0115c4d3516114f3d8182b60ceb90878bd612ba1de751d52b"
+    },
+    {
+      "key": "/index.html",
+      "encoding": "gzip",
+      "file": "rollback-entry/cc417cfe27ac56a4eeb0c7ef3c3460985a1b2c9bd8f3e4469895ace5507a9def.bin",
+      "bytes": 945,
+      "sha256": "5424dc3c913bf0253313fda40a5723e8f79a8730dafd955bac391349ef08f9c1"
+    },
+    {
+      "key": "/index.html",
+      "encoding": "identity",
+      "file": "rollback-entry/cbc23978e2b8d8518939c8b55df81d386291301456a149bda62f3abbeb230f8b.bin",
+      "bytes": 3971,
+      "sha256": "ade306c7d1ead5fbd486a7f9c771ce336545ccba26d753ca44915763d2a97c6d"
+    },
+    {
+      "key": "/_app/version.json",
+      "encoding": "br",
+      "file": "rollback-entry/f768928d4125737b3f45b00437bcf64fcacd01787aef52fb5f65cbf4cb7f6534.bin",
+      "bytes": 29,
+      "sha256": "4c879151e8abd32d0b4ca448112cbb9927f362a2b891fa7c094b65bf21eadddf"
+    },
+    {
+      "key": "/_app/version.json",
+      "encoding": "gzip",
+      "file": "rollback-entry/d589742ef579812e89287f61a3e03c4b34482603928ad6f2be4c5d9efb5626fb.bin",
+      "bytes": 47,
+      "sha256": "b9463becf17bbe416a53a8edd5e65f8a3fbd1558aa699c631f3f6792e761f8b8"
+    },
+    {
+      "key": "/_app/version.json",
+      "encoding": "identity",
+      "file": "rollback-entry/5fc6affb70636a812e51e71e1137328fa176712076a2d326c8696c0f24748453.bin",
+      "bytes": 27,
+      "sha256": "1b61cfc558f0030783c079f58a4024f591f507151dcbca6a4c2989b5d121bf82"
+    }
+  ],
+  "deletes": 0,
+  "unsets": 0,
+  "propertyChanges": 0
+}

@@ -1,0 +1,68 @@
+{
+  "pass": true,
+  "base": "270fd2945b2217fe1960c99090018282087893b0",
+  "head": "292231723318727970cb9fe9ba1099623c1b2820",
+  "tree": "c0c9259a94b288519eafd58778dc03c7f335de5d",
+  "buildSource": "43056c653a78f711588a01324a0e2857484c8379",
+  "exactBuildInputSubtrees": [
+    {
+      "path": "src/vault_frontend",
+      "gitObject": "d966253ffc80f5571bd4672ce20d806fbd878336"
+    },
+    {
+      "path": "src/declarations",
+      "gitObject": "fbff10c86ffb3110fb9dca756050a78ed5d86244"
+    },
+    {
+      "path": "scripts",
+      "gitObject": "5f5bd567dedc872a0ee32a514c74805813b0ced1"
+    },
+    {
+      "path": "package.json",
+      "gitObject": "bfceabcb750671f8ca43f1510ba03b4a9e18c210"
+    },
+    {
+      "path": "package-lock.json",
+      "gitObject": "2aaa07de3caa1c39599098945229a94308606dab"
+    }
+  ],
+  "changedPaths": [
+    "src/declarations/rumi_points_season2/rumi_points_season2.did",
+    "src/declarations/rumi_points_season2/rumi_points_season2.did.d.ts",
+    "src/declarations/rumi_points_season2/rumi_points_season2.did.js",
+    "src/declarations/rumi_protocol_backend/rumi_protocol_backend.did",
+    "src/declarations/rumi_protocol_backend/rumi_protocol_backend.did.d.ts",
+    "src/declarations/rumi_protocol_backend/rumi_protocol_backend.did.js",
+    "src/vault_frontend/src/lib/components/layout/PositionStrip.rendered.spec.ts",
+    "src/vault_frontend/src/lib/components/layout/PositionStrip.svelte",
+    "src/vault_frontend/src/lib/components/layout/positionPools.spec.ts",
+    "src/vault_frontend/src/lib/components/layout/positionPools.ts",
+    "src/vault_frontend/src/lib/components/points/CurrentSeasonStatus.svelte",
+    "src/vault_frontend/src/lib/components/points/SeasonBar.svelte",
+    "src/vault_frontend/src/lib/components/vault/ThreeUsdRepayment.svelte",
+    "src/vault_frontend/src/lib/components/vault/VaultCard.repay.spec.ts",
+    "src/vault_frontend/src/lib/components/vault/VaultCard.repayRefresh.spec.ts",
+    "src/vault_frontend/src/lib/components/vault/VaultCard.svelte",
+    "src/vault_frontend/src/lib/components/vault/XrpWithdrawalClaims.spec.ts",
+    "src/vault_frontend/src/lib/config.ts",
+    "src/vault_frontend/src/lib/services/currentSeasonService.test.ts",
+    "src/vault_frontend/src/lib/services/currentSeasonService.ts",
+    "src/vault_frontend/src/lib/services/protocol.ts",
+    "src/vault_frontend/src/lib/services/protocol/apiClient.repay.spec.ts",
+    "src/vault_frontend/src/lib/services/protocol/apiClient.ts",
+    "src/vault_frontend/src/lib/services/threeUsdRepayment.ts",
+    "src/vault_frontend/src/lib/utils/currentSeason.test.ts",
+    "src/vault_frontend/src/lib/utils/currentSeason.ts",
+    "src/vault_frontend/src/lib/utils/repayLimits.spec.ts",
+    "src/vault_frontend/src/lib/utils/repayLimits.ts",
+    "src/vault_frontend/src/routes/points/+page.svelte",
+    "src/vault_frontend/src/routes/vaults/+page.svelte"
+  ],
+  "frontendDeclarationPreservationFiles": 6,
+  "backendImplementationChanges": 0,
+  "cargoWorkflowDependencyChanges": 0,
+  "expectedWorkflow": ".github/workflows/frontend-validation.yml",
+  "expectedJob": "frontend",
+  "workflowSHA256": "370b2381c8e40fd6deb3e13f7bbdddeef4ce13dcb1dfb4321c4ed77a376e7947",
+  "hostedCIStarted": false
+}

@@ -1,0 +1,134 @@
+{
+  "pass": true,
+  "assetMutationCalls": 9,
+  "operations": [
+    {
+      "step": "stage-create-batch",
+      "native": 0,
+      "method": "create_batch",
+      "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+      "argumentBytes": 9,
+      "argumentSHA256": "8a0498d93b8d76da62759d63ce3c0bda2e82cde93f08230e7d1b835b583b6f52",
+      "startedAt": "2026-12-06T05:43:39.793175+00:00",
+      "finishedAt": "2026-12-06T05:43:41.008120+00:00",
+      "typedReplyReceived": true,
+      "stdoutSHA256": "02d50a2ab59e08b5020ff07ae930e3ec9e75c253d1161ab03986042a74411920"
+    },
+    {
+      "step": "stage-chunks-01",
+      "native": 0,
+      "method": "create_chunks",
+      "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+      "argumentBytes": 1400112,
+      "argumentSHA256": "f3d87815406577a6e6a0f2f99d2ef50c052dd7fa0d67fab6d09b1d66480f5a55",
+      "startedAt": "2026-12-06T05:43:41.051009+00:00",
+      "finishedAt": "2026-12-06T05:43:45.278675+00:00",
+      "typedReplyReceived": true,
+      "stdoutSHA256": "f284c695fc3c7198eef34ff1fdde4cf9519c149c59ded249e0b0e851713b546c"
+    },
+    {
+      "step": "stage-chunks-02",
+      "native": 0,
+      "method": "create_chunks",
+      "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+      "argumentBytes": 1400183,
+      "argumentSHA256": "8e8da5891c67246bc1965a9a201121def984712fa05b2e4571be47f8012c67e7",
+      "startedAt": "2026-12-06T05:43:45.366944+00:00",
+      "finishedAt": "2026-12-06T05:43:49.960707+00:00",
+      "typedReplyReceived": true,
+      "stdoutSHA256": "1c86137dd7ae9124402151f68c30fbb199ec72e3d0974549ca168b656f56828a"
+    },
+    {
+      "step": "stage-chunks-03",
+      "native": 0,
+      "method": "create_chunks",
+      "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+      "argumentBytes": 1395248,
+      "argumentSHA256": "fa6628057b8134952ee3203ebe14e31e5930fb848bc3f9d051cf1e2677f9d2b7",
+      "startedAt": "2026-12-06T05:43:50.021271+00:00",
+      "finishedAt": "2026-12-06T05:43:58.419511+00:00",
+      "typedReplyReceived": true,
+      "stdoutSHA256": "1e4df3f47c5e742377599838289fb01e01b7d74b4a25a3decf7c54ac95ef5bd3"
+    },
+    {
+      "step": "stage-chunks-04",
+      "native": 0,
+      "method": "create_chunks",
+      "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+      "argumentBytes": 234644,
+      "argumentSHA256": "892c6520ac9e0efffad0e6f12fd8aa38267ba8a860ef95a0b40aec7bb8bd4b29",
+      "startedAt": "2026-12-06T05:43:58.465153+00:00",
+      "finishedAt": "2026-12-06T05:44:01.008131+00:00",
+      "typedReplyReceived": true,
+      "stdoutSHA256": "62c7ab005fadf289d5edf7190bacc46770e8332446b6e331413dca327eccdc18"
+    },
+    {
+      "step": "stage-commit",
+      "native": 0,
+      "method": "commit_batch",
+      "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+      "argumentBytes": 166803,
+      "argumentSHA256": "85670b6ad04840accea18a6fc32306b08c0912f8ce3867bda67fc8b2c5c4f633",
+      "startedAt": "2026-12-06T05:44:14.157502+00:00",
+      "finishedAt": "2026-12-06T05:44:17.602204+00:00",
+      "typedReplyReceived": true,
+      "stdoutSHA256": "6641275621e47c1cc059ef06763901f785c2e9503377f0851785493e147a67f2"
+    },
+    {
+      "step": "activate-create-batch",
+      "native": 0,
+      "method": "create_batch",
+      "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+      "argumentBytes": 9,
+      "argumentSHA256": "8a0498d93b8d76da62759d63ce3c0bda2e82cde93f08230e7d1b835b583b6f52",
+      "startedAt": "2026-12-06T05:46:10.190474+00:00",
+      "finishedAt": "2026-12-06T05:46:11.905567+00:00",
+      "typedReplyReceived": true,
+      "stdoutSHA256": "7955da6cc65165a46103d9aed2746715e146ac98fabffdcd707bfc83669d9466"
+    },
+    {
+      "step": "activate-chunks-01",
+      "native": 0,
+      "method": "create_chunks",
+      "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+      "argumentBytes": 5904,
+      "argumentSHA256": "70416935c0e4460e7d240ed1ad10683b2f0e6ed0689035b5ba34aadf8e8b95c3",
+      "startedAt": "2026-12-06T05:46:11.945271+00:00",
+      "finishedAt": "2026-12-06T05:46:13.583652+00:00",
+      "typedReplyReceived": true,
+      "stdoutSHA256": "5849b669e507b54d12e01ffdc98bdc5872f511c8312ef7f0e7bb802de21737ba"
+    },
+    {
+      "step": "activate-commit",
+      "native": 0,
+      "method": "commit_batch",
+      "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+      "argumentBytes": 578,
+      "argumentSHA256": "980aab74174a2d8094b1044c8640f3e971ccfdba8b07970a3f43acfbce036290",
+      "startedAt": "2026-12-06T05:46:27.957517+00:00",
+      "finishedAt": "2026-12-06T05:46:29.539473+00:00",
+      "typedReplyReceived": true,
+      "stdoutSHA256": "6641275621e47c1cc059ef06763901f785c2e9503377f0851785493e147a67f2"
+    }
+  ],
+  "stage": {
+    "phase": "stage",
+    "batchId": "724",
+    "creates": 87,
+    "sets": 261,
+    "chunkCalls": 4,
+    "planSha256": "e98c5ad6b5c59c16f8dd90ffafac437c19ac2dd19c583957680fbabb06f66b32",
+    "typedCommitReply": true
+  },
+  "activation": {
+    "phase": "activate",
+    "batchId": "725",
+    "creates": 0,
+    "sets": 6,
+    "chunkCalls": 1,
+    "planSha256": "e98c5ad6b5c59c16f8dd90ffafac437c19ac2dd19c583957680fbabb06f66b32",
+    "typedCommitReply": true
+  },
+  "noRetryOrUnknownOutcome": true,
+  "rollbackNeeded": false
+}

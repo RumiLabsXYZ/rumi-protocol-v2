@@ -1,0 +1,58 @@
+{
+  "pass": true,
+  "source": "43056c653a78f711588a01324a0e2857484c8379",
+  "tree": "d546f9ee5b4590b102f1298c291c339bddb57426",
+  "servedBase": "3c0f4876df7556c68cbd3d1f0c827775f999635c",
+  "exactNetFiles": [
+    {
+      "path": "src/vault_frontend/src/lib/components/layout/PositionStrip.rendered.spec.ts",
+      "sha256": "daf16dd90f77dae6bf44b5dc8875ca7a4e7c48ad6400d354b5692d5857b52fae"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/components/layout/PositionStrip.svelte",
+      "sha256": "edfe9227dd5c37c1cd98bf120e69644514454554a1d41cfb7de0c5c9f48429f3"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/components/layout/positionPools.spec.ts",
+      "sha256": "70721571e8cc826751e35c0137a12642223f12f23bb2fbb72488eaf733888f13"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/components/layout/positionPools.ts",
+      "sha256": "971746bc40529381abaa7bbe72c5fa99683e6218b11d3634ca40e6072c5bc6e4"
+    }
+  ],
+  "exactCkStableFiles": [
+    {
+      "path": "src/vault_frontend/src/lib/components/vault/VaultCard.repay.spec.ts",
+      "sha256": "99967dabe6ff769aea50187e5be589fee85c3e19cb41c6328e0094b3ed919a20"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/components/vault/VaultCard.repayRefresh.spec.ts",
+      "sha256": "df0d0f321ae1c2d5eafbceffc377335a52f02f2943746b4a78f691a3ae18c493"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/components/vault/VaultCard.svelte",
+      "sha256": "f3027e520c826d27f3732836a1b7d30b5473897eedffe8b6e8d1b2b579ad35bb"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/services/protocol/apiClient.repay.spec.ts",
+      "sha256": "015f9851f1df11ebdcb4bbe555b3719332944c5433bc79dc148b3ce6c3d50080"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/utils/repayLimits.spec.ts",
+      "sha256": "faf15670eb801a82a5f93dcffe5bc753c8c7d659408beb361e03c1d39a41ce01"
+    },
+    {
+      "path": "src/vault_frontend/src/lib/utils/repayLimits.ts",
+      "sha256": "0cca6687714f966df430a6572c85acb341478aac8f6765bc22eedbf10abe5d6f"
+    }
+  ],
+  "allOtherTrackedFilesIdenticalToServedSource": true,
+  "netTestsReused": 42,
+  "responsiveObservationsReused": 18,
+  "ckStableTestsReused": 91,
+  "newTestsRun": 0,
+  "backendSourceChanges": 0,
+  "privateRejectedPayloadUsed": false,
+  "privateExchangeNotRequired": true
+}

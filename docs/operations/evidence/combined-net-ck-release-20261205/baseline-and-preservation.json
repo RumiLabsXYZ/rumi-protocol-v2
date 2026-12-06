@@ -1,0 +1,20 @@
+{
+  "beforeKeys": 2509,
+  "beforeEncodings": 4708,
+  "afterKeys": 2596,
+  "afterEncodings": 4969,
+  "allOldKeysPropertiesAndUnplannedEncodingsPreserved": true,
+  "sourceBase": "3c0f4876df7556c68cbd3d1f0c827775f999635c",
+  "oldVersion": "1796448370733",
+  "newVersion": "1796535006608",
+  "originalBeforeInventorySHA256": "8d7634742de2a7978477ae9cd60978abc11610ed5f5ac703824fb52670e139f1",
+  "freshAdmissionInventorySHA256": "65be7bd8412ca16681e8172f00dcbc37b4e41658418fa0ab9261388a48a1ae03",
+  "permissionRolesChecked": [
+    "Commit"
+  ],
+  "explicitExistingPublisherConfirmed": true,
+  "actualExecutingPrincipalConfirmed": true,
+  "permissionChanges": 0,
+  "oldRollbackBodies": 6,
+  "oldRollbackBytes": 5786
+}

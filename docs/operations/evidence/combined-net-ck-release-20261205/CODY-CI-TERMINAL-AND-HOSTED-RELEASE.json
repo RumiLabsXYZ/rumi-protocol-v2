@@ -1,0 +1,20 @@
+{
+  "originalRecordSHA256": "9d98e991a941bd80d7a488b1905f41a6fe33abdb77591fb4a9bf74090042ff4f",
+  "record": {
+    "at": "2026-12-06T05:38:21.474651+00:00",
+    "state": "ONE_FRONTEND_CI_SUCCESS_ALL_JOBS_TERMINAL_HOSTED_RELEASED",
+    "PR": 679,
+    "run": 47613759244,
+    "attempt": 1,
+    "head": "292231723318727970cb9fe9ba1099623c1b2820",
+    "actualCheckout": "2d3c066471ddd69f21c2598af1a463b3397da821",
+    "tree": "c0c9259a94b288519eafd58778dc03c7f335de5d",
+    "oneHeadRunOneJob": true,
+    "job": "frontend",
+    "runner": "ubuntu-24.04",
+    "allTerminal": true,
+    "fullLogSHA256": "a12cf14704cfd38ffedab153520604f4e69b4195482c85516abe7ee031b7276c",
+    "sourceBuildInputsMatchCombined": true,
+    "noRerunPaidFallbackOrWalletAction": true
+  }
+}

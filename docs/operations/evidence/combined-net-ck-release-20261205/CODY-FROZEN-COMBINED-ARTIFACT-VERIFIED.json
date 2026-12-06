@@ -1,0 +1,13 @@
+{
+  "originalRecordSHA256": "3d062f25dba251deeab039e51733b3f69fd5e137fc9b6018d9604c0317d10c28",
+  "record": {
+    "at": "2026-12-06T05:36:24.264175+00:00",
+    "source": "43056c653a78f711588a01324a0e2857484c8379",
+    "sourceTree": "d546f9ee5b4590b102f1298c291c339bddb57426",
+    "version": "1796535006608",
+    "manifestSHA256": "34f3a293c564124421cc2703c9692b78e2ada1f348e0a2a4b911a7ef6b673ec6",
+    "allFrozenFilesIndependentlyRehashed": 763,
+    "indexSHA256": "6a106a5cc9ecd7944169198c4c7b1de2be4068107da00c6b75168793fb4d29f6",
+    "noArtifactMutationOrRuntime": true
+  }
+}

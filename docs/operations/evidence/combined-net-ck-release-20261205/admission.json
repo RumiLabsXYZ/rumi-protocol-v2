@@ -1,0 +1,67 @@
+{
+  "pass": true,
+  "admittedAt": "2026-12-06T05:41:38.515Z",
+  "source": "43056c653a78f711588a01324a0e2857484c8379",
+  "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+  "authorityUserMessage": "01a249ca-f348-7e30-81d0-544fcdf4e3a3",
+  "ciMerge": {
+    "pr": 679,
+    "head": "292231723318727970cb9fe9ba1099623c1b2820",
+    "requiredChecksPassed": true,
+    "merged": true,
+    "mergeCommit": "3d840391527a572b4646c8f4629803180c4458fe",
+    "mergedAt": "2026-12-06T05:40:30Z",
+    "tree": "c0c9259a94b288519eafd58778dc03c7f335de5d",
+    "ciRun": 47613759244,
+    "ciAttempt": 1,
+    "productionSource": "43056c653a78f711588a01324a0e2857484c8379",
+    "frontendBuildInputsEqualProductionSource": true,
+    "noBackendImplementationChange": true
+  },
+  "planSha256": "e98c5ad6b5c59c16f8dd90ffafac437c19ac2dd19c583957680fbabb06f66b32",
+  "manifestSha256": "34f3a293c564124421cc2703c9692b78e2ada1f348e0a2a4b911a7ef6b673ec6",
+  "executorHashes": [
+    {
+      "file": "common.mjs",
+      "sha256": "b7dcadc1fde039773a05eb74fcf15c5b300b5bf7b83a4c8d06821acea9e760ba"
+    },
+    {
+      "file": "execute.mjs",
+      "sha256": "21d458ad5ee825a526745ab26da6e17c1ab2159a34af2ad4158f09ac5062bdd4"
+    },
+    {
+      "file": "verify.mjs",
+      "sha256": "164d9a4a18c70d38cce1bb51170860a5b9ebafa1c68e3892d1a83dd3b092ed5a"
+    },
+    {
+      "file": "admit.mjs",
+      "sha256": "dfbc2f2c1a6859cbe8292a189c41e8c5e8ed7a4a860e99b54dd901c89baac730"
+    },
+    {
+      "file": "step.py",
+      "sha256": "d9d3778f237f1bce748d0cb142adb71c5666ece76998986407062e4882b7d1be"
+    },
+    {
+      "file": "frontend.did",
+      "sha256": "5156e5feb9ed528f0e08e23743172b630701f11278fb9133d94dbdf4fbe7855d"
+    },
+    {
+      "file": "frontend-live-idl.mjs",
+      "sha256": "20f32f0c55067d8f969b83e1f6f8d0fd7f4851298d4d37be0cc15ff75b70eebe"
+    }
+  ],
+  "filesVerified": 763,
+  "baselineKeys": 2509,
+  "baselineEncodings": 4708,
+  "publisher": "fd7h3-mgmok-dmojz-awmxl-k7eqn-37mcv-jjkxp-parnt-ehngl-l2z3m-kae",
+  "explicitCommitVerified": true,
+  "rollbackEncodingsVerified": 6,
+  "stageCreates": 87,
+  "stageSets": 261,
+  "activateSets": 6,
+  "uploads": 0,
+  "activation": 0,
+  "backendOrSpChanges": 0,
+  "permissionChanges": 0,
+  "walletOrFinancialActions": 0
+}

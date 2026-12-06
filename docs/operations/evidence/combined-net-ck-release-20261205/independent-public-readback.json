@@ -1,0 +1,48 @@
+{
+  "at": "2026-12-06T05:49:22.822027+00:00",
+  "passed": true,
+  "version": "1796535006608",
+  "source": "43056c653a78f711588a01324a0e2857484c8379",
+  "mergeCommit": "3d840391527a572b4646c8f4629803180c4458fe",
+  "sourcePR": 679,
+  "checks": [
+    {
+      "path": "/",
+      "bytes": 4042,
+      "sha256": "6a106a5cc9ecd7944169198c4c7b1de2be4068107da00c6b75168793fb4d29f6",
+      "exactFrozenMatch": true
+    },
+    {
+      "path": "/vaults",
+      "bytes": 4042,
+      "sha256": "6a106a5cc9ecd7944169198c4c7b1de2be4068107da00c6b75168793fb4d29f6",
+      "exactFrozenMatch": true
+    },
+    {
+      "path": "/swap",
+      "bytes": 4042,
+      "sha256": "6a106a5cc9ecd7944169198c4c7b1de2be4068107da00c6b75168793fb4d29f6",
+      "exactFrozenMatch": true
+    },
+    {
+      "path": "/_app/version.json",
+      "bytes": 27,
+      "sha256": "392d53552c9340d99d50f75e678b1fd20db4119c15f7a1e7e5aa8c581a4aeeaa",
+      "exactFrozenMatch": true
+    },
+    {
+      "path": "/_app/immutable/nodes/0.1wo9ZgKD.js",
+      "bytes": 83019,
+      "sha256": "cdacd0989e836ff90882cf7a06851239291106ade01e19e94ff5d19a7f6bbe3c",
+      "exactFrozenMatch": true
+    },
+    {
+      "path": "/_app/immutable/chunks/CG-pVYKQ.js",
+      "bytes": 148844,
+      "sha256": "77119b0073fbc505265294a14105dbcd493904f46ab359fad852a485d7844c12",
+      "exactFrozenMatch": true
+    }
+  ],
+  "netPositionAndMaxBundledBytesIndependentlyVerified": true,
+  "noAuthenticatedWalletOrRepaymentAction": true
+}

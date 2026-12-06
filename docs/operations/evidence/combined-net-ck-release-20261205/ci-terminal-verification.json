@@ -1,0 +1,28 @@
+{
+  "pass": true,
+  "pr": 679,
+  "run": 47613759244,
+  "attempt": 1,
+  "head": "292231723318727970cb9fe9ba1099623c1b2820",
+  "base": "270fd2945b2217fe1960c99090018282087893b0",
+  "actualCheckout": "2d3c066471ddd69f21c2598af1a463b3397da821",
+  "orderedParents": [
+    "270fd2945b2217fe1960c99090018282087893b0",
+    "292231723318727970cb9fe9ba1099623c1b2820"
+  ],
+  "checkoutTree": "c0c9259a94b288519eafd58778dc03c7f335de5d",
+  "productionSource": "43056c653a78f711588a01324a0e2857484c8379",
+  "allFrontendBuildInputsEqualProductionSource": true,
+  "exactSingleStandardFrontendJob": true,
+  "allJobsTerminalSuccess": true,
+  "requiredCheck": "frontend SUCCESS",
+  "ciLogSHA256": "a12cf14704cfd38ffedab153520604f4e69b4195482c85516abe7ee031b7276c",
+  "terminalSHA256": "3fec672b75f91e050adaccf9b97ab0eb3324a938b0468437f239507ccd0dbb06",
+  "noRerun": true,
+  "selectedLogLines": [
+    "2026-12-06T05:35:15.9558170Z  Test Files  5 passed (5)",
+    "2026-12-06T05:35:15.9559125Z       Tests  22 passed (22)",
+    "2026-12-06T05:35:41.2946605Z Verified Internet Identity and custom-domain assets in frontend build.",
+    "2026-12-06T05:35:41.3286664Z Generated two discovery assets for 7 approved Rumi services (ic)"
+  ]
+}
