@@ -26,7 +26,7 @@
   import { seasonStore, earningActive } from '$lib/stores/seasonStore';
   import { isNativeXrpPrincipal } from '$lib/services/xrpPayoutHelpers';
   import { computeBorrowMax } from '$lib/utils/borrowLimits';
-  import { computeSafeIcusdRepayMax, quoteFullIcusdRepayment, claimRepayMaximum, MIN_REPAY_E8S, repaymentPreview, normalizedRepaymentE8s } from '$lib/utils/repayLimits';
+  import { computeSafeCkStableRepayCapacity, formatStableRepayMax, computeSafeIcusdRepayMax, quoteFullIcusdRepayment, claimRepayMaximum, MIN_REPAY_E8S, repaymentPreview, normalizedRepaymentE8s } from '$lib/utils/repayLimits';
   import { getVaultCrTextColor, VAULT_CR_DANGER } from '$lib/utils/vaultHealth';
   import { appDataStore, protocolStatus, collateralTotals } from '$lib/stores/appDataStore';
 
@@ -131,12 +131,6 @@
   // Wallet balances for input caps
   $: walletIcp = $walletStore.tokenBalances?.ICP
     ? parseFloat($walletStore.tokenBalances.ICP.formatted) : 0;
-  $: walletIcusd = $walletStore.tokenBalances?.ICUSD
-    ? parseFloat($walletStore.tokenBalances.ICUSD.formatted) : 0;
-  $: walletCkusdt = $walletStore.tokenBalances?.CKUSDT
-    ? parseFloat($walletStore.tokenBalances.CKUSDT.formatted) : 0;
-  $: walletCkusdc = $walletStore.tokenBalances?.CKUSDC
-    ? parseFloat($walletStore.tokenBalances.CKUSDC.formatted) : 0;
   // Per-collateral wallet balance for "Add Collateral" cap
   let nonIcpCollateralBalance = 0;
   let _lastFetchedCt = '';
@@ -160,30 +154,35 @@
     const raw = vaultCollateralType === CANISTER_IDS.ICP_LEDGER ? walletIcp : nonIcpCollateralBalance;
     return Math.max(0, raw - 2 * collateralLedgerFeeHuman);
   })();
-  $: activeRepayBalance = repayTokenType === 'CKUSDT' ? walletCkusdt
-    : repayTokenType === 'CKUSDC' ? walletCkusdc : walletIcusd;
   $: walletIcusdRaw = $walletStore.tokenBalances?.ICUSD?.raw ?? 0n;
-  // icUSD repayment burns to the ledger minting account (no transfer fee).
-  // Reserve one approval fee: OISY always approves; others may need approval.
+  // icUSD burns to the minting account; reserve only its approval fee.
   const ICUSD_REPAY_APPROVAL_RESERVE_E8S = 100_000n;
-  // Keep the existing ckStable fee reserve unchanged.
-  $: repayLedgerFee = (repayTokenType === 'CKUSDT' || repayTokenType === 'CKUSDC') ? 0.01 : Number(ICUSD_REPAY_APPROVAL_RESERVE_E8S) / E8S;
-  $: effectiveRepayBalance = Math.max(0, activeRepayBalance - repayLedgerFee);
-  // For ckStables, the backend tacks on a protocol fee (e.g. 1%) on top of the base amount.
-  // Divide by (1 + feeRate) so user's wallet can cover base + fee.
+  $: stableRepayBalanceE6s = (repayTokenType === 'CKUSDT'
+    ? $walletStore.tokenBalances?.CKUSDT?.raw
+    : $walletStore.tokenBalances?.CKUSDC?.raw) ?? 0n;
+  $: stableRepayCapacityE8s = computeSafeCkStableRepayCapacity(stableRepayBalanceE6s, ckstableRepayFee);
   $: isCkStableRepay = repayTokenType === 'CKUSDT' || repayTokenType === 'CKUSDC';
   $: quoteDebtE8s = BigInt(Math.max(0, Math.round(tickingDebt * E8S)));
   $: maxRepayBase = isCkStableRepay
-    ? effectiveRepayBalance / (1 + ckstableRepayFee)
+    ? Number(stableRepayCapacityE8s) / E8S
     : Number(computeSafeIcusdRepayMax(
         walletIcusdRaw,
         quoteDebtE8s,
         ICUSD_REPAY_APPROVAL_RESERVE_E8S,
       )) / E8S;
   $: claimSpendable = isCkStableRepay
-    ? effectiveRepayBalance / (1 + ckstableRepayFee)
+    ? Number(stableRepayCapacityE8s) / E8S
     : Number(walletIcusdRaw > ICUSD_REPAY_APPROVAL_RESERVE_E8S ? walletIcusdRaw - ICUSD_REPAY_APPROVAL_RESERVE_E8S : 0n) / E8S;
-  $: maxRepayable = isRedemptionClaim ? claimRepayMaximum(tickingDebt, claimSpendable, maxRepayBase) : Math.min(maxRepayBase, tickingDebt);
+  // Preserve the bounded full-claim interest cushion, quantized to the selected
+  // token, while keeping the wallet cap exact before display/signing.
+  $: claimCushionE8s = quoteDebtE8s / 1000n > 1_000_000n ? quoteDebtE8s / 1000n : 1_000_000n;
+  $: stableDebtCapE8s = isRedemptionClaim && stableRepayCapacityE8s >= quoteDebtE8s
+    ? quoteDebtE8s + claimCushionE8s : quoteDebtE8s;
+  $: stableRepayMaxE8s = normalizedRepaymentE8s(
+    stableRepayCapacityE8s < stableDebtCapE8s ? stableRepayCapacityE8s : stableDebtCapE8s, true,
+  );
+  $: maxRepayable = isCkStableRepay ? Number(stableRepayMaxE8s) / E8S
+    : isRedemptionClaim ? claimRepayMaximum(tickingDebt, claimSpendable, maxRepayBase) : Math.min(maxRepayBase, tickingDebt);
 
   // ── Withdraw max: keeps CR at minimum for this collateral ──
   // 0.5% haircut when debt exists so Max never overshoots backend oracle price
@@ -295,7 +294,7 @@
   let rateCurveMarkers: [number, number][] = [];
   let rateCurveBaseRate: number = 0;
   let recoveryMultiplier: number = 1;
-  let ckstableRepayFee = 0; // Protocol repay fee rate for ckStables (e.g., 0.01 = 1%)
+  let ckstableRepayFee: number | null = null; // Protocol repay fee rate for ckStables (e.g., 0.01 = 1%)
   onMount(async () => {
     seasonStore.ensureLoaded();
     // Populate the stores the borrow-cap math reads from ($protocolStatus for the
@@ -323,7 +322,7 @@
       if (m && typeof m === 'object' && 'Recovery' in m) {
         recoveryMultiplier = status.recoveryCrMultiplier ?? 1;
       }
-      ckstableRepayFee = status.ckstableRepayFee || 0;
+      ckstableRepayFee = status.ckstableRepayFee ?? null;
       MIN_ICUSD = (status.minIcusdAmount || 10_000_000) / 1e8;
     } catch (e) {
       console.error('Failed to fetch protocol status for fee curve:', e);
@@ -550,6 +549,13 @@
   $: showProjectedRate = projectedActiveRate !== null && Math.abs(projectedActiveRate - computedRate) > 0.0001;
 
   $: repayOverMax = (() => {
+    if (isCkStableRepay) {
+      try {
+        return parseExactTokenAmount(repayAmount || '0', 6) * 100n > stableRepayMaxE8s;
+      } catch {
+        return true;
+      }
+    }
     const v = parseFloat(repayAmount);
     return v > 0 && (v > Number(repayInputMax ?? 0) || v > claimSpendable
       || (repayMaxSelected && repayQuote?.fullDebt === true && tickingDebt - v >= MIN_REPAY));
@@ -644,7 +650,8 @@
 
   $: repayInputStep = isCkStableRepay ? '0.000001' : '0.00000001';
   $: repayInputMax = quoteDebtE8s > 0n
-    ? repayQuote?.amount ?? (maxRepayable > 0 ? floorTo(maxRepayable, isCkStableRepay ? 6 : 8) : undefined)
+    ? isCkStableRepay ? formatStableRepayMax(stableRepayMaxE8s)
+      : repayQuote?.amount ?? (maxRepayable > 0 ? floorTo(maxRepayable, 8) : undefined)
     : undefined;
 
   function clampInput(field: 'add' | 'withdraw' | 'borrow' | 'repay') {
@@ -856,7 +863,7 @@
     // the backend). The compound `repay_and_close_vault` path bypasses it so
     // stuck-zone vaults can be cleared — match that here.
     if (!closeAtClick && !claimFullRepaySelected && amountRaw < MIN_REPAY_E8S) { toastStore.error(`Minimum repay amount is ${MIN_REPAY} icUSD`, 8000); return; }
-    if (repayOverMax) { toastStore.error('Enter a lower amount or reopen Repay for a new quote.', 8000); return; }
+    if (repayOverMax || (isCkStableRepay && amountRaw > stableRepayMaxE8s)) { toastStore.error('Enter a lower amount or reopen Repay for a new quote.', 8000); return; }
     clearMessages(); isProcessing = true;
     const principalAtClick = $walletStore.principal;
     const ownerAtClick = principalAtClick?.toText();

@@ -5,7 +5,7 @@ import { Principal } from '@dfinity/principal';
 vi.mock('$lib/services/auth',async()=>{const {writable}=await import('svelte/store');return {currentWalletType:writable('plug'),walletSessionGeneration:writable(0),WALLET_TYPES:{OISY:'oisy'}};});
 vi.mock('$lib/services/oisySigner',()=>({openOisySignerChannel:fx.openChannel}));
 vi.mock('$lib/services/repaymentOisySigner',()=>({beginRepaymentOisyAction:fx.beginOwned}));
-const fx = vi.hoisted(() => ({ repay: vi.fn(), close: vi.fn(), stable: vi.fn(), add: vi.fn(), openChannel: vi.fn(), beginOwned:vi.fn(), closeOwned:vi.fn(), toastError:vi.fn(), toastInfo:vi.fn(), refreshVaults:vi.fn(), withdraw:vi.fn(), withdrawAndClose:vi.fn(), borrow:vi.fn(), threeQuote:vi.fn(), threePay:vi.fn(), threeLatest:vi.fn(), threeReconcile:vi.fn() }));
+const fx = vi.hoisted(() => ({ status: vi.fn(), repay: vi.fn(), close: vi.fn(), stable: vi.fn(), add: vi.fn(), openChannel: vi.fn(), beginOwned:vi.fn(), closeOwned:vi.fn(), toastError:vi.fn(), toastInfo:vi.fn(), refreshVaults:vi.fn(), withdraw:vi.fn(), withdrawAndClose:vi.fn(), borrow:vi.fn(), threeQuote:vi.fn(), threePay:vi.fn(), threeLatest:vi.fn(), threeReconcile:vi.fn() }));
 vi.mock('../../stores/wallet', async () => {
   const { writable } = await import('svelte/store');
   return { walletStore: Object.assign(writable({principal:null,tokenBalances:{}}), {refreshBalance:vi.fn()}) };
@@ -21,7 +21,7 @@ vi.mock('../../stores/seasonStore', async () => {
   const {writable}=await import('svelte/store');
   return {seasonStore:{ensureLoaded:()=>{}},earningActive:writable(false)};
 });
-vi.mock('../../services/protocol', () => ({protocolService:{getProtocolStatus:async()=>({minIcusdAmount:500000000,ckstableRepayFee:0.01}),addMarginToVaultBound:fx.add,repayToVaultBound:fx.repay,repayAndCloseVaultBound:fx.close,repayToVaultWithStableBound:fx.stable,withdrawPartialCollateralBound:fx.withdraw,withdrawCollateralAndCloseVaultBound:fx.withdrawAndClose,borrowFromVaultBound:fx.borrow,getThreeUsdRepaymentQuote:fx.threeQuote,repayToVaultWithThreeUsdBound:fx.threePay,getMyThreeUsdRepaymentBound:fx.threeLatest,reconcileThreeUsdRepaymentBound:fx.threeReconcile}}));
+vi.mock('../../services/protocol', () => ({protocolService:{getProtocolStatus:fx.status,addMarginToVaultBound:fx.add,repayToVaultBound:fx.repay,repayAndCloseVaultBound:fx.close,repayToVaultWithStableBound:fx.stable,withdrawPartialCollateralBound:fx.withdraw,withdrawCollateralAndCloseVaultBound:fx.withdrawAndClose,borrowFromVaultBound:fx.borrow,getThreeUsdRepaymentQuote:fx.threeQuote,repayToVaultWithThreeUsdBound:fx.threePay,getMyThreeUsdRepaymentBound:fx.threeLatest,reconcileThreeUsdRepaymentBound:fx.threeReconcile}}));
 vi.mock('../../services/ProtocolManager', () => ({protocolManager:{repayToVault:fx.repay,repayAndCloseVault:fx.close}}));
 vi.mock('../../services/protocol/apiClient', () => ({
   ApiClient:{getVaultInterestRate:async()=>0},
@@ -56,7 +56,7 @@ async function show(balance=30393000000n){
   component=mount(Harness,{target,props:{vaultInput}});await tick();await tick();
   [...target.querySelectorAll<HTMLButtonElement>('.pill-debt')].find(b=>b.textContent?.trim()==='Repay')!.click();await tick();
 }
-beforeEach(()=>{localStorage.clear(); fx.threePay.mockReset();fx.threeLatest.mockReset().mockResolvedValue(null);fx.threeReconcile.mockReset();fx.threeQuote.mockReset().mockImplementation(async (id:number,max:bigint)=>makeThreeQuote(id,max));fx.withdraw.mockReset().mockReturnValue(new Promise(() => {}));fx.withdrawAndClose.mockReset().mockReturnValue(new Promise(() => {}));fx.borrow.mockReset().mockReturnValue(new Promise(() => {}));target=document.createElement('div');document.body.append(target);vaultInput=writable<TestVault>({...base});fx.repay.mockReset();fx.close.mockReset();fx.stable.mockReset().mockResolvedValue({success:true});fx.add.mockReset().mockResolvedValue({success:true});fx.openChannel.mockReset().mockResolvedValue(undefined);fx.closeOwned.mockReset().mockResolvedValue(undefined);fx.beginOwned.mockReset().mockImplementation((owner:Principal,assertCurrent:()=>void)=>({ready:fx.openChannel(owner).then(assertCurrent),close:fx.closeOwned}));fx.toastError.mockReset();fx.toastInfo.mockReset();fx.refreshVaults.mockReset().mockResolvedValue(undefined);currentWalletType.set('plug');walletSessionGeneration.set(0);});
+beforeEach(()=>{fx.status.mockReset().mockResolvedValue({minIcusdAmount:500000000,ckstableRepayFee:0.01});localStorage.clear(); fx.threePay.mockReset();fx.threeLatest.mockReset().mockResolvedValue(null);fx.threeReconcile.mockReset();fx.threeQuote.mockReset().mockImplementation(async (id:number,max:bigint)=>makeThreeQuote(id,max));fx.withdraw.mockReset().mockReturnValue(new Promise(() => {}));fx.withdrawAndClose.mockReset().mockReturnValue(new Promise(() => {}));fx.borrow.mockReset().mockReturnValue(new Promise(() => {}));target=document.createElement('div');document.body.append(target);vaultInput=writable<TestVault>({...base});fx.repay.mockReset();fx.close.mockReset();fx.stable.mockReset().mockResolvedValue({success:true});fx.add.mockReset().mockResolvedValue({success:true});fx.openChannel.mockReset().mockResolvedValue(undefined);fx.closeOwned.mockReset().mockResolvedValue(undefined);fx.beginOwned.mockReset().mockImplementation((owner:Principal,assertCurrent:()=>void)=>({ready:fx.openChannel(owner).then(assertCurrent),close:fx.closeOwned}));fx.toastError.mockReset();fx.toastInfo.mockReset();fx.refreshVaults.mockReset().mockResolvedValue(undefined);currentWalletType.set('plug');walletSessionGeneration.set(0);});
 afterEach(async()=>{if(component)await unmount(component);component=null;target.remove();});
 it.each(['Withdraw & close', 'Keep vault open'])('keeps %s available after the debt changes', async (choice) => {
  vaultInput.set({...base, borrowedIcusd:60.01298575});
@@ -390,4 +390,64 @@ it('shows held-transfer proof recovery and verifies that block without starting 
  threeButton('Verify payment block').click();await vi.waitFor(()=>expect(fx.threeReconcile).toHaveBeenCalledWith(expect.objectContaining({assertCurrent:expect.any(Function)}),7n,90n));
  await vi.waitFor(()=>expect(target.textContent).toContain('Repayment confirmed:'));
  expect(fx.threePay).not.toHaveBeenCalled();
+});
+
+
+async function selectStable(token: 'ckUSDC' | 'ckUSDT') {
+ target.querySelector<HTMLButtonElement>('.token-selector')!.click(); await tick();
+ [...target.querySelectorAll<HTMLButtonElement>('.token-option')].find(b=>b.textContent?.includes(token))!.click(); await tick();
+}
+it.each(['ckUSDC', 'ckUSDT'] as const)('uses raw %s funds, reserves both fees, and submits the affordable Max', async token => {
+ fx.status.mockResolvedValue({minIcusdAmount:500000000,ckstableRepayFee:0.01});
+ vaultInput.set({...base,vaultId:51,borrowedIcusd:2769.9595,nicpRedemptionClaim:{stage:"ClaimConfirmed",icpAmount:1942.83}} as any);
+ await show();
+ (walletStore as any).update((w:any)=>({...w,tokenBalances:{...w.tokenBalances,[token==='ckUSDC'?'CKUSDC':'CKUSDT']:{raw:400_531_464n,formatted:'400.54'}}}));
+ await tick(); await selectStable(token);
+ expect(target.textContent).toContain('Liquidation suspended');
+ expect(max().textContent?.trim()).toBe('Max: 396.546003');
+ input().value='396.55590'; input().dispatchEvent(new Event('input',{bubbles:true})); await tick();
+ expect(submit().disabled).toBe(true);
+ max().click(); await tick();
+ expect(input().value).toBe('396.546003');
+ expect(submit().disabled).toBe(false);
+ submit().click(); await tick();
+ expect(fx.stable).toHaveBeenCalledWith(expect.objectContaining({assertCurrent:expect.any(Function)}),51,39_654_600_300n,token==='ckUSDC'?'CKUSDC':'CKUSDT');
+ expect(fx.close).not.toHaveBeenCalled();
+});
+it('disables stable submission until the fee loads and then honors a legitimate zero fee', async()=>{
+ let resolve!:(value:any)=>void;
+ fx.status.mockReturnValue(new Promise(r=>resolve=r));
+ await show(); await selectStable('ckUSDC');
+ expect(max()).toBeUndefined();
+ input().value='1'; input().dispatchEvent(new Event('input',{bubbles:true})); await tick();
+ expect(submit().disabled).toBe(true);
+ resolve({minIcusdAmount:500000000,ckstableRepayFee:0}); await tick(); await tick();
+ expect(max().textContent?.trim()).toBe('Max: 1.98');
+ expect(submit().disabled).toBe(false);
+});
+
+it.each([false, true])('preserves the stable debt cap and claim interest cushion: claim=%s', async claim=>{
+ vaultInput.set({...base,borrowedIcusd:0.50000003,...(claim?{nicpRedemptionClaim:{stage:'ClaimConfirmed',icpAmount:1}}:{})} as any);
+ await show(); await selectStable('ckUSDC'); max().click(); await tick();
+ expect(input().value).toBe(claim?'0.51':'0.5');
+ submit().click(); await tick();
+ expect(fx.stable).toHaveBeenCalledWith(expect.anything(),33,claim?51_000_000n:50_000_000n,'CKUSDC');
+ expect(fx.close).not.toHaveBeenCalled();
+});
+it('rejects one raw stable unit above Max even when Number cannot distinguish it', async()=>{
+ vaultInput.set({...base,borrowedIcusd:10_000_000_000});
+ await show();
+ (walletStore as any).update((w:any)=>({...w,tokenBalances:{...w.tokenBalances,CKUSDC:{raw:9_007_199_254_761_000n,formatted:'9007199254.761'}}}));
+ await tick(); await selectStable('ckUSDC');
+ expect(max().textContent?.trim()).toBe('Max: 8918019064.1');
+ expect(Number('8918019064.1')).toBe(Number('8918019064.100001'));
+ input().value='8918019064.100001'; input().dispatchEvent(new Event('input',{bubbles:true})); await tick();
+ expect(submit().disabled).toBe(true);
+ submit().dispatchEvent(new MouseEvent('click',{bubbles:true})); await tick();
+ expect(fx.stable).not.toHaveBeenCalled();
+ max().click(); await tick();
+ expect(input().value).toBe('8918019064.1');
+ expect(submit().disabled).toBe(false);
+ submit().click(); await tick();
+ expect(fx.stable).toHaveBeenCalledWith(expect.anything(),33,891_801_906_410_000_000n,'CKUSDC');
 });
