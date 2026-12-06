@@ -1,0 +1,6 @@
+{
+  "checkedAt": "2026-12-06T05:14:57.169086+00:00",
+  "reason": "Existing repository post-checkout hook started an unrequested code-only Graphify refresh on return to evidence branch. No graph task was requested.",
+  "ownedHooksStopped": [],
+  "otherProcessesChanged": 0
+}

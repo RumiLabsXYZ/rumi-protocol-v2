@@ -1,0 +1,11 @@
+{
+  "checkedAt": "2026-12-06T05:11:13.139763+00:00",
+  "resultSHA256": "62a4c4f4059f2cb6aec76d35d263d063080e12352503dc9acb0851bde1ba2c81",
+  "ownedGroups": [
+    49872
+  ],
+  "remaining": [],
+  "nativeExit": 0,
+  "initialSandboxPsDenied": true,
+  "pass": true
+}

@@ -1,0 +1,16 @@
+{
+  "pass": true,
+  "allocationId": "adrian-ckstable-build-1d4ec8e5-1ed4-4400-a68b-b0bd951d0710",
+  "native": 0,
+  "ownedGroups": [
+    49872
+  ],
+  "remaining": [],
+  "failure": null,
+  "buildMarkerCount": 1,
+  "trackedClean": true,
+  "seconds": 19.220309166237712,
+  "ownedRssBytes": 2612887552,
+  "physicalGrowthBytes": 66277376,
+  "logSHA256": "3536be1c66f823bf117e051a585bfa1641e227c33158d007ae8ce33283dce150"
+}

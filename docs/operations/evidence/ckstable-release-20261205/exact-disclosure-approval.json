@@ -1,0 +1,12 @@
+{
+  "recordedAt": "2026-12-06T04:59:22.352050+00:00",
+  "sourceChat": "01a19eae-ce1d-7961-923d-a5031a9fb417",
+  "questionId": "call_baa48bc5f394455caed0689fec3bb447",
+  "answer": "Approve this exact Adrian\u2013Cody exchange",
+  "recipientChat": "01a0eeee-d768-71b1-8090-0ca4e680e5b3",
+  "scope": "Exact private paths, source/request/runner hashes, readiness/results and closure; one fresh LOCAL allocation for one offline source-preserving ckStable Max build;91tests reused; no extra tests/paid fallback/publication/live transaction.",
+  "packetCommit": "7260a1be752fcb21bada68029c3eb3f5c30817e2",
+  "packetSHA256": "349081fff94ae13ea090dd14666054d9890fe8f5ca64751882a948b8d17bd0ab",
+  "priorRejectionPreserved": true,
+  "buildGrantIsSeparate": true
+}

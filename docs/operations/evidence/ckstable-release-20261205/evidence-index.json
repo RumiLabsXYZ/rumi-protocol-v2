@@ -1,0 +1,119 @@
+{
+  "schema": "rumi-ckstable-release-evidence-index-v1",
+  "buildSource": "5e584df53687f444facbcf556bc5be1a2d9a7c13",
+  "packetPath": "docs/operations/ckstable-max-deployment-20261205.md",
+  "packetSHA256": "d39e8601810229ab0d10a8020ec9a4f781d90a809210b1e2a38ec4f92da6157f",
+  "files": [
+    {
+      "path": "CODY-BUILD-PASS-AND-LOCAL-RELEASE.json",
+      "bytes": 659,
+      "sha256": "9be1ffa8aee60a2fea6a710913d4e0cd537d9afd930896f63a6ac5032f34b1b6"
+    },
+    {
+      "path": "activate-commit-SYNTHETIC.bin",
+      "bytes": 565,
+      "sha256": "7cd104dfb22e469e3c52bc202b17fa6999752b42a70091a8745b72915de063d6"
+    },
+    {
+      "path": "adrian-ckstable-build-1d4ec8e5-1ed4-4400-a68b-b0bd951d0710-ALLOCATION.json",
+      "bytes": 4749,
+      "sha256": "768d4c0a6df506615f42005e85da5b2acced64b4db4420794a3ce2b7f8220ff2"
+    },
+    {
+      "path": "adrian-ckstable-build-1d4ec8e5-1ed4-4400-a68b-b0bd951d0710-RESULT.json",
+      "bytes": 416,
+      "sha256": "62a4c4f4059f2cb6aec76d35d263d063080e12352503dc9acb0851bde1ba2c81"
+    },
+    {
+      "path": "adrian-ckstable-build-1d4ec8e5-1ed4-4400-a68b-b0bd951d0710-START.json",
+      "bytes": 120,
+      "sha256": "a0eea559c33a4a24a4368ba8f5c61ca2e5a0dd6d3fed543f48d058ee5e786e46"
+    },
+    {
+      "path": "adrian-ckstable-build-1d4ec8e5-1ed4-4400-a68b-b0bd951d0710.log.gz",
+      "bytes": 21709,
+      "sha256": "5ae849fdac269ade3736fac4158c99f87fbe4769af33af7f567e6337c99bd538"
+    },
+    {
+      "path": "artifact-manifest.json",
+      "bytes": 130751,
+      "sha256": "4353f6948ae8a5da1d8e40107600747db8b102f478a92dd2e5fd5494bcebdb13"
+    },
+    {
+      "path": "checkout-hook-closure.json",
+      "bytes": 274,
+      "sha256": "08631f930d83d0be0c634043e5e30704d8e727a709fd906f396190001d72cfdb"
+    },
+    {
+      "path": "dispatch-manifest.json",
+      "bytes": 510264,
+      "sha256": "b585d2e46c271c75dd348c5fb07ef14a5c7a7bbb16829db829cc476111988457"
+    },
+    {
+      "path": "exact-disclosure-approval.json",
+      "bytes": 753,
+      "sha256": "7582f2f1329d8a561c7e0e62dbfe019336354a39185c35ca5aeaeab251054f5d"
+    },
+    {
+      "path": "freeze-artifact.mjs",
+      "bytes": 10033,
+      "sha256": "14e4b5f47eaafa7917189da69bcc7a5e25f0f0a26928860b96cc80443fd142b9"
+    },
+    {
+      "path": "frontend-live-idl.mjs",
+      "bytes": 10296,
+      "sha256": "20f32f0c55067d8f969b83e1f6f8d0fd7f4851298d4d37be0cc15ff75b70eebe"
+    },
+    {
+      "path": "frozen-verification.json",
+      "bytes": 1208,
+      "sha256": "bc53d8816617d6a4015fe57bd704862d2076e104144ce5d3be1d55d7608c40fa"
+    },
+    {
+      "path": "independent-build-closure.json",
+      "bytes": 262,
+      "sha256": "480ec7d3152e9dd2bb871bf58562e4b4fd8e28bb2001c3409faa886b73498f50"
+    },
+    {
+      "path": "inventory-after-build.json.gz",
+      "bytes": 262348,
+      "sha256": "d9f5164e1a3d84b428f7daa4ab698a586dfd398f9a10716faf5bb1341e7d3d14"
+    },
+    {
+      "path": "operation-previews.json",
+      "bytes": 71762,
+      "sha256": "13a16b818ea35a14b5b2a2654876b0284ec8abb6a4fc499f3158abca18e1c034"
+    },
+    {
+      "path": "prepare-operation-previews.mjs",
+      "bytes": 2860,
+      "sha256": "489ff6d87ab09a2e786e6a771d2438b7308a5f0e461d6ce048a6ffb65b008495"
+    },
+    {
+      "path": "release-summary.json",
+      "bytes": 2155,
+      "sha256": "6fd7dff58da18c1e76c0036c4b4e5f2be547ee91bcfa6f51b98ae66e1d50e423"
+    },
+    {
+      "path": "rollback-commit-SYNTHETIC.bin",
+      "bytes": 565,
+      "sha256": "0b1e7e625f889b594b6917a95018e673d36e6984af38f65b2a0616f4c67f66f0"
+    },
+    {
+      "path": "stage-commit-SYNTHETIC.bin",
+      "bytes": 164502,
+      "sha256": "f327733b2299f3a39e3e775661b5b3b4c7f5775b22888f6b457480528a240039"
+    },
+    {
+      "path": "verify-frozen-plan.py",
+      "bytes": 4594,
+      "sha256": "954a896f6c3977bf5aad3e25150d42be0f09c35504b6ddae8324fb15feec3d5d"
+    }
+  ],
+  "rawBuildLog": {
+    "path": "adrian-ckstable-build-1d4ec8e5-1ed4-4400-a68b-b0bd951d0710.log.gz",
+    "decompressedSHA256": "3536be1c66f823bf117e051a585bfa1641e227c33158d007ae8ce33283dce150",
+    "compression": "gzip",
+    "lossless": true
+  }
+}

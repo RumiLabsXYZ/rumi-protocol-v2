@@ -1,0 +1,29 @@
+{
+  "checkedAt": "2026-12-06T05:13:24.653448+00:00",
+  "pass": true,
+  "source": "5e584df53687f444facbcf556bc5be1a2d9a7c13",
+  "version": "1796533821146",
+  "allPhysicalFiles": 763,
+  "relativeModuleReferences": 1229,
+  "stageSets": 258,
+  "activationSets": 6,
+  "newKeys": 86,
+  "rollbackPayloads": 6,
+  "baselineUnchangedAfterBuild": true,
+  "baselineCaptureAt": "2026-12-06T05:12:19.445Z",
+  "sourceMatchesTestedCkStableFiles": 6,
+  "sourceMatchesServedSwapFiles": 6,
+  "repayCompiledModule": "_app/immutable/chunks/BMPrcT3r.js",
+  "repayCompiledSHA256": "ebf140802d8111f342f8a1f607c13cae09136ee92271699dff9d4ba794d40fb3",
+  "swapCompiledModule": "_app/immutable/nodes/57.DC7XSP0p.js",
+  "swapCompiledSHA256": "124b31c85ef0effabc113585197c5b9dc1c9cc6bb55fa24ae54ac99d949037c0",
+  "artifactManifestSHA256": "4353f6948ae8a5da1d8e40107600747db8b102f478a92dd2e5fd5494bcebdb13",
+  "dispatchSHA256": "b585d2e46c271c75dd348c5fb07ef14a5c7a7bbb16829db829cc476111988457",
+  "runtimeTestsRepeated": 0,
+  "uploads": 0,
+  "activations": 0,
+  "limitations": [
+    "Static artifact bindings do not establish a live wallet repayment.",
+    "Prior full typecheck has 34 inherited errors and 67 warnings; not green."
+  ]
+}

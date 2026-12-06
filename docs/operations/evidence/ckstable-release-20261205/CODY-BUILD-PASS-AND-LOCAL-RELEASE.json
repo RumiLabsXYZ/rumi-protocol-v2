@@ -1,0 +1,16 @@
+{
+  "at": "2026-12-06T05:11:30.000154+00:00",
+  "state": "CONSUMED_SINGLE_OFFLINE_BUILD_NATIVE_PASS_RELEASED",
+  "allocationId": "adrian-ckstable-build-1d4ec8e5-1ed4-4400-a68b-b0bd951d0710",
+  "native": 0,
+  "sourceHead": "5e584df53687f444facbcf556bc5be1a2d9a7c13",
+  "sourceTree": "bd374ff53294ab3d72fac38f3e88ef770e57a156",
+  "allSourcePinsCurrent": true,
+  "ownedGroupsIndependentlyAbsent": [
+    49872
+  ],
+  "rawResultSHA256": "62a4c4f4059f2cb6aec76d35d263d063080e12352503dc9acb0851bde1ba2c81",
+  "rawLogSHA256": "3536be1c66f823bf117e051a585bfa1641e227c33158d007ae8ce33283dce150",
+  "prior91TestsReused": true,
+  "noDeploymentPaidFallbackWallet": true
+}
