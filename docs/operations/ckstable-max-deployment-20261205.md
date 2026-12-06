@@ -1,5 +1,7 @@
 # ckStable Max frontend release decision — December 5, 2026
 
+> **Superseded for publication — December 5, 2026.** Rob subsequently directed that net-position and ckStable Max go live together. Ellis is the existing sole combined frontend publisher. The standalone candidate and dispatch plan below remain historical build evidence and must not be published for that joint release. Combined source preservation, a fresh allocated build, required checks, current-baseline asset plan and final live proof belong to that release. Existing 91-test and single-build evidence remain credited; no second standalone build or publication is authorized here. Wallet/funded repayment and unrelated financial holds remain separate.
+
 **Recommendation: approve the exact frontend publication below, with its narrow entry rollback contingency. Publication is held.** The single authorized offline build passed; the existing 91 focused tests are reused. No wallet repayment or customer debt reduction is proven. This advances the existing ckStable Max case; it does not reopen liquidation or incident recovery work.
 
 ## Borrower outcome and source

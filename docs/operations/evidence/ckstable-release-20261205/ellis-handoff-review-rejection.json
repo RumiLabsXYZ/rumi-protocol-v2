@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-06T05:22:25.500343+00:00",
+  "recipientChat": "01a197e0-90a3-7d90-a307-f1f6aeb6d077",
+  "operation": "Direct source/evidence support for jointly requested combined frontend publication",
+  "delivered": false,
+  "reviewRejected": true,
+  "reason": "The message would disclose private source paths, hashes, artifact and release details to Ellis; the user authorized getting the fixes live but did not explicitly authorize this exact sensitive payload to this destination.",
+  "noRelayOrAlternateRoute": true,
+  "existingCodyExchangeApprovalDoesNotResolveThisDestination": true,
+  "mutations": 0
+}

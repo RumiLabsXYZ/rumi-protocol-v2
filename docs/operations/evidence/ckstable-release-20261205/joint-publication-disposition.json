@@ -1,0 +1,17 @@
+{
+  "recordedAt": "2026-12-06T05:26:19.500339+00:00",
+  "standalonePublicationSuperseded": true,
+  "combinedPublisher": "Existing Ellis owner",
+  "reason": "Subsequent direct instruction to get both net-position and ckStable Max live together",
+  "retainedEvidence": "Existing 91-test and one-build results; source/artifacts preserved",
+  "privateHandoffDelivered": false,
+  "automaticReviewRejectionPreserved": true,
+  "ownerComparisonRequestWithdrawn": true,
+  "privateDisclosureDependencyAsserted": false,
+  "newTestsBuildsPublicationWalletActions": 0,
+  "allFinancialHoldsPreserved": true,
+  "originalPacketCommit": "6534d4cfb6c2a5b6c899e09895e336ea4933b15a",
+  "originalPacketSHA256": "d39e8601810229ab0d10a8020ec9a4f781d90a809210b1e2a38ec4f92da6157f",
+  "statusAmendedPacketSHA256": "deb85277a3746e4a8d42852544740fa578fdc2e4b92e4687ad4ba56bae126a9b",
+  "frozenEvidenceIndexAppliesToOriginalPacketCommit": true
+}
