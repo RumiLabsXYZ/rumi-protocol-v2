@@ -226,7 +226,7 @@
       {/if}
     </div>
   {/each}
-  {#if feedback && !claims?.some(claim => claim.claimId === feedback.claimId)}
+  {#if feedback && !claims?.some(claim => claim.claimId === feedback?.claimId)}
     <div class="claim" aria-label={`Settlement status for claim #${feedback.claimId}`}>
       <h3>Claim #{feedback.claimId} · Vault #{feedback.vaultId}</h3>
       <p data-claim-feedback={feedback.claimId} class:feedback-error={feedback.state === 'error'} role={feedback.state === 'error' ? 'alert' : 'status'}>{feedback.message}</p>
