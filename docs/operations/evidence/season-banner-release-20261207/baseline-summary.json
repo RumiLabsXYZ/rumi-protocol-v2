@@ -1,0 +1,79 @@
+{
+  "capturedAt": "2026-12-08T05:29:29.776Z",
+  "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+  "moduleHash": "04e565b3425fe7510ee16b02adcfe3f01abc9a2725c82a21cb08969241debd62",
+  "stableDoubleRead": true,
+  "keys": 2596,
+  "encodings": 4969,
+  "served": [
+    {
+      "path": "/",
+      "status": 200,
+      "bytes": 4042,
+      "sha256": "6a106a5cc9ecd7944169198c4c7b1de2be4068107da00c6b75168793fb4d29f6"
+    },
+    {
+      "path": "/_app/version.json",
+      "status": 200,
+      "bytes": 27,
+      "sha256": "392d53552c9340d99d50f75e678b1fd20db4119c15f7a1e7e5aa8c581a4aeeaa"
+    },
+    {
+      "path": "/.well-known/ic-architecture",
+      "status": 200,
+      "bytes": 1048,
+      "sha256": "22bcdf6a5f1ad8e4c1b241a46e3a7f1ae5bec0ab16a79e62ce215288e862f702"
+    },
+    {
+      "path": "/.well-known/ii-derivation-origin",
+      "status": 200,
+      "bytes": 44,
+      "sha256": "16cf6b5a8eb787b3222ba58308cd6234755b20be869337e1e11e42b51eee53a0"
+    }
+  ],
+  "publisher": "fd7h3-mgmok-dmojz-awmxl-k7eqn-37mcv-jjkxp-parnt-ehngl-l2z3m-kae",
+  "explicitCommitConfirmed": true,
+  "controllerChangesAllowed": false,
+  "rollback": {
+    "sourceVersion": "1796535006608",
+    "sets": [
+      {
+        "key": "/index.html",
+        "encoding": "br",
+        "bytes": 769,
+        "sha256": "73a7d6d5c411c6fb46c605ec2fd43a69c7f80e5a1dd46c332dfb9d7c292aa5a7"
+      },
+      {
+        "key": "/index.html",
+        "encoding": "gzip",
+        "bytes": 953,
+        "sha256": "a67bfb08e4fb1cfbc21ee47c921aecd9c5cce33088fe99105e0a7d5f8b713836"
+      },
+      {
+        "key": "/index.html",
+        "encoding": "identity",
+        "bytes": 4042,
+        "sha256": "6a106a5cc9ecd7944169198c4c7b1de2be4068107da00c6b75168793fb4d29f6"
+      },
+      {
+        "key": "/_app/version.json",
+        "encoding": "br",
+        "bytes": 29,
+        "sha256": "6cb8bf5b154296ac38b33feec0f8dfdf70d2fc1786038e3ba391f54cb16dccde"
+      },
+      {
+        "key": "/_app/version.json",
+        "encoding": "gzip",
+        "bytes": 47,
+        "sha256": "9c51fe3ec9a5fc4b742f32fed38cc1f972d47ee22451b1f474dc5562aef8e737"
+      },
+      {
+        "key": "/_app/version.json",
+        "encoding": "identity",
+        "bytes": 27,
+        "sha256": "392d53552c9340d99d50f75e678b1fd20db4119c15f7a1e7e5aa8c581a4aeeaa"
+      }
+    ],
+    "condition": "Only after activation verification failure; restore exact six old entry/version bodies. Preserve staged immutable assets and all properties."
+  }
+}

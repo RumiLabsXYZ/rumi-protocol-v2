@@ -1,0 +1,58 @@
+{
+  "source": "e83e3feaf8ba5289251ff390cc95de2c3710d7f6",
+  "previousLayoutSource": "fa3d5836522e1b2e8daf0a0e0a26947fbd91dc40",
+  "method": "Actual Svelte component rendered in retained script-free signed-out page shell. Feature flag true only in isolated fixture; no wallet code or financial action.",
+  "render": {
+    "checks": [
+      {
+        "viewport": 320,
+        "width": 288,
+        "height": 44,
+        "leftDelta": 0,
+        "rightDelta": 0,
+        "font": "15px",
+        "border": "rgba(52, 211, 153, 0.14)",
+        "singleLine": true,
+        "overlap": false,
+        "overflow": false,
+        "href": "/points"
+      },
+      {
+        "viewport": 390,
+        "width": 358,
+        "height": 44,
+        "leftDelta": 0,
+        "rightDelta": 0,
+        "font": "15px",
+        "border": "rgba(52, 211, 153, 0.14)",
+        "singleLine": true,
+        "overlap": false,
+        "overflow": false,
+        "href": "/points"
+      },
+      {
+        "viewport": 1440,
+        "width": 800,
+        "height": 44,
+        "leftDelta": 0,
+        "rightDelta": 0,
+        "font": "15px",
+        "border": "rgba(52, 211, 153, 0.14)",
+        "singleLine": true,
+        "overlap": false,
+        "overflow": false,
+        "href": "/points"
+      }
+    ],
+    "errors": []
+  },
+  "interaction": {
+    "hover": "rgba(52, 211, 153, 0.25)",
+    "focus": {
+      "visible": true,
+      "outline": "2px"
+    }
+  },
+  "unchanged": "Independent source check confirmed only two border-color declarations differ from fa3d5836. Route alignment, dimensions, text, href and keyboard focus declarations are unchanged; retain prior30route/viewport geometry proof.",
+  "servedSourceComparison": "43056c653a78f711588a01324a0e2857484c8379 has identical +layout.svelte, SeasonBar.svelte and app.css blobs to original3f637be7 base; publisher must still reconcile current production and build current integrated source."
+}

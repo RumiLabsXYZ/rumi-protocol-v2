@@ -1,0 +1,23 @@
+{
+  "source": "858e899f6f13305b141842010ad3cbccf39955c5",
+  "tree": "5aca9ca58bc75ddd1e968c899a224ecd384c6156",
+  "baseMain": "3d840391527a572b4646c8f4629803180c4458fe",
+  "servedSource": "43056c653a78f711588a01324a0e2857484c8379",
+  "cassianSource": "e83e3feaf8ba5289251ff390cc95de2c3710d7f6",
+  "onlyTwoRuntimePathsChanged": true,
+  "allOtherFrontendDeclarationsScriptsPackagesIdenticalToServed": true,
+  "paths": [
+    {
+      "path": "src/vault_frontend/src/lib/components/points/SeasonBar.svelte",
+      "candidateBlob": "3036b4aacfe235a8a9d56aade3120c102039e0ee",
+      "cassianBlob": "3036b4aacfe235a8a9d56aade3120c102039e0ee",
+      "sha256": "ae88648dc3695c42e57ff1eb37525e9e0c921708effa6974df6611224a343f29"
+    },
+    {
+      "path": "src/vault_frontend/src/routes/+layout.svelte",
+      "candidateBlob": "80d2e5fe4f02d87dc27d458830391b7dbef441cc",
+      "cassianBlob": "80d2e5fe4f02d87dc27d458830391b7dbef441cc",
+      "sha256": "5d1e8307b2c8e599520ec593894f9055d0b97dde4d721c577d7173670b925453"
+    }
+  ]
+}

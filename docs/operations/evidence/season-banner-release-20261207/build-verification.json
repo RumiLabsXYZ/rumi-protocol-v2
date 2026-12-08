@@ -1,0 +1,18 @@
+{
+  "pass": true,
+  "native": 0,
+  "failure": null,
+  "interruptedSignal": null,
+  "buildMarkerCount": 1,
+  "trackedClean": true,
+  "seconds": 21.132637459319085,
+  "ownedRssBytes": 2445672448,
+  "physicalGrowthBytes": 77504512,
+  "logSHA256": "35aea65eb1348bef3c34d11f6b4f35cc6dad85fe1e4aa90913fc793886eab4cf",
+  "source": "858e899f6f13305b141842010ad3cbccf39955c5",
+  "ownedProcessClosureVerified": true,
+  "authAndCustomDomainChecksPassed": true,
+  "discoveryAssetsGenerated": true,
+  "builds": 1,
+  "testsReplayed": 0
+}
