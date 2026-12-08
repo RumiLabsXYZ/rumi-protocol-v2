@@ -19,7 +19,7 @@
     min-height: 2.75rem;
     margin-bottom: 1rem;
     padding: .625rem 1rem;
-    border: 1px solid var(--rumi-border-accent);
+    border: 1px solid rgba(52, 211, 153, .14);
     border-radius: .5rem;
     background: var(--rumi-action-dim);
     color: var(--rumi-text-primary);
@@ -31,7 +31,7 @@
   }
   .season-bar:hover {
     background: rgba(52, 211, 153, .16);
-    border-color: var(--rumi-action);
+    border-color: var(--rumi-border-accent);
   }
   .season-bar:focus-visible {
     outline: 2px solid var(--rumi-action-bright);
