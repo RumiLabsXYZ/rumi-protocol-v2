@@ -4,9 +4,8 @@
 
 {#if POINTS_ENABLED}
   <a class="season-bar" href="/points">
-    <span class="season-dot" aria-hidden="true"></span>
-    <span><strong>Season 2 airdrop</strong> · Join in</span>
-    <span aria-hidden="true">→</span>
+    <span class="season-title">Season 2 airdrop</span>
+    <span class="season-cta">Join in <span aria-hidden="true">→</span></span>
   </a>
 {/if}
 
@@ -14,33 +13,38 @@
   .season-bar {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: .5rem;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+    min-height: 2.75rem;
     margin-bottom: 1rem;
-    padding: .375rem .625rem;
-    border: 1px solid rgba(52, 211, 153, .4);
+    padding: .625rem 1rem;
+    border: 1px solid rgba(52, 211, 153, .14);
     border-radius: .5rem;
-    background: rgba(16, 185, 129, .14);
-    color: #6ee7b7;
-    font-size: .8125rem;
+    background: var(--rumi-action-dim);
+    color: var(--rumi-text-primary);
+    font-size: .9375rem;
     line-height: 1.25rem;
     text-decoration: none;
     white-space: nowrap;
     transition: background .15s, border-color .15s;
   }
   .season-bar:hover {
-    background: rgba(16, 185, 129, .24);
-    border-color: #34d399;
+    background: rgba(52, 211, 153, .16);
+    border-color: var(--rumi-border-accent);
   }
   .season-bar:focus-visible {
-    outline: 2px solid #6ee7b7;
+    outline: 2px solid var(--rumi-action-bright);
     outline-offset: 3px;
   }
-  .season-dot {
-    width: .375rem;
-    height: .375rem;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: #34d399;
+  .season-title { font-weight: 600; }
+  .season-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    color: var(--rumi-action-bright);
+    font-size: .875rem;
+    font-weight: 600;
   }
+  .season-bar:hover .season-cta { text-decoration: underline; text-underline-offset: .1875rem; }
 </style>
