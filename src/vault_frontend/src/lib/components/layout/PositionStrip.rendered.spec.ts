@@ -29,18 +29,20 @@ beforeEach(async () => {
   target = document.createElement('div'); document.body.append(target); instance = mount(Strip, { target }); await settle();
 });
 afterEach(async () => { await unmount(instance); target.remove(); });
-it('renders vault equity, SP deposits and wallet LP as separate components of net', async () => {
-  await vi.waitFor(() => expect(target.textContent).toContain('$3,026.71'));
-  expect(target.textContent).toContain('Vault equity $2,889.71');
-  expect(target.textContent).toContain('Stability Pool deposits $125.00');
-  expect(target.textContent).toContain('3Pool (wallet-held 3USD) $12.00');
-  expect(target.textContent).toContain('Deposited 3USD is counted in the Stability Pool only');
+it('shows one net total and no added explanatory row, even with the old expanded preference', async () => {
+  await vi.waitFor(() => expect(target.querySelector('.net-value')?.textContent).toBe('$3,026.71'));
+  expect(target.textContent?.match(/Net position/g)).toHaveLength(1);
+  for (const text of ['Vault equity', 'Stability Pool deposits', '3Pool (wallet-held', 'Net =', 'Some position values']) expect(target.textContent).not.toContain(text);
+  expect(target.querySelector('#position-breakdown')).toBeNull();
+  expect(target.querySelector('[aria-controls="position-breakdown"]')?.getAttribute('aria-expanded')).toBe('false');
+  for (const label of ['Collateral', 'Borrowed', 'Overall CR', 'Healthy']) expect(target.textContent).toContain(label);
 });
-it('withholds net after failed pool reads and allows a visible refresh', async () => {
+it('withholds net after a failed pool read and retains inline recovery without an extra row', async () => {
   fx.sp.mockRejectedValue(Error('offline')); walletSessionGeneration.set(1); await settle();
-  await vi.waitFor(() => expect(target.textContent).toContain('Some position values are unavailable'));
+  await vi.waitFor(() => expect(target.querySelector('[aria-label="Refresh position"]')).not.toBeNull());
+  expect(target.querySelector('.net-value')?.textContent).toBe('—');
   expect(target.textContent).not.toContain('$3,026.71');
-  expect([...target.querySelectorAll('button')].some(b => b.textContent === 'Refresh balances')).toBe(true);
+  expect(target.querySelector('#position-breakdown')).toBeNull();
 });
 it('ignores late pool balances from a previous wallet session', async () => {
   let resolve!: (v: unknown) => void; fx.sp.mockReturnValueOnce(new Promise(r => { resolve = r; }));
@@ -48,22 +50,24 @@ it('ignores late pool balances from a previous wallet session', async () => {
   fx.sp.mockResolvedValue({ total_usd_value_e8s: 0n }); fx.lp.mockResolvedValue(0n);
   walletSessionGeneration.set(2); principal.set(Principal.fromUint8Array(Uint8Array.of(2))); await settle();
   resolve({ total_usd_value_e8s: 999_00000000n }); await settle();
-  await vi.waitFor(() => expect(target.textContent).toContain('Stability Pool deposits $0.00'));
+  await vi.waitFor(() => expect(target.querySelector('.net-value')?.textContent).toBe('$2,889.71'));
   expect(target.textContent).not.toContain('$999.00');
 });
 
-it('shows Net position while collapsed and preserves it when opening the breakdown', async () => {
-  await unmount(instance);
-  localStorage.setItem('rumi:positionStrip:expanded', '0');
-  instance = mount(Strip, { target });
-  await vi.waitFor(() => expect(target.querySelector('.net-cell')?.textContent).toContain('$3,026.71'));
-  const button = target.querySelector<HTMLButtonElement>('.strip.interactive')!;
+it('discloses only preexisting per-token details and leaves net in the first row', async () => {
+  await vi.waitFor(() => expect(target.querySelector('.net-value')?.textContent).toBe('$3,026.71'));
+  const button = target.querySelector<HTMLButtonElement>('[aria-controls="position-breakdown"]')!;
   expect(button.getAttribute('aria-expanded')).toBe('false');
-  expect(target.querySelector('#position-breakdown')).toBeNull();
   button.click(); await settle();
-  await vi.waitFor(() => expect(target.querySelector('#position-breakdown')?.textContent).toContain('$3,026.71'));
-  expect(target.querySelector('.net-cell')?.textContent).toContain('Net position');
-  expect(localStorage.getItem('rumi:positionStrip:expanded')).toBe('1');
+  expect(button.getAttribute('aria-expanded')).toBe('true');
+  const details = target.querySelector('#position-breakdown')!;
+  expect(details.textContent).toContain('ICP');
+  expect(details.textContent).toContain('$3,000.00');
+  expect(details.textContent).not.toContain('Net position');
+  expect(details.textContent).not.toContain('Vault equity');
+  expect(target.querySelector('.net-value')?.textContent).toBe('$3,026.71');
+  button.click(); await settle();
+  expect(target.querySelector('#position-breakdown')).toBeNull();
 });
 it.each([
   ['SP only', 125_00000000n, 0n, '$125.00'],
@@ -75,19 +79,21 @@ it.each([
   fx.sp.mockResolvedValue({ total_usd_value_e8s: sp }); fx.lp.mockResolvedValue(lp);
   walletSessionGeneration.set(1); await settle();
   await vi.waitFor(() => expect(target.querySelector('.net-cell')?.textContent).toContain(expected));
-  expect(target.querySelector('.strip.interactive')).not.toBeNull();
+  expect(target.querySelector('.strip')).not.toBeNull();
+  expect(target.querySelector('[aria-controls="position-breakdown"]')).toBeNull();
+  expect(target.querySelector('#position-breakdown')).toBeNull();
 });
 it('keeps missing collateral prices unavailable instead of showing a partial net', async () => {
   collateralStore.set({ collaterals: [] } as never); await settle();
   expect(target.querySelector('.net-cell')?.textContent).toContain('—');
-  expect(target.querySelector('#position-breakdown')?.textContent).toContain('Vault equity —');
+  expect(target.textContent).not.toContain('Vault equity');
 });
-it('recovers a failed vault read through the visible refresh', async () => {
+it('recovers a failed vault read through the inline refresh', async () => {
   fx.fetch.mockRejectedValueOnce(Error('vaults offline'));
   walletSessionGeneration.set(1); await settle();
-  await vi.waitFor(() => expect(target.textContent).toContain('Some position values are unavailable'));
+  await vi.waitFor(() => expect(target.querySelector('[aria-label="Refresh position"]')).not.toBeNull());
   expect(target.querySelector('.net-cell')?.textContent).toContain('—');
-  const refresh = [...target.querySelectorAll('button')].find(b => b.textContent === 'Refresh balances')!;
+  const refresh = target.querySelector<HTMLButtonElement>('[aria-label="Refresh position"]')!;
   refresh.click(); await settle();
   await vi.waitFor(() => expect(target.querySelector('.net-cell')?.textContent).toContain('$3,026.71'));
   expect(fx.fetch).toHaveBeenLastCalledWith(Principal.fromUint8Array(Uint8Array.of(1)), true);
@@ -104,6 +110,6 @@ it('cannot show the previous total while the new wallet is loading', async () =>
 });
 it('hides all position values on disconnect', async () => {
   isConnected.set(false); principal.set(null); await settle();
-  expect(target.querySelector('.strip.interactive')).toBeNull();
+  expect(target.querySelector('.strip')).toBeNull();
   expect(target.querySelector('#position-breakdown')).toBeNull();
 });

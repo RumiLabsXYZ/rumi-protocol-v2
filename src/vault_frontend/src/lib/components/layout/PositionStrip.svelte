@@ -14,17 +14,9 @@
   import { developerAccess } from '$lib/stores/developer';
   import { aggregatePosition } from './positionSummary';
 
-  const STORAGE_KEY = 'rumi:positionStrip:expanded';
-
   let expanded = false;
 
   onMount(() => {
-    try {
-      expanded = localStorage.getItem(STORAGE_KEY) === '1';
-    } catch {
-      // localStorage may be blocked; fall back to collapsed.
-      expanded = false;
-    }
     return () => {
       // Reset the CSS variable when the component unmounts.
       if (typeof document !== 'undefined') {
@@ -58,11 +50,6 @@
   function toggle() {
     expanded = !expanded;
     if (expanded) void loadPools($principal);
-    try {
-      localStorage.setItem(STORAGE_KEY, expanded ? '1' : '0');
-    } catch {
-      // Ignore storage errors.
-    }
   }
 
   // Gate visibility by connection + view permission (same rules as /vaults).
@@ -97,7 +84,8 @@
   }
 
   $: summary = aggregatePosition($userVaults, $collateralStore.collaterals);
-  $: hasPosition = $userVaults.length > 0;
+  $: hasDetails = summary.perCollateral.length > 0;
+  $: if (!hasDetails) expanded = false;
   $: showSkeleton = $isConnected && $userVaults.length === 0 && vaultLoading;
 
   // Expose the rendered height as a CSS variable on <html> so main-content
@@ -149,17 +137,10 @@
     </div>
   {:else}
     <section class="strip-wrapper" class:is-expanded={expanded}>
-      <button
-        type="button"
-        class="strip interactive"
-        class:is-expanded={expanded}
-        aria-expanded={expanded}
-        aria-controls="position-breakdown"
-        on:click={toggle}
-      >
+      <div class="strip">
         <span class="cell net-cell" aria-live="polite">
           <span class="cell-label">Net position</span>
-          <span class="cell-val">{netValue === null ? '—' : fmtUsd(netValue)}</span>
+          <span class="cell-val net-value">{netValue === null ? '—' : fmtUsd(netValue)}</span>
         </span>
         <span class="divider" aria-hidden="true"></span>
         <span class="cell">
@@ -182,24 +163,21 @@
         {#if summary.healthTier !== 'unknown'}
           <span class="health-label health-{summary.healthTier}">{healthLabel(summary.healthTier)}</span>
         {/if}
-        <span class="caret" aria-hidden="true">
-          <span class="caret-full">{expanded ? 'Hide ▴' : 'Show breakdown ▾'}</span>
-          <span class="caret-short">{expanded ? '▴' : '▾'}</span>
-        </span>
-      </button>
+        {#if poolError || vaultError}
+          <button class="refresh-position" type="button" aria-label="Refresh position" title="Refresh position" on:click={refreshPosition}>
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M16 8a6 6 0 1 0 0 4M16 3v5h-5" /></svg>
+          </button>
+        {/if}
+        {#if hasDetails}
+          <button type="button" class="caret" aria-label={expanded ? 'Hide breakdown' : 'Show breakdown'} aria-expanded={expanded} aria-controls="position-breakdown" on:click={toggle}>
+            <span class="caret-full" aria-hidden="true">{expanded ? 'Hide ▴' : 'Show breakdown ▾'}</span>
+            <span class="caret-short" aria-hidden="true">{expanded ? '▴' : '▾'}</span>
+          </button>
+        {/if}
+      </div>
 
-      {#if expanded}
+      {#if expanded && hasDetails}
         <div class="breakdown" id="position-breakdown">
-          <div class="pill"><strong>Net position</strong> {netValue === null ? '—' : fmtUsd(netValue)}</div>
-          <div class="pill">Vault equity {summary.hasAnyMissingPrice || !vaultReady || vaultLoading || $isLoadingVaults ? '—' : fmtUsd(summary.totalCollateralUsd - summary.totalBorrowed)}</div>
-          <div class="pill">Stability Pool deposits {poolValue === null ? '—' : fmtUsd(poolValue)}</div>
-          <div class="pill">3Pool (wallet-held 3USD) {directValue === null ? '—' : fmtUsd(directValue)}</div>
-          {#if poolLoading || vaultLoading}<div class="pill">Refreshing position…</div>{/if}
-          {#if poolError || vaultError}<div class="pill" role="status">Some position values are unavailable. <button on:click={refreshPosition}>Refresh balances</button></div>{/if}
-          {#if !hasPosition && vaultReady && poolValue === 0 && directValue === 0}
-            <div class="pill">No active position. <a class="cta-link" href="/">Open your first vault →</a></div>
-          {/if}
-          <div class="pill">Net = vault equity + Stability Pool deposits + wallet-held 3USD. Deposited 3USD is counted in the Stability Pool only.</div>
           {#each summary.perCollateral as asset (asset.principal)}
             <div class="pill">
               <span class="pill-symbol">{asset.symbol}</span>
@@ -252,19 +230,9 @@
     min-height: 2.25rem;
     box-sizing: border-box;
   }
-  .strip.interactive {
-    width: 100%;
-    background: none;
-    border: none;
-    color: inherit;
-    cursor: pointer;
-    font: inherit;
-    text-align: left;
-  }
-  .strip.interactive:hover { background: rgba(167,139,250,0.04); }
-  .strip.interactive:focus-visible {
+  .caret:focus-visible, .refresh-position:focus-visible {
     outline: 2px solid var(--rumi-action);
-    outline-offset: -2px;
+    outline-offset: 2px;
   }
 
   .cell { display: inline-flex; align-items: baseline; gap: 0.5rem; white-space: nowrap; }
@@ -282,6 +250,15 @@
     color: var(--rumi-text-primary);
     font-weight: 600;
     font-size: 0.9375rem;
+  }
+  .net-cell .cell-label { color: var(--rumi-text-secondary); }
+  .net-cell .net-value {
+    color: #f4efff;
+    font-size: 1.375rem;
+    font-weight: 750;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
   }
   .cell-unit { color: var(--rumi-text-muted); font-weight: 500; font-size: 0.75rem; }
 
@@ -305,9 +282,16 @@
   .caret {
     color: var(--rumi-text-muted);
     font-size: 0.75rem;
+    font-family: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0.25rem;
   }
+  .caret:hover { color: var(--rumi-text-primary); }
+  .refresh-position { display: inline-flex; align-items: center; justify-content: center; background: none; border: none; color: var(--rumi-text-muted); padding: 0.25rem; cursor: pointer; }
 
-  /* Breakdown row */
+  /* Optional per-token details */
   .breakdown {
     padding: 0 1.5rem 0.625rem;
     justify-content: center;
@@ -329,9 +313,6 @@
   .pill-amount { color: var(--rumi-text-primary); font-weight: 600; }
   .pill-usd { color: var(--rumi-text-muted); font-size: 0.6875rem; }
   .pill-nopx { font-style: italic; }
-
-  .cta-link { color: var(--rumi-action); text-decoration: none; font-weight: 500; }
-  .cta-link:hover { text-decoration: underline; }
 
   /* Skeleton */
   .strip.skeleton { pointer-events: none; }
@@ -358,7 +339,7 @@
     .caret { font-size: 0.8125rem; }
     .caret-full { display: none; }
     .caret-short { display: inline; }
-    .health-label { display: none; } /* color alone carries meaning on mobile */
+    .health-label { font-size: 0.625rem; }
     .breakdown { padding: 0 0.75rem 0.5rem; gap: 0.375rem; }
     .pill { padding: 0.1875rem 0.5rem; font-size: 0.6875rem; }
   }
