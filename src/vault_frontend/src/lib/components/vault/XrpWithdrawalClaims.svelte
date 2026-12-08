@@ -72,6 +72,9 @@
     return checkClaims(receipt, true);
   }
   let message = '';
+  let feedback: {
+    claimId: string; vaultId: number; state: 'pending' | 'error' | 'notice'; message: string;
+  } | null = null;
 
   export function showVaultWithdrawals(vaultId: number) {
     return checkClaims(undefined, false, vaultId);
@@ -82,6 +85,7 @@
     busy = true;
     claims = null;
     message = '';
+    if (feedback) feedback = { ...feedback, state: 'pending', message: 'Checking claim status…' };
     let focus: string | null = null;
     let focusReceipt: string | null = null;
     try {
@@ -92,6 +96,7 @@
       syncXrpWithdrawalClaims(owner, rows, priorRows);
       outstandingIds = rows.map(row => row.claimId);
       checkedOwner = true;
+      feedback = null;
       verifyKnownPayments(selected?.claimId);
       if (selected) {
         const row = rows.find(row => row.claimId === selected.claimId && row.vaultId === selected.vaultId);
@@ -110,7 +115,10 @@
         claims = rows;
       }
     } catch (err) {
-      if (mounted) message = `Could not check XRP claims. ${err instanceof Error ? err.message : String(err)}`;
+      if (mounted) {
+        message = `Could not check XRP claims. ${err instanceof Error ? err.message : String(err)}`;
+        if (feedback) feedback = { ...feedback, state: 'error', message };
+      }
     } finally {
       busy = false;
     }
@@ -132,6 +140,7 @@
       const payout = validateXrpPayoutInput(addresses[claim.claimId] ?? '', tags[claim.claimId]);
       if (!payout.ok || !payout.address || !isValidXrplClassicAddress(payout.address)) {
         message = payout.error ?? 'Enter a valid XRPL classic address beginning with r.';
+        feedback = { claimId: claim.claimId, vaultId: claim.vaultId, state: 'error', message };
         return;
       }
       destination = payout.address;
@@ -139,6 +148,8 @@
     }
     busy = true;
     message = '';
+    feedback = { claimId: claim.claimId, vaultId: claim.vaultId, state: 'pending',
+      message: claim.inFlight ? 'Checking the settlement result…' : 'Submitting settlement. Approve in your wallet if prompted.' };
     let keepOutstanding = false;
     try {
       const ctx = captureActionBoundContext(owner);
@@ -154,12 +165,18 @@
       } else {
         markXrpWithdrawalUncertain(owner, claim.claimId);
       }
-      message = claim.inFlight
-        ? 'Check XRP claims again to see whether settlement is complete.'
-        : 'Check XRP claims again after the payment validates, then select Confirm settlement.';
+      message = !hash
+        ? 'The wallet did not return a transaction ID. Check claim status before trying again.'
+        : claim.inFlight
+          ? 'Check XRP claims again to see whether settlement is complete.'
+          : 'Check XRP claims again after the payment validates, then select Confirm settlement.';
+      feedback = { claimId: claim.claimId, vaultId: claim.vaultId, state: 'notice', message };
     } catch (err) {
       markXrpWithdrawalUncertain(owner, claim.claimId);
-      if (mounted) message = `${err instanceof Error ? err.message : String(err)} Check XRP claims before trying again.`;
+      if (mounted) {
+        message = `${err instanceof Error ? err.message : String(err)} Check XRP claims before trying again.`;
+        feedback = { claimId: claim.claimId, vaultId: claim.vaultId, state: 'error', message };
+      }
     } finally {
       // A lost response can follow a real payment. Re-read the owner's claim before another action.
       claims = null;
@@ -182,7 +199,7 @@
   {/each}
   {#if claims?.length === 0}<p role="status">No outstanding XRP withdrawal claims for this wallet.</p>{/if}
   {#each claims ?? [] as claim (claim.claimId)}
-    <div class="claim" id={`withdrawal-claim-${claim.claimId}`} tabindex="-1">
+    <div class="claim" id={`withdrawal-claim-${claim.claimId}`} tabindex="-1" aria-busy={busy && feedback?.claimId === claim.claimId}>
       <h3>Claim #{claim.claimId} · Vault #{claim.vaultId}</h3>
       <p><strong>{formatBigintWithDecimals(claim.drops, 6)} XRP</strong> before the XRP Ledger fee.</p>
       {#if claim.quarantineReason != null}
@@ -190,9 +207,9 @@
       {:else if claim.inFlight}
         {#if claim.inFlightTxHash}<p class="tx">Transaction <code>{claim.inFlightTxHash}</code></p>{/if}
         <p>Confirm after the payment validates. If it expired or failed, Rumi can retry using the saved payout details.</p>
-        <button type="button" class="btn-primary" disabled={busy} on:click={() => settle(claim)}>Confirm settlement</button>
+        <button type="button" class="btn-primary" disabled={busy} on:click={() => settle(claim)}>{busy && feedback?.claimId === claim.claimId ? 'Checking…' : 'Confirm settlement'}</button>
       {:else}
-        <form on:submit|preventDefault={() => settle(claim)}>
+        <form on:submit|preventDefault={() => settle(claim)} aria-describedby={feedback?.claimId === claim.claimId ? `withdrawal-status-${claim.claimId}` : undefined}>
           <label>XRP receiving address
             <input type="text" bind:value={addresses[claim.claimId]} placeholder="r…" required
               autocomplete="off" autocapitalize="none" spellcheck="false" disabled={busy} />
@@ -201,11 +218,23 @@
             <input type="text" inputmode="numeric" bind:value={tags[claim.claimId]}
               autocomplete="off" disabled={busy} />
           </label>
-          <button type="submit" class="btn-primary" disabled={busy}>Settle claim</button>
+          <button type="submit" class="btn-primary" disabled={busy}>{busy && feedback?.claimId === claim.claimId ? 'Submitting…' : 'Settle claim'}</button>
         </form>
+      {/if}
+      {#if feedback?.claimId === claim.claimId}
+        <p id={`withdrawal-status-${claim.claimId}`} data-claim-feedback={claim.claimId} class:feedback-error={feedback.state === 'error'} role={feedback.state === 'error' ? 'alert' : 'status'}>{feedback.message}</p>
       {/if}
     </div>
   {/each}
+  {#if feedback && !claims?.some(claim => claim.claimId === feedback.claimId)}
+    <div class="claim" aria-label={`Settlement status for claim #${feedback.claimId}`}>
+      <h3>Claim #{feedback.claimId} · Vault #{feedback.vaultId}</h3>
+      <p data-claim-feedback={feedback.claimId} class:feedback-error={feedback.state === 'error'} role={feedback.state === 'error' ? 'alert' : 'status'}>{feedback.message}</p>
+      {#if feedback.state !== 'pending'}
+        <button type="button" class="btn-secondary" disabled={busy} on:click={() => checkClaims()}>Check claim status</button>
+      {/if}
+    </div>
+  {/if}
 </section>
 
 <style>
@@ -218,7 +247,8 @@
   form { gap: .75rem; }
   input { width: 100%; padding: .55rem; color: var(--rumi-text-primary); background: var(--rumi-bg-surface-1); border: 1px solid var(--rumi-border-hover); border-radius: .4rem; }
   form button { justify-self: start; }
-  .tx { overflow-wrap: anywhere; }
+  .tx, [data-claim-feedback] { overflow-wrap: anywhere; }
+  .feedback-error { color: var(--rumi-danger); }
   .receipt-storage { color: var(--rumi-text-secondary); font-size: .85rem; }
   .claim :is(input, button):focus-visible { outline: 2px solid var(--rumi-action); outline-offset: 2px; }
 </style>
