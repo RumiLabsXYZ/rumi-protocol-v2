@@ -58,5 +58,11 @@
     "No funds movement",
     "No paid fallback",
     "No relay of rejected Cody payload"
+  ],
+  "merrittExpandedPrivateHandoffDelivered": false,
+  "merrittExpandedPrivateHandoffRejected": true,
+  "coordinationApprovalNeededFor": [
+    "Cody vault215 private source/resource/validation exchange",
+    "Merritt vault215 review packet and private source/resource/validation findings"
   ]
 }

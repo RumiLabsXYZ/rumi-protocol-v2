@@ -1,6 +1,6 @@
 {
   "packetPath": "docs/operations/vault215-diagnostic-preparation-20261207.md",
-  "packetSHA256": "77f18dfc672120df1efe531b0f80f9cc5bdaca5cb898d8d0b780f69d40a17b58",
+  "packetSHA256": "cfcaa23e0c937e14e00481e3bb3658449164cd885e68c936882ae821c7281bfb",
   "sourceCommit": "9a3bebf70f7c9e712fa190902ae4b9292bfc9cc5",
   "private175DataIncluded": false,
   "files": [
@@ -15,9 +15,14 @@
       "sha256": "d2f277855bf2e16be4c75c898f90858fb2c2dc80c6e538096020f44b4a66f739"
     },
     {
+      "path": "merritt-preparation-handoff-rejection.json",
+      "bytes": 618,
+      "sha256": "17d9ceefe6ec40628ca154e19a57ad7bd7d0b3da75cf81ed418b13bd5d2ee597"
+    },
+    {
       "path": "preparation-status.json",
-      "bytes": 2050,
-      "sha256": "b259ed7916ab42ac026913573e467539d16c010602eba6d39692aa057a6bf824"
+      "bytes": 2342,
+      "sha256": "e12af201e5d17bb2b439920a0a97d288048fe0912b5271ccd46aff86f6952733"
     }
   ]
 }

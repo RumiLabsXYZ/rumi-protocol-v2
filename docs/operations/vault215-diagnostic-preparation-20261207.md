@@ -32,11 +32,15 @@ Only two production Rust files changed: the query wrapper in `src/rumi_protocol_
 
 [Machine-readable status](evidence/vault215-diagnostic-preparation-20261207/preparation-status.json), [exact unissued validation request](evidence/vault215-diagnostic-preparation-20261207/PREPARED-VALIDATION-REQUEST.json).
 
-## The actual boundary: private Adrian–Cody validation coordination
+## The actual boundary: private vault-215 validation coordination
 
 Automatic approval review rejected the direct handoff to existing resource coordinator **Cody, chat `01a0eeee-d768-71b1-8090-0ca4e680e5b3`**. It said Rob's vault-read/local-preparation approval did not explicitly cover sending this private source/allocation payload to that destination. Nothing was delivered, and no alternative sender, relay, executor or route was used. [Exact rejection](evidence/vault215-diagnostic-preparation-20261207/cody-handoff-rejection.json).
 
-The next narrow decision is permission for **Adrian to send Cody the current private vault-215 checkout/preparation paths, source/tree/input hashes, validation request/runner details, readiness/results/closure, and receive a fresh bounded LOCAL allocation for the already-authorized local diagnostic validation**. No protected vault-175 response or excerpt is part of that exchange. This packet is for Rob and the existing central owner to review the decision; it is not an indirect way to deliver the rejected payload to Cody.
+Automatic review then rejected the expanded preparation report to **Merritt, chat `01a1a48c-240e-77f0-8205-91e3120e76c0`**, because the earlier findings-sharing approval did not cover this new private validation payload. That detailed message was also not delivered. A control-only denial/status notice was delivered without the rejected payload. [Second actual rejection](evidence/vault215-diagnostic-preparation-20261207/merritt-preparation-handoff-rejection.json).
+
+The one next narrow decision is permission for **Adrian's vault-215-only coordination with both existing recipients**: send Cody the private source/build/cache/resource paths, source/tree/input/request/runner hashes, API/validation scope, preflight/readiness/results/closure and receive one fresh bounded LOCAL allocation for the already-authorized diagnostic validation; send Merritt the review packet and the same bounded source/resource/validation details and recommended next decisions. Cody may return his normal warm target, runner and allocation identities. This includes only the four focused native tests, real-Rust Candid export and official bindings under the stated limits. **No vault-175 raw collection, redacted row, generation, memo or other private excerpt is included.** Existing vault-read/local-preparation approvals are not being asked again.
+
+This packet is for Rob's review of that exact coordination permission. It must not be relayed to either rejected recipient as a substitute for permission. No alternate sender, executor or route is authorized by this packet.
 
 Exact prepared request SHA256: **`740725b7ad33665b8121005c6580689c206094630d124833f77e89f0c858e636`**. Private checkout: `/Users/robertripley/.codex/worktrees/rumi-vault215-diagnostic-20261207/rumi-protocol-v2`. Private preparation directory: `/private/tmp/rumi-liquidation-175-215-diagnosis-20261204/vault215-diagnostic-prep-20261207`. No runner or allocation has been issued; the request asks for the established normal monitor and a warm target, without installing dependencies or deleting caches.
 

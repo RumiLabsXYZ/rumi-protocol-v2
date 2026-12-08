@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-08T06:28:49.696534+00:00",
+  "recipientChat": "01a1a48c-240e-77f0-8205-91e3120e76c0",
+  "operation": "Expanded diagnostic preparation/resource report to existing central owner",
+  "delivered": false,
+  "automaticReviewRejected": true,
+  "reason": "This would disclose private vault-215 checkout paths, source/resource hashes, and allocation details to Merritt; the approved Merritt handoff covered read-only recovery options and references, not this expanded private validation payload.",
+  "noRelayOrAlternateRoute": true,
+  "nativeValidationNotStarted": true,
+  "no175PrivateRowDisclosed": true
+}
