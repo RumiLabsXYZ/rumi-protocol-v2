@@ -33,6 +33,55 @@ const SP_LIQUIDATION_PRICE_MAX_AGE_NS: u64 = 10 * 60 * 1_000_000_000;
 /// recycled. Admission is bounded and fails closed when this cap is reached.
 pub const MAX_SP_LIQUIDATION_JOURNALS: usize = 2_048;
 
+/// Operator incident readback for vault 215 only. These are stored references,
+/// not an executable transfer tuple or evidence that settlement succeeded.
+#[derive(CandidType, Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct Vault215SpLiquidationDiagnostic {
+    pub request_id: Vec<u8>,
+    pub caller: Principal,
+    pub phase: SpLiquidationPhaseView,
+    pub payment_ledger: Principal,
+    pub payment_block_index: Option<u64>,
+    pub payout_operation_id: Option<u128>,
+    pub payout_ledger: Option<Principal>,
+    pub payout_block_index: Option<u64>,
+}
+
+/// Read only the requested incident's retained journals, including terminal
+/// rows. Authorize before inspecting the collection. The journal admission
+/// cap also bounds this diagnostic; over-cap state is an error, not truncation.
+/// No amount, account, memo, free-form error, or other vault row is disclosed.
+pub fn vault215_diagnostic_for_operator(
+    caller: Principal,
+    configured_operator: Principal,
+    journals: &std::collections::BTreeMap<[u8; 32], SpLiquidationJournal>,
+) -> Result<Vec<Vault215SpLiquidationDiagnostic>, ProtocolError> {
+    if caller == Principal::anonymous() || caller != configured_operator {
+        return Err(ProtocolError::GenericError(
+            "Only the configured non-anonymous operator may inspect vault 215 SP references".into(),
+        ));
+    }
+    if journals.len() > MAX_SP_LIQUIDATION_JOURNALS {
+        return Err(ProtocolError::TemporarilyUnavailable(
+            "SP journal collection exceeds the diagnostic bound".into(),
+        ));
+    }
+    Ok(journals
+        .values()
+        .filter(|journal| journal.vault_id == 215)
+        .map(|journal| Vault215SpLiquidationDiagnostic {
+            request_id: journal.request_id.to_vec(),
+            caller: journal.caller,
+            phase: phase_view(&journal.phase),
+            payment_ledger: journal.payment_tuple.ledger,
+            payment_block_index: journal.payment_block_index,
+            payout_operation_id: journal.payout_operation_id,
+            payout_ledger: journal.payout_ledger,
+            payout_block_index: journal.payout_block_index,
+        })
+        .collect())
+}
+
 #[derive(CandidType, Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct SpLiquidationRequest {
     pub request_id: Vec<u8>,
@@ -2259,6 +2308,110 @@ mod tests {
             max_debt_e8s: 12_345,
             max_gross_raw: 50_000,
         }
+    }
+
+    fn vault215_diagnostic_fixture(vault_id: u64, key: [u8; 32]) -> SpLiquidationJournal {
+        let mut request = request(SpLiquidationPayment::Ckusdt);
+        request.vault_id = vault_id;
+        request.request_id = key.to_vec();
+        cancellation_tombstone(
+            key,
+            Principal::from_slice(&[21]),
+            &request,
+            Principal::from_slice(&[22]),
+            77,
+        )
+    }
+
+    #[test]
+    fn vault215_diagnostic_rejects_anonymous_wrong_and_unconfigured_operators() {
+        let operator = Principal::from_slice(&[1]);
+        let journals =
+            std::collections::BTreeMap::from([([7; 32], vault215_diagnostic_fixture(215, [7; 32]))]);
+        for (caller, configured) in [
+            (Principal::anonymous(), operator),
+            (Principal::from_slice(&[2]), operator),
+            (operator, Principal::anonymous()),
+            (Principal::anonymous(), Principal::anonymous()),
+        ] {
+            assert!(vault215_diagnostic_for_operator(caller, configured, &journals).is_err());
+        }
+    }
+
+    #[test]
+    fn vault215_diagnostic_filters_vault_and_preserves_known_and_unknown_references() {
+        let operator = Principal::from_slice(&[1]);
+        let mut known = vault215_diagnostic_fixture(215, [8; 32]);
+        known.phase = SpLiquidationPhase::PayoutSubmitted;
+        known.payment_block_index = Some(17);
+        known.payout_operation_id = Some(19);
+        known.payout_ledger = Some(Principal::from_slice(&[23]));
+        known.payout_block_index = Some(29);
+        let unknown = vault215_diagnostic_fixture(215, [7; 32]);
+        let journals = std::collections::BTreeMap::from([
+            ([6; 32], vault215_diagnostic_fixture(175, [6; 32])),
+            ([8; 32], known.clone()),
+            ([7; 32], unknown.clone()),
+        ]);
+        let before = journals.clone();
+        let rows = vault215_diagnostic_for_operator(operator, operator, &journals).unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].request_id, unknown.request_id.to_vec());
+        assert_eq!(rows[0].phase, SpLiquidationPhaseView::Cancelled);
+        assert_eq!(rows[0].payment_block_index, None);
+        assert_eq!(rows[0].payout_operation_id, None);
+        assert_eq!(rows[0].payout_ledger, None);
+        assert_eq!(rows[0].payout_block_index, None);
+        assert_eq!(rows[1].request_id, known.request_id.to_vec());
+        assert_eq!(rows[1].caller, known.caller);
+        assert_eq!(rows[1].phase, SpLiquidationPhaseView::PayoutSubmitted);
+        assert_eq!(rows[1].payment_ledger, known.payment_tuple.ledger);
+        assert_eq!(rows[1].payment_block_index, Some(17));
+        assert_eq!(rows[1].payout_operation_id, Some(19));
+        assert_eq!(rows[1].payout_ledger, known.payout_ledger);
+        assert_eq!(rows[1].payout_block_index, Some(29));
+        assert_eq!(
+            journals, before,
+            "diagnostics must leave every stored journal unchanged"
+        );
+        let encoded = candid::encode_one(&rows).unwrap();
+        let decoded: Vec<Vault215SpLiquidationDiagnostic> = candid::decode_one(&encoded).unwrap();
+        assert_eq!(decoded, rows);
+    }
+
+    #[test]
+    fn vault215_diagnostic_omits_transfer_details_and_private_error_text() {
+        let operator = Principal::from_slice(&[1]);
+        let mut journal = vault215_diagnostic_fixture(215, [7; 32]);
+        journal.phase = SpLiquidationPhase::PaymentNoEffect("PRIVATE-ERROR-SENTINEL".into());
+        journal.payment_tuple.memo = *b"PRIVATE-MEMO-123";
+        journal.payment_tuple.amount_raw = 123456789;
+        let journals = std::collections::BTreeMap::from([([7; 32], journal)]);
+        let rows = vault215_diagnostic_for_operator(operator, operator, &journals).unwrap();
+        assert_eq!(rows[0].phase, SpLiquidationPhaseView::PaymentNoEffect);
+        let encoded = candid::encode_one(&rows).unwrap();
+        for secret in [
+            b"PRIVATE-ERROR-SENTINEL".as_slice(),
+            b"PRIVATE-MEMO-123".as_slice(),
+        ] {
+            assert!(!encoded.windows(secret.len()).any(|window| window == secret));
+        }
+        let empty = std::collections::BTreeMap::new();
+        assert!(vault215_diagnostic_for_operator(operator, operator, &empty)
+            .unwrap()
+            .is_empty());
+    }
+
+    #[test]
+    fn vault215_diagnostic_rejects_over_cap_state_without_truncation() {
+        let operator = Principal::from_slice(&[1]);
+        let mut journals = std::collections::BTreeMap::new();
+        for n in 0..=MAX_SP_LIQUIDATION_JOURNALS {
+            let mut key = [0; 32];
+            key[..8].copy_from_slice(&(n as u64).to_be_bytes());
+            journals.insert(key, vault215_diagnostic_fixture(215, key));
+        }
+        assert!(vault215_diagnostic_for_operator(operator, operator, &journals).is_err());
     }
 
     #[test]

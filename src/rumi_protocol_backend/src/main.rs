@@ -21197,6 +21197,24 @@ async fn stability_pool_execute_liquidation(
     rumi_protocol_backend::sp_liquidation::execute(request_id).await
 }
 
+/// Read-only incident diagnostic. Pin the vault in the implementation, not
+/// a caller argument, and use the existing configured developer/operator gate.
+#[candid_method(query)]
+#[query]
+fn get_vault215_sp_liquidation_diagnostic() -> Result<
+    Vec<rumi_protocol_backend::sp_liquidation::Vault215SpLiquidationDiagnostic>,
+    ProtocolError,
+> {
+    let caller = ic_cdk::api::caller();
+    read_state(|state| {
+        rumi_protocol_backend::sp_liquidation::vault215_diagnostic_for_operator(
+            caller,
+            state.developer_principal,
+            &state.sp_liquidation_journals,
+        )
+    })
+}
+
 #[candid_method(query)]
 #[query]
 fn stability_pool_liquidation_status(
