@@ -1,0 +1,62 @@
+{
+  "preparedAt": "2026-12-08T06:24:38.655283+00:00",
+  "authorityMessage": "01a2543a-225c-71c1-b529-5bfa9ceaa28b",
+  "sourceCommit": "9a3bebf70f7c9e712fa190902ae4b9292bfc9cc5",
+  "backendTree": "cc08f858454fe82fa574aa573f61df4414558c0b",
+  "preservedBaselineRoot": "43056c653a78f711588a01324a0e2857484c8379",
+  "preservedDeployedBackendTree": "9b262a85f7b721b6b70a10e0e8b2345451b446c8",
+  "changedProductionRustPaths": [
+    "src/rumi_protocol_backend/src/main.rs",
+    "src/rumi_protocol_backend/src/sp_liquidation.rs"
+  ],
+  "newApi": "get_vault215_sp_liquidation_diagnostic()",
+  "newQueryOnly": true,
+  "auth": "Existing state.developer_principal; reject anonymous and any different caller",
+  "targetVaultIsHardcoded": 215,
+  "referenceFields": [
+    "request_id",
+    "caller",
+    "phase",
+    "payment_ledger",
+    "payment_block_index",
+    "payout_operation_id",
+    "payout_ledger",
+    "payout_block_index"
+  ],
+  "globalJournalBound": 2048,
+  "testsWritten": 4,
+  "testsRun": 0,
+  "compilerStarted": false,
+  "generatedCandidUpdated": false,
+  "bindingsUpdated": false,
+  "wasmArtifactBuilt": false,
+  "installReady": false,
+  "validationAllocationIssued": false,
+  "codyPrivateHandoffDelivered": false,
+  "stableStateChanged": false,
+  "financialTransitionsChanged": false,
+  "canisterCallsFor215": 0,
+  "prior175Read": {
+    "completedExactlyOnce": true,
+    "targetRowIsolatedPrivately": true,
+    "publicIntentAnchorMatched": true,
+    "externalSettlementStillUnproved": true,
+    "rawOrRedactedPrivateRowIncludedInRepo": false
+  },
+  "verification": {
+    "diffCheck": "PASS",
+    "newFragmentsRustfmt": "PASS",
+    "nativeTypecheck": "NOT_RUN",
+    "focusedAuthPrivacyReadOnlyTests": "NOT_RUN",
+    "candidRustExportAndCompatibility": "PENDING_ALLOCATION"
+  },
+  "holds": [
+    "No install",
+    "No diagnostic query against production before separate release decision",
+    "No second protected bot read",
+    "No recovery or retry",
+    "No funds movement",
+    "No paid fallback",
+    "No relay of rejected Cody payload"
+  ]
+}

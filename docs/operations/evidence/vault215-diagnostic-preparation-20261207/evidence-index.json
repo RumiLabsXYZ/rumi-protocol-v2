@@ -1,0 +1,23 @@
+{
+  "packetPath": "docs/operations/vault215-diagnostic-preparation-20261207.md",
+  "packetSHA256": "77f18dfc672120df1efe531b0f80f9cc5bdaca5cb898d8d0b780f69d40a17b58",
+  "sourceCommit": "9a3bebf70f7c9e712fa190902ae4b9292bfc9cc5",
+  "private175DataIncluded": false,
+  "files": [
+    {
+      "path": "PREPARED-VALIDATION-REQUEST.json",
+      "bytes": 3034,
+      "sha256": "740725b7ad33665b8121005c6580689c206094630d124833f77e89f0c858e636"
+    },
+    {
+      "path": "cody-handoff-rejection.json",
+      "bytes": 603,
+      "sha256": "d2f277855bf2e16be4c75c898f90858fb2c2dc80c6e538096020f44b4a66f739"
+    },
+    {
+      "path": "preparation-status.json",
+      "bytes": 2050,
+      "sha256": "b259ed7916ab42ac026913573e467539d16c010602eba6d39692aa057a6bf824"
+    }
+  ]
+}

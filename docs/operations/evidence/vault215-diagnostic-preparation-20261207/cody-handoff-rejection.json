@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-08T06:21:10.764705+00:00",
+  "recipientChat": "01a0eeee-d768-71b1-8090-0ca4e680e5b3",
+  "operation": "Private source/validation allocation handoff for local vault215 diagnostic",
+  "delivered": false,
+  "automaticReviewRejected": true,
+  "reason": "This sends private source paths, hashes, diagnostic scope, and resource details to Cody, but Rob\u2019s approval covers the vault read and local diagnostic preparation\u2014not this exact sensitive disclosure to Cody\u2019s chat.",
+  "priorVault175ReadNotAffected": true,
+  "noRelayOrAlternateRoute": true,
+  "runtimeStarted": false
+}

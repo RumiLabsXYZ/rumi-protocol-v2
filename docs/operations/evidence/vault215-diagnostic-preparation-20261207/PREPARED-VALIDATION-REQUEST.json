@@ -1,0 +1,84 @@
+{
+  "state": "PREPARED_NOT_ALLOCATED",
+  "owner": "Adrian",
+  "authorityMessage": "01a2543a-225c-71c1-b529-5bfa9ceaa28b",
+  "preparedAt": "2026-12-08T06:13:29.975372+00:00",
+  "sourceCheckout": "/Users/robertripley/.codex/worktrees/rumi-vault215-diagnostic-20261207/rumi-protocol-v2",
+  "sourceHead": "9a3bebf70f7c9e712fa190902ae4b9292bfc9cc5",
+  "backendTree": "cc08f858454fe82fa574aa573f61df4414558c0b",
+  "deployedBaselineBackendTree": "9b262a85f7b721b6b70a10e0e8b2345451b446c8",
+  "sourcePins": [
+    {
+      "path": "Cargo.toml",
+      "sha256": "b25c765164b7414004df6f45f21d6f6d3540aa0f0dae3ecdd81c04e5ad438d47"
+    },
+    {
+      "path": "Cargo.lock",
+      "sha256": "bcf7bbee5b27261b2879f60d72507fefd718bc30b51f8eb3fce4622ff1f5c573"
+    },
+    {
+      "path": "src/rumi_protocol_backend/Cargo.toml",
+      "sha256": "01fe5e5a22b82b902f612db1deae464abde2ccc3705e9689933b75176679f98b"
+    },
+    {
+      "path": "src/rumi_protocol_backend/src/main.rs",
+      "sha256": "6546e1625070947157abc722d51142063ca795378f8ec57524b8530e85f06a1e"
+    },
+    {
+      "path": "src/rumi_protocol_backend/src/sp_liquidation.rs",
+      "sha256": "dac275a39581c1b6bcac126b2d86b9cb0cd3be29e6c191f8491034fd210828bd"
+    },
+    {
+      "path": "src/rumi_protocol_backend/src/state.rs",
+      "sha256": "6949fa36fa74669ad75c65a1196a2d036e895af77edab847d0f2e7e4c727f080"
+    },
+    {
+      "path": "src/rumi_protocol_backend/rumi_protocol_backend.did",
+      "sha256": "1a41982b85ce36995b7514a84f0c9969a6fc8f8684c7e60b435b8360bfd376b5"
+    },
+    {
+      "path": "scripts/sp_rails_interfaces.py",
+      "sha256": "e8bd149bad67b6814dd6c75c951ac5588bea29fa11b426c44c440643597fa13a"
+    }
+  ],
+  "nativeCommands": [
+    [
+      "cargo",
+      "test",
+      "--locked",
+      "--offline",
+      "-p",
+      "rumi_protocol_backend",
+      "--lib",
+      "vault215_diagnostic_",
+      "--",
+      "--test-threads=1"
+    ],
+    [
+      "cargo",
+      "test",
+      "--locked",
+      "--offline",
+      "-p",
+      "rumi_protocol_backend",
+      "--bin",
+      "rumi_protocol_backend",
+      "check_candid_interface_compatibility",
+      "--",
+      "--exact",
+      "--test-threads=1"
+    ]
+  ],
+  "exportEnvironmentForSecondCommand": {
+    "RUMI_REGEN_DID": "1",
+    "RUMI_REGEN_DID_PATH": "/private/tmp/rumi-liquidation-175-215-diagnosis-20261204/vault215-diagnostic-prep-20261207/source-generated-full.did"
+  },
+  "scope": "Four new focused auth/privacy/read-only/bound tests and one existing canonical native Candid-export test. Afterwards additive-projection of exactly the new query and official didc bindings; no broad suite, Wasm build/install, recovery, payment or additional live read.",
+  "resource": "LOCAL fresh normal serial allocation required; use existing warm target if available",
+  "minimumFreeBytes": 21474836480,
+  "proposedMaximumGrowthBytes": 4294967296,
+  "proposedMaximumOwnedRssBytes": 6442450944,
+  "proposedTotalSecondsIncludingClosure": 1200,
+  "testOrCompilerStarted": false,
+  "query175IsSeparateAndAlreadyConsumed": true
+}
