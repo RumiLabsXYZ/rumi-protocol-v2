@@ -1,0 +1,111 @@
+{
+  "pass": true,
+  "verifiedAt": "2026-12-09T07:51:54.886Z",
+  "version": "1796801852704",
+  "vaultsRouteInServedAppManifest": true,
+  "claimsComponent": "/_app/immutable/nodes/61.uU26UkNl.js",
+  "reachableDependencies": [
+    "/_app/immutable/nodes/0.B3hj7K0A.js",
+    "/_app/immutable/chunks/BqjLNZ-X.js",
+    "/_app/immutable/chunks/BUK-yzxL.js",
+    "/_app/immutable/chunks/CG-pVYKQ.js",
+    "/_app/immutable/chunks/gWhfIq5A.js",
+    "/_app/immutable/chunks/cqv-g_bH.js",
+    "/_app/immutable/chunks/Dp1pzeXC.js",
+    "/_app/immutable/chunks/CCb92Tn0.js",
+    "/_app/immutable/chunks/DAiWj2wz.js",
+    "/_app/immutable/chunks/Bht-nCH2.js",
+    "/_app/immutable/chunks/-MCda27c.js",
+    "/_app/immutable/chunks/DiKnMWvb.js",
+    "/_app/immutable/chunks/C7uT2OMZ.js",
+    "/_app/immutable/chunks/MLCJ-82Y.js",
+    "/_app/immutable/chunks/DoDJYKm8.js",
+    "/_app/immutable/chunks/CRBH-mGI.js",
+    "/_app/immutable/chunks/CS4vOtgv.js",
+    "/_app/immutable/chunks/B9jQEbHs.js",
+    "/_app/immutable/chunks/BnM4NxWl.js",
+    "/_app/immutable/chunks/BxjvHMpW.js",
+    "/_app/immutable/chunks/DOrG9Jan.js",
+    "/_app/immutable/chunks/C9CyMcwg.js",
+    "/_app/immutable/chunks/B4ngn5nz.js",
+    "/_app/immutable/chunks/Bzak7iHL.js",
+    "/_app/immutable/chunks/DpR6ydtW.js",
+    "/_app/immutable/chunks/BGGTUj09.js",
+    "/_app/immutable/chunks/Ibz8dJjL.js",
+    "/_app/immutable/chunks/CbxFvkrc.js",
+    "/_app/immutable/chunks/ObA51IFo.js",
+    "/_app/immutable/chunks/DzZi0bez.js",
+    "/_app/immutable/chunks/Bfc47y5P.js",
+    "/_app/immutable/chunks/BxromHso.js",
+    "/_app/immutable/chunks/Dr_xI21c.js",
+    "/_app/immutable/chunks/C7YJlRmi.js",
+    "/_app/immutable/chunks/DhpL8pcT.js",
+    "/_app/immutable/chunks/gYi3hWrh.js",
+    "/_app/immutable/chunks/_6q-9jMH.js",
+    "/_app/immutable/chunks/Dr1qYuuq.js",
+    "/_app/immutable/chunks/B0XwC4Ot.js",
+    "/_app/immutable/chunks/D0RFpTbS.js",
+    "/_app/immutable/chunks/-UyI9lYi.js",
+    "/_app/immutable/chunks/CAGGp5P1.js",
+    "/_app/immutable/chunks/ae6E1nMR.js",
+    "/_app/immutable/chunks/DuKYbsqR.js",
+    "/_app/immutable/chunks/DQOyYCSn.js",
+    "/_app/immutable/chunks/DxtyJYj1.js",
+    "/_app/immutable/chunks/DzQ7gDxe.js",
+    "/_app/immutable/nodes/61.uU26UkNl.js",
+    "/_app/immutable/chunks/D8s0TRiO.js",
+    "/_app/immutable/chunks/Cewx4AWR.js",
+    "/_app/immutable/chunks/Dwk2Wn-Y.js",
+    "/_app/immutable/chunks/oYkjBcaW.js",
+    "/_app/immutable/chunks/D1wUxqe_.js",
+    "/_app/immutable/chunks/CmAN7zNf.js",
+    "/_app/immutable/chunks/Bkp01T2Z.js",
+    "/_app/immutable/chunks/DfGTxyu6.js",
+    "/_app/immutable/chunks/DfVGDXeI.js",
+    "/_app/immutable/chunks/B9pUzbxv.js",
+    "/_app/immutable/chunks/Ctbo4Y-k.js",
+    "/_app/immutable/chunks/CogRJshi.js"
+  ],
+  "markers": [
+    "Check claim status",
+    "Submitting…",
+    "Checking…",
+    "data-claim-feedback",
+    "Settlement status for claim #"
+  ],
+  "servedBytes": [
+    {
+      "route": "/",
+      "sha256": "6a8204df998b89f41cb15e891766c19b170018f19d43b26f104410e69d1a9548",
+      "bytes": 4040
+    },
+    {
+      "route": "/vaults",
+      "sha256": "6a8204df998b89f41cb15e891766c19b170018f19d43b26f104410e69d1a9548",
+      "bytes": 4040
+    },
+    {
+      "route": "/_app/version.json",
+      "sha256": "cb9df73dab635d010e937de6ec9794f28fceaa4e50910c15234dc271ed9a58f2",
+      "bytes": 27
+    },
+    {
+      "route": "/_app/immutable/entry/app.9qM4JLSL.js",
+      "sha256": "43fb3de016638f2afc9e5e0febe7a93cd9b19ae0fae463f2bef9aadb34d01f49",
+      "bytes": 21498
+    },
+    {
+      "route": "/_app/immutable/nodes/0.B3hj7K0A.js",
+      "sha256": "d36f603050bccd72722bfadca917957cededbce3dd747131bae67054e3361bee",
+      "bytes": 83019
+    },
+    {
+      "route": "/_app/immutable/nodes/61.uU26UkNl.js",
+      "sha256": "a3bd1f7f885ff8f0618f72a1bdc5b81dbbd6e7b3d0d522c25df8b76f7f40d20f",
+      "bytes": 80927
+    }
+  ],
+  "publicStaticReadOnly": true,
+  "customerClaimOrWalletAction": false,
+  "actualSettlementVerified": false
+}

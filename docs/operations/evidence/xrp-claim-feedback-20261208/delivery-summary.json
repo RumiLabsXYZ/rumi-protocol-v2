@@ -1,0 +1,21 @@
+{
+  "source": "1586765b7336cd25903e2ea698df08c53e69fbee",
+  "mergeCommit": "3fbb34f83edb0a5824302a5cdafdf674c2b482bb",
+  "pr": 680,
+  "baselineCases": 1,
+  "candidateCases": 17,
+  "failed": 0,
+  "builds": 1,
+  "artifactFiles": 763,
+  "artifactBytes": 11398851,
+  "compressionPairsVerified": 490,
+  "artifactManifestSHA256": "b8665468b7a2ef8f16e08d8baac9ec66a9df3f9ef81427a8f6d4d2447ef28ba0",
+  "dispatchSHA256": "25161356ef8f1e6e9846f4d0d78db17ef4b8165d1709128cd1ea644766d0e71e",
+  "rawFinalProofSHA256": "de304c1862e5df7d8cb97b0c048ebf29c7aa8d4d2f7ebf079324601f3ca558be",
+  "baselineReporterSHA256": "45f347b040295114d3a5d6aa2538515a2898ca876c3e22472c7bab0a631d9a1f",
+  "candidateReporterSHA256": "0716afe733610ffa5ca1e0b148ab5cf7d985c8eadd31592878cfe14ca581f12d",
+  "olderSetupResourceAbortsPreserved": true,
+  "liveClaimWalletSettlementCalls": 0,
+  "actualCustomerSettlementVerified": false,
+  "lookoutLivePublication": false
+}

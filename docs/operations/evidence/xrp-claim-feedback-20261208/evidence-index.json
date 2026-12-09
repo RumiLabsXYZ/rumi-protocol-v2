@@ -1,0 +1,39 @@
+{
+  "files": [
+    {
+      "path": "actual-activate-input-verification.json",
+      "sha256": "741e419c8855d64272b06ac6e150c980e858bc211472af26769f162f6423a803",
+      "bytes": 379
+    },
+    {
+      "path": "actual-stage-input-verification.json",
+      "sha256": "cf7ebd6b0fbc9200960b40da3139f35228f2924b83b2a26c2b27c6336a67084b",
+      "bytes": 382
+    },
+    {
+      "path": "ci-terminal-verification.json",
+      "sha256": "cda0f4288fc2659ef729c7f4e83c03da836988621116c821ac9d05b30a58a93c",
+      "bytes": 491
+    },
+    {
+      "path": "delivery-summary.json",
+      "sha256": "df30c8dbfc3363bdee9a7b9f5d74846cf80e119416e0563d3420dae561525ada",
+      "bytes": 931
+    },
+    {
+      "path": "final-preservation-summary.json",
+      "sha256": "a2765f804b7184309df2112693e421bbbc8f9274149667af2c903ef64dd43b48",
+      "bytes": 7366
+    },
+    {
+      "path": "independent-public-vaults-verification.json",
+      "sha256": "6ca8cec4053fcf9d4befe0822826af80fb45caa2213dde29e8333b1dc17a0c8d",
+      "bytes": 16462
+    },
+    {
+      "path": "vaults-feature-binding.json",
+      "sha256": "225a08b04dbb83a47e8ce99cf16f5fda4bd60d3d2e89231efaaf61b61ada5664",
+      "bytes": 3984
+    }
+  ]
+}

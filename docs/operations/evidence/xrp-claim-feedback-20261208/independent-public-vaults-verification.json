@@ -1,0 +1,500 @@
+{
+  "verifiedUtc": "2026-12-09T07:53:08.566Z",
+  "publicOrigin": "https://app.rumiprotocol.com",
+  "version": "1796801852704",
+  "indexSha256": "6a8204df998b89f41cb15e891766c19b170018f19d43b26f104410e69d1a9548",
+  "source": "1586765b7336cd25903e2ea698df08c53e69fbee",
+  "sourceTree": "3739c1aac19257638475e2c01cfc9a28dba2a84e",
+  "publicVaultsRouteHttp200": true,
+  "vaultsPageNode": "_app/immutable/nodes/61.uU26UkNl.js",
+  "appRouteMapsVaultsTo61": true,
+  "exactNewFeedbackMarkers": [
+    "data-claim-feedback",
+    "Submitting settlement. Approve in your wallet if prompted.",
+    "The wallet did not return a transaction ID. Check claim status before trying again.",
+    "Check claim status"
+  ],
+  "vaultsLayoutPageJsModules": 60,
+  "publicBodiesVerified": 68,
+  "allBytesMatchFrozenArtifact": true,
+  "protectedAuthDomainBodiesMatch": true,
+  "noAuthenticationWalletClaimOrSettlementAction": true,
+  "receipts": [
+    {
+      "path": "/_app/version.json",
+      "status": 200,
+      "bytes": 27,
+      "sha256": "cb9df73dab635d010e937de6ec9794f28fceaa4e50910c15234dc271ed9a58f2",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/",
+      "status": 200,
+      "bytes": 4040,
+      "sha256": "6a8204df998b89f41cb15e891766c19b170018f19d43b26f104410e69d1a9548",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/vaults",
+      "status": 200,
+      "bytes": 4040,
+      "sha256": "6a8204df998b89f41cb15e891766c19b170018f19d43b26f104410e69d1a9548",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/entry/app.9qM4JLSL.js",
+      "status": 200,
+      "bytes": 21498,
+      "sha256": "43fb3de016638f2afc9e5e0febe7a93cd9b19ae0fae463f2bef9aadb34d01f49",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/nodes/61.uU26UkNl.js",
+      "status": 200,
+      "bytes": 80927,
+      "sha256": "a3bd1f7f885ff8f0618f72a1bdc5b81dbbd6e7b3d0d522c25df8b76f7f40d20f",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/nodes/0.B3hj7K0A.js",
+      "status": 200,
+      "bytes": 83019,
+      "sha256": "d36f603050bccd72722bfadca917957cededbce3dd747131bae67054e3361bee",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/BqjLNZ-X.js",
+      "status": 200,
+      "bytes": 738895,
+      "sha256": "210c47aed6cc0ba31aa80bfa530c217bd376a746dd0bed51473bfbc5f371990f",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/Dp1pzeXC.js",
+      "status": 200,
+      "bytes": 1266,
+      "sha256": "54835f7ad6699949cae3e24416de1c686f94ed07c5af849c10139d9ec7f9823c",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/DAiWj2wz.js",
+      "status": 200,
+      "bytes": 2095,
+      "sha256": "fae7d41f30a4a82cc76f23b43cd929a389048895bd8268104f8dbfeac3ac8ab1",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/-MCda27c.js",
+      "status": 200,
+      "bytes": 30925,
+      "sha256": "5a84a65abea7a41379551c425a7cc2ee320e9236a9be397c385b037b1df9db70",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/Bht-nCH2.js",
+      "status": 200,
+      "bytes": 8991,
+      "sha256": "7b68ec4bdfac2c728a9592a34f0c6c50f46930451d6079ae3e4b8278945311b1",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/cqv-g_bH.js",
+      "status": 200,
+      "bytes": 452760,
+      "sha256": "f57603c9ebc1e04b978aad9b7bf33e3f17a404198ee4bbaea2d4d1d116af3fff",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/CG-pVYKQ.js",
+      "status": 200,
+      "bytes": 148844,
+      "sha256": "77119b0073fbc505265294a14105dbcd493904f46ab359fad852a485d7844c12",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/BUK-yzxL.js",
+      "status": 200,
+      "bytes": 4183,
+      "sha256": "e3d9475f70b4e65c95410644a1be4ee621b568b9069b89ebd734240d06760561",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/C7uT2OMZ.js",
+      "status": 200,
+      "bytes": 3051,
+      "sha256": "2b67075eed5e2c06b074a55e4e3641f72544c3646e252997bf4167a6a245f1d2",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/Bzak7iHL.js",
+      "status": 200,
+      "bytes": 96,
+      "sha256": "142f5c6bc7079bc94f88bf573789113cf7e9c93dfdf67724d847638a4276b520",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/B4ngn5nz.js",
+      "status": 200,
+      "bytes": 39,
+      "sha256": "04372a1f883b76263773e4e0e35c7cdf842cbd8abc5746945455beea3defa5eb",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/DzQ7gDxe.js",
+      "status": 200,
+      "bytes": 2568,
+      "sha256": "79a87d62e03202f0edf413c1c8bc8a83c4e3c6e7e54563d00feb67ff6eaeb577",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/DxtyJYj1.js",
+      "status": 200,
+      "bytes": 260,
+      "sha256": "39a54803f1784558588396952b2d2e8edf95baec241481928afcfcaf71dc9efe",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/DhpL8pcT.js",
+      "status": 200,
+      "bytes": 4542,
+      "sha256": "d91dbd49fe01df10d9b8b3dda864ce05c868c5366dbc55fd03cf62839c0b5826",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/CogRJshi.js",
+      "status": 200,
+      "bytes": 471,
+      "sha256": "8fb574c566cc065bd2ce177a4c08508702bd1d3bdcc66e0af5848121250e51a2",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/DuKYbsqR.js",
+      "status": 200,
+      "bytes": 1316,
+      "sha256": "6f4e630f4597b6df9c32ef91e124501fdc01dbdb27a3fc80c3d5c17a64665ec3",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/B9jQEbHs.js",
+      "status": 200,
+      "bytes": 468,
+      "sha256": "5699a8c0e4f8a801faca5a9c2b414a50c2240f3e78986cfc5886036f8f71ab99",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/CAGGp5P1.js",
+      "status": 200,
+      "bytes": 517,
+      "sha256": "65bca290e0e9730804485447e5bfbdfa3a8dff65bbb4304c29189c476ba9d946",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/DzZi0bez.js",
+      "status": 200,
+      "bytes": 646,
+      "sha256": "e0616ada3eaaa9da2850faf8b1a70c29d86c5fd35d9ef0329a73f159109262fc",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/gYi3hWrh.js",
+      "status": 200,
+      "bytes": 2427,
+      "sha256": "983b4db895c2453406a630f85b48720a6867987fd12369a8741245bf509efed8",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/D1wUxqe_.js",
+      "status": 200,
+      "bytes": 66521,
+      "sha256": "05eb59a92da30c55d0900e1a55952e83bd0c8b98fd5c8677fe3c8dde21c6cc5c",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/ae6E1nMR.js",
+      "status": 200,
+      "bytes": 389,
+      "sha256": "2ae85e7c86ba1953538d440965084265735abd02e381bee2e570aebf24e4efe3",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/BxromHso.js",
+      "status": 200,
+      "bytes": 992,
+      "sha256": "01c1b894ce6f873f23eb6754e9c076771a4075f9b40397950e76884bc27b5e4b",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/oYkjBcaW.js",
+      "status": 200,
+      "bytes": 126,
+      "sha256": "7379c1e4567fb529ac6bd064031aeeeb3d96557abbb8318d895d0345105f4e65",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/Bfc47y5P.js",
+      "status": 200,
+      "bytes": 234,
+      "sha256": "24d0c70b5165470f64a73fef7b393adc1d44de16555d20f4af935c1d0ae0ed45",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/ObA51IFo.js",
+      "status": 200,
+      "bytes": 996,
+      "sha256": "0c884a3203750c0178f0f0c9a350648d961f8f44b378f61b968b23cbbfe7415e",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/Dwk2Wn-Y.js",
+      "status": 200,
+      "bytes": 1536,
+      "sha256": "372269bb8ee1a9465fb627f16bd3b45bdfdfdcee4eedd8656850a9542143f849",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/gWhfIq5A.js",
+      "status": 200,
+      "bytes": 7062,
+      "sha256": "c8f2a3c1b41e03325943a96ff3f3d3fdb94358e51c869520641fdc49f2c90715",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/Cewx4AWR.js",
+      "status": 200,
+      "bytes": 2250,
+      "sha256": "d2078e27ca99a8359e8f4ac3614e439d4f33d4f8a068e566919948429314d6b2",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/Ibz8dJjL.js",
+      "status": 200,
+      "bytes": 1334,
+      "sha256": "df42f77d14602acb00ba25a4e557872465fde42febe98692df396f7ec477b567",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/BxjvHMpW.js",
+      "status": 200,
+      "bytes": 266,
+      "sha256": "073ee90c4d0f5c6825fc580b713a3504c10192cc5f7b8f309dfff1e07ad8852f",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/D8s0TRiO.js",
+      "status": 200,
+      "bytes": 350,
+      "sha256": "4cd1a0c8f1757c2372c9ffd17b340b24b3dea3019d00f740f37e21638e2b42cb",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/DQOyYCSn.js",
+      "status": 200,
+      "bytes": 277,
+      "sha256": "1ca737e92b463d4a6846d5c19682420cb016f44a0eb778bd87b4abec98746a39",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/_6q-9jMH.js",
+      "status": 200,
+      "bytes": 227,
+      "sha256": "25180ded1d35766730dbfb9c7d82f7a1b55b98ff9c5593f23a252d628ae53952",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/Dr_xI21c.js",
+      "status": 200,
+      "bytes": 253,
+      "sha256": "90e25cef4b8d9fd5bc9e75fff5c467bca467ac075694cd2eb3be9bb4f0ab057d",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/CbxFvkrc.js",
+      "status": 200,
+      "bytes": 453,
+      "sha256": "36c32e74d42bf81fb88eeec384621527235b526caab45f82eff01ac5b1b59ddb",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/BGGTUj09.js",
+      "status": 200,
+      "bytes": 364,
+      "sha256": "6fb47d4476ff145de676d0b229a5d601a2b124211cf8f844ff9c8aa26fdced16",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/DpR6ydtW.js",
+      "status": 200,
+      "bytes": 25388,
+      "sha256": "26a8f735568b4a53d84535776308801cd2f3f36fa7459d317da037aa11571042",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/C9CyMcwg.js",
+      "status": 200,
+      "bytes": 860,
+      "sha256": "39888405708b8b7e65e3d284be493fb539ebd5aac995dd78fe416d8ee0f33345",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/DOrG9Jan.js",
+      "status": 200,
+      "bytes": 18123,
+      "sha256": "a9ec6c1a4533a79d27da6eaf8335056db9b1bd6d39c9b11d1e2557b0e4fa80f3",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/BnM4NxWl.js",
+      "status": 200,
+      "bytes": 527,
+      "sha256": "7352088af2ce26d5f05c137574f3e51e0d7d1014691af87e45f732b9dbe6591f",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/CS4vOtgv.js",
+      "status": 200,
+      "bytes": 492,
+      "sha256": "eaeb84ba99af1bc5d65f241b35b9ed995daf4c687d0128dde6698966366766c0",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/CCb92Tn0.js",
+      "status": 200,
+      "bytes": 6401,
+      "sha256": "b2f34b29b330f05ad9c73a46124d30e95fe8484ef2fc29a89eabcd7f6f4e337f",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/DoDJYKm8.js",
+      "status": 200,
+      "bytes": 34329,
+      "sha256": "5073b3df90833cf21fa77e7d7c55e494ae3cb2aba5823f39eb1751bc0a8eb7d8",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/MLCJ-82Y.js",
+      "status": 200,
+      "bytes": 2679,
+      "sha256": "eb576851b61e0865588c123aac3045c7e6a03e13f3de810e41debdcb4572142a",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/DiKnMWvb.js",
+      "status": 200,
+      "bytes": 81522,
+      "sha256": "60483ce2bf8b70e599b6a70811778c122baa18d12ccabcba04b6a620151be03f",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/Ctbo4Y-k.js",
+      "status": 200,
+      "bytes": 356,
+      "sha256": "f2d9e158d03ff2b1c9b1339170c2ce1be7bea5b50292cdad2a8418cbf6abe934",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/B9pUzbxv.js",
+      "status": 200,
+      "bytes": 10966,
+      "sha256": "5005344edc021c91a5007f0fcadf2c37b07eb8ca1482e4c8ffcbd40abec0cb80",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/DfVGDXeI.js",
+      "status": 200,
+      "bytes": 1236,
+      "sha256": "d39301c8638aab1695cdcbb1b465b20083efb4ca1d5b422819d545b8e9a2286c",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/Bkp01T2Z.js",
+      "status": 200,
+      "bytes": 1006,
+      "sha256": "4d288edc31045491b038948a77bd7787783700bf1cf30e9f42ad60c341235ca6",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/CmAN7zNf.js",
+      "status": 200,
+      "bytes": 593,
+      "sha256": "c72ff0b2989b40bc24596110d2d22e89429c537ab8ef495af3056d2858bdf5d0",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/C7YJlRmi.js",
+      "status": 200,
+      "bytes": 842,
+      "sha256": "77442bff4c017bbbbd0c925ce2f5a44ce8f8dc1d149e2b25995fcf04176d3b46",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/Dr1qYuuq.js",
+      "status": 200,
+      "bytes": 23982,
+      "sha256": "6efa195d1710a8a4172319e5e83eb1c0759b87dc2acb64ff5ee64f76e2c63c0d",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/CRBH-mGI.js",
+      "status": 200,
+      "bytes": 12017,
+      "sha256": "5e0485a1d57fd69ffe2f90ee402dc852cf416d8b3087b73055bbef396b54f2e5",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/DfGTxyu6.js",
+      "status": 200,
+      "bytes": 17670,
+      "sha256": "43db50653064b00e3aa8b7e124dcd5fbf394fa2a0a25f2a991acfa8411cdbd5b",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/-UyI9lYi.js",
+      "status": 200,
+      "bytes": 507,
+      "sha256": "4440a0e3cb47918d645591f6d30c5c679ee3d39cb8939e2ee8c81a9a716e036a",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/D0RFpTbS.js",
+      "status": 200,
+      "bytes": 6875,
+      "sha256": "b8a2fb662f8820ad9119237b7de2b750536da00ebba42f9fb4a676a4f4977f00",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/_app/immutable/chunks/B0XwC4Ot.js",
+      "status": 200,
+      "bytes": 146,
+      "sha256": "0b02cb0a115212db6c11c1a73ce01edecdd171ebe907dc4ef60293c7411feea0",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/.well-known/ic-domains",
+      "status": 200,
+      "bytes": 58,
+      "sha256": "d04261cb158bd5c519857f330ae347351cfbfe0ffbf2a2e1c3a7974065c08cf4",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/.well-known/ii-alternative-origins",
+      "status": 200,
+      "bytes": 242,
+      "sha256": "db093198ac4a3e48f3b01b069843bfbe5bf342b2cd7fc200b56b82ae936e92ff",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/.well-known/ic-architecture",
+      "status": 200,
+      "bytes": 1048,
+      "sha256": "22bcdf6a5f1ad8e4c1b241a46e3a7f1ae5bec0ab16a79e62ce215288e862f702",
+      "certificateHeaderPresent": true
+    },
+    {
+      "path": "/.well-known/ii-derivation-origin",
+      "status": 200,
+      "bytes": 44,
+      "sha256": "16cf6b5a8eb787b3222ba58308cd6234755b20be869337e1e11e42b51eee53a0",
+      "certificateHeaderPresent": true
+    }
+  ]
+}
