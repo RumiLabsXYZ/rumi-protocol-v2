@@ -26,6 +26,11 @@
       "bytes": 7366
     },
     {
+      "path": "independent-final-preservation.json",
+      "sha256": "ae89d1e611ba1869ef1a87a98e0825f5b8b51134270aacce0ff766075811e806",
+      "bytes": 586
+    },
+    {
       "path": "independent-public-vaults-verification.json",
       "sha256": "6ca8cec4053fcf9d4befe0822826af80fb45caa2213dde29e8333b1dc17a0c8d",
       "bytes": 16462

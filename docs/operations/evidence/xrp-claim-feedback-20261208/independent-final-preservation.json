@@ -1,0 +1,16 @@
+{
+  "verifiedUtc": "2026-12-09T07:54:16.358602+00:00",
+  "priorKeys": 2596,
+  "finalKeys": 2629,
+  "newKeys": 33,
+  "finalEncodings": 5068,
+  "allOldPropertiesAndUnplannedEncodingsReconciled": true,
+  "all99NewAnd6EntryEncodingsMatchFrozenManifest": true,
+  "moduleAndControllerSetsUnchanged": true,
+  "actualStageAndActivateBindingsPass": true,
+  "ownerFinalStoredEncodingReadbacks": 105,
+  "ownerFinalHttpChecks": 40,
+  "independentPublicProofSHA256": "6ca8cec4053fcf9d4befe0822826af80fb45caa2213dde29e8333b1dc17a0c8d",
+  "version": "1796801852704",
+  "noCustomerTransaction": true
+}
