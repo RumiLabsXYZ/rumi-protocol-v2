@@ -9,6 +9,7 @@ import { isConnected, principal } from '$lib/stores/wallet';
 import { rememberXrpWithdrawal } from '$lib/services/xrpWithdrawalReceipts';
 
 const mocks = vi.hoisted(() => ({
+  capture: vi.fn(),
   read: vi.fn(),
   settle: vi.fn(),
   payment: vi.fn(),
@@ -23,7 +24,7 @@ vi.mock('$lib/services/xrpWithdrawalPayment', async () => ({
   readXrpWithdrawalPayment: mocks.payment,
 }));
 vi.mock('$lib/services/protocol/walletOperations', () => ({
-  captureActionBoundContext: () => mocks.context,
+  captureActionBoundContext: mocks.capture,
 }));
 vi.mock('$lib/stores/wallet', async () => {
   const { writable } = await import('svelte/store');
@@ -93,6 +94,8 @@ async function fill(input: HTMLInputElement, value: string) {
 
 beforeEach(async () => {
   localStorage.clear();
+  mocks.context.assertCurrent = () => true;
+  mocks.capture.mockReset().mockImplementation(() => mocks.context);
   history.replaceState({}, '', '/vaults');
   currentWalletType.set('oisy');
   (principal as Writable<Principal | null>).set(Principal.fromText(mocks.context.expectedPrincipalText));
@@ -152,6 +155,8 @@ describe('XRP withdrawal claims on My Vaults', () => {
     button('Settle claim')!.click();
     await tick();
     expect(mocks.settle).not.toHaveBeenCalled();
+    expect(target.querySelector('[data-claim-feedback="20"]')?.getAttribute('role')).toBe('alert');
+    expect(target.querySelector('#withdrawal-claim-20 [data-claim-feedback]')?.textContent).toContain('Destination tag must be');
     await fill(tag, '0');
     button('Settle claim')!.click();
     await vi.waitFor(() => expect(mocks.settle).toHaveBeenCalledWith('20', address, 0, mocks.context));
@@ -347,4 +352,93 @@ it('isolates checked state, busy state and late lookup replies between owner ses
   await vi.waitFor(() => expect(button('Check XRP claims')?.disabled).toBe(false));
   expect(target.textContent).toContain('No outstanding XRP withdrawals for vault 209');
   expect(mocks.settle).not.toHaveBeenCalled();
+});
+
+
+it('accepts an untouched optional tag and keeps pending and lost-response feedback beside the form', async () => {
+  let reject!: (reason: Error) => void;
+  mocks.settle.mockImplementationOnce(() => new Promise((_resolve, fail) => { reject = fail; }));
+  await checkClaims();
+  await vi.waitFor(() => expect(button('Settle claim')).toBeDefined());
+  await fill(target.querySelector('input')!, address);
+  button('Settle claim')!.click();
+  await vi.waitFor(() => expect(mocks.settle).toHaveBeenCalledWith('20', address, undefined, mocks.context));
+  const local = target.querySelector('#withdrawal-claim-20 [data-claim-feedback="20"]')!;
+  expect(local.getAttribute('role')).toBe('status');
+  expect(local.textContent).toContain('Submitting settlement');
+  expect(button('Submitting…')?.disabled).toBe(true);
+  button('Submitting…')!.click();
+  expect(mocks.settle).toHaveBeenCalledOnce();
+  reject(new Error('Synthetic signer response lost'));
+  await vi.waitFor(() => expect(target.querySelector('[data-claim-feedback="20"]')?.textContent).toContain('Synthetic signer response lost'));
+  const feedback = target.querySelector('[aria-label="Settlement status for claim #20"]')!;
+  expect(feedback.querySelector('[role="alert"]')?.textContent).toContain('Check XRP claims before trying again');
+  expect(button('Settle claim')).toBeUndefined();
+  expect(button('Confirm settlement')).toBeUndefined();
+  expect(feedback.querySelector('button')?.textContent).toBe('Check claim status');
+  mocks.read.mockResolvedValue([{ ...claim, inFlight: true, inFlightTxHash: 'C'.repeat(64) }]);
+  feedback.querySelector('button')!.click();
+  await vi.waitFor(() => expect(button('Confirm settlement')).toBeDefined());
+  expect(mocks.settle).toHaveBeenCalledOnce();
+  expect(target.querySelector('input')).toBeNull();
+});
+
+it('shows a failed status recheck locally without allowing settlement replay', async () => {
+  mocks.settle.mockResolvedValueOnce({ success: false, error: 'Synthetic unavailable result' });
+  await checkClaims();
+  await vi.waitFor(() => expect(button('Settle claim')).toBeDefined());
+  await fill(target.querySelector('input')!, address);
+  button('Settle claim')!.click();
+  await vi.waitFor(() => expect(button('Check claim status')).toBeDefined());
+  mocks.read.mockRejectedValueOnce(new Error('Synthetic lookup unavailable'));
+  button('Check claim status')!.click();
+  await vi.waitFor(() => expect(target.querySelector('[data-claim-feedback="20"]')?.textContent).toContain('Synthetic lookup unavailable'));
+  expect(target.querySelector('[data-claim-feedback="20"]')?.getAttribute('role')).toBe('alert');
+  expect(button('Settle claim')).toBeUndefined();
+  expect(mocks.settle).toHaveBeenCalledOnce();
+});
+
+it('keeps owner-check failures next to the claim and never calls settlement', async () => {
+  await checkClaims();
+  await vi.waitFor(() => expect(button('Settle claim')).toBeDefined());
+  await fill(target.querySelector('input')!, address);
+  mocks.capture.mockImplementationOnce(() => { throw new Error('Connect the vault owner wallet'); });
+  button('Settle claim')!.click();
+  await vi.waitFor(() => expect(target.querySelector('[data-claim-feedback="20"]')?.textContent).toContain('Connect the vault owner wallet'));
+  expect(mocks.settle).not.toHaveBeenCalled();
+  expect(button('Settle claim')).toBeUndefined();
+});
+
+it('keeps a successful reply without a hash uncertain and requires a fresh claim read', async () => {
+  mocks.settle.mockResolvedValueOnce({ success: true, data: { txHash: '' } });
+  await checkClaims();
+  await vi.waitFor(() => expect(button('Settle claim')).toBeDefined());
+  await fill(target.querySelector('input')!, address);
+  button('Settle claim')!.click();
+  await vi.waitFor(() => expect(target.querySelector('[data-claim-feedback="20"]')?.textContent).toContain('did not return a transaction ID'));
+  expect(target.textContent).not.toContain('Delivered on the XRP Ledger');
+  expect(button('Settle claim')).toBeUndefined();
+  expect(mocks.payment).not.toHaveBeenCalled();
+  expect(mocks.settle).toHaveBeenCalledWith('20', address, undefined, mocks.context);
+});
+
+it('does not expose an old owner settlement result after the wallet session changes', async () => {
+  let resolve!: (result: { success: boolean; data: { txHash: string } }) => void;
+  mocks.settle.mockImplementationOnce(() => new Promise(finish => { resolve = finish; }));
+  await checkClaims();
+  await vi.waitFor(() => expect(button('Settle claim')).toBeDefined());
+  await fill(target.querySelector('input')!, address);
+  button('Settle claim')!.click();
+  await vi.waitFor(() => expect(button('Submitting…')).toBeDefined());
+  const nextOwner = Principal.selfAuthenticating(new Uint8Array([17]));
+  walletSessionGeneration.set(2);
+  (principal as Writable<Principal | null>).set(nextOwner);
+  mocks.context.assertCurrent = () => false;
+  await tick();
+  resolve({ success: true, data: { txHash: 'D'.repeat(64) } });
+  await tick();
+  await vi.waitFor(() => expect(button('Check XRP claims')?.disabled).toBe(false));
+  expect(target.querySelector('[data-claim-feedback]')).toBeNull();
+  expect(target.textContent).not.toContain('D'.repeat(64));
+  expect(mocks.payment).not.toHaveBeenCalled();
 });
