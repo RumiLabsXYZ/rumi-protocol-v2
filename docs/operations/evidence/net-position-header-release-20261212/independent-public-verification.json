@@ -1,0 +1,117 @@
+{
+  "verifiedAtUtc": "2026-12-12T22:12:04.298917+00:00",
+  "pass": true,
+  "source": "e4df86c8c5696fdf0166164083c8fea10815c638",
+  "version": "1797112919613",
+  "origin": "https://app.rumiprotocol.com",
+  "manifestSHA256": "6eec3d636a00c0839228f96f5760946c3b51598de6f7d2716682ee5ccd65287b",
+  "publicBodyCount": 12,
+  "rows": [
+    {
+      "path": "/",
+      "frozenFile": "index.html",
+      "bytes": 4041,
+      "sha256": "b0a37ef7b90ed7b490fb368c0d7adbeed6d5fad164b2cdd42b5faa7510beae90",
+      "body": "8a5edab282632443219e051e4ade2d1d5bbc671c781051bf1437897cbdfea0f1.body",
+      "headers": "8a5edab282632443219e051e4ade2d1d5bbc671c781051bf1437897cbdfea0f1.headers"
+    },
+    {
+      "path": "/vaults",
+      "frozenFile": "index.html",
+      "bytes": 4041,
+      "sha256": "b0a37ef7b90ed7b490fb368c0d7adbeed6d5fad164b2cdd42b5faa7510beae90",
+      "body": "35804bed74a899633c704e57e70245cc94ae2a02abdbfb8b07fbbb6d827f94ac.body",
+      "headers": "35804bed74a899633c704e57e70245cc94ae2a02abdbfb8b07fbbb6d827f94ac.headers"
+    },
+    {
+      "path": "/_app/version.json",
+      "frozenFile": "_app/version.json",
+      "bytes": 27,
+      "sha256": "c5c78a68cdf041c5270d91b32e3a79b4aa346723daf88b1e94f5b8cce87b331a",
+      "body": "0671159b03922a1ba42d5424314c70da895b4607247366041261e3ba82066a81.body",
+      "headers": "0671159b03922a1ba42d5424314c70da895b4607247366041261e3ba82066a81.headers"
+    },
+    {
+      "path": "/.well-known/ic-architecture",
+      "frozenFile": ".well-known/ic-architecture",
+      "bytes": 1048,
+      "sha256": "22bcdf6a5f1ad8e4c1b241a46e3a7f1ae5bec0ab16a79e62ce215288e862f702",
+      "body": "d43b2cd1416c64e092ac94682d5582f1e1dbd705cd1e7b303f224b7ce59a32c4.body",
+      "headers": "d43b2cd1416c64e092ac94682d5582f1e1dbd705cd1e7b303f224b7ce59a32c4.headers"
+    },
+    {
+      "path": "/.well-known/ic-domains",
+      "frozenFile": ".well-known/ic-domains",
+      "bytes": 58,
+      "sha256": "d04261cb158bd5c519857f330ae347351cfbfe0ffbf2a2e1c3a7974065c08cf4",
+      "body": "dfdb4d8441075ee15d3a622d4c85ad32ba79515f55be9d9ae182d0c42c7eb89c.body",
+      "headers": "dfdb4d8441075ee15d3a622d4c85ad32ba79515f55be9d9ae182d0c42c7eb89c.headers"
+    },
+    {
+      "path": "/.well-known/ii-alternative-origins",
+      "frozenFile": ".well-known/ii-alternative-origins",
+      "bytes": 242,
+      "sha256": "db093198ac4a3e48f3b01b069843bfbe5bf342b2cd7fc200b56b82ae936e92ff",
+      "body": "1c506d8bf7881696ebb19584e3478f3d0f3fb8aec1a9d5f81439952ec6409ecc.body",
+      "headers": "1c506d8bf7881696ebb19584e3478f3d0f3fb8aec1a9d5f81439952ec6409ecc.headers"
+    },
+    {
+      "path": "/.well-known/ii-derivation-origin",
+      "frozenFile": ".well-known/ii-derivation-origin",
+      "bytes": 44,
+      "sha256": "16cf6b5a8eb787b3222ba58308cd6234755b20be869337e1e11e42b51eee53a0",
+      "body": "49900f10479c7291ab68d29a2dbbf6cfc3187b9baee13e249078cbc792d7e7f8.body",
+      "headers": "49900f10479c7291ab68d29a2dbbf6cfc3187b9baee13e249078cbc792d7e7f8.headers"
+    },
+    {
+      "path": "/_app/immutable/entry/start.C8q1iKDk.js",
+      "frozenFile": "_app/immutable/entry/start.C8q1iKDk.js",
+      "bytes": 118,
+      "sha256": "71dc64046310162f6e63a7fa6952bb39743fabbed1a312dc64b3dbca6748088a",
+      "body": "e35543a81623336a876074a30fff8e95628ebe602e1eb19f54c195f9ac3f3ab2.body",
+      "headers": "e35543a81623336a876074a30fff8e95628ebe602e1eb19f54c195f9ac3f3ab2.headers"
+    },
+    {
+      "path": "/_app/immutable/entry/app.DaN4yXw-.js",
+      "frozenFile": "_app/immutable/entry/app.DaN4yXw-.js",
+      "bytes": 21501,
+      "sha256": "6d591b41d5ae6fcf28179a70148673f87649c0f6debbdd148f02f6a42edc8dee",
+      "body": "fd99d6d1509aa5073fe91e9ea27c715716cc157024ae08c6cb03a09a531dae9e.body",
+      "headers": "fd99d6d1509aa5073fe91e9ea27c715716cc157024ae08c6cb03a09a531dae9e.headers"
+    },
+    {
+      "path": "/_app/immutable/nodes/0.BxLBDcyz.js",
+      "frozenFile": "_app/immutable/nodes/0.BxLBDcyz.js",
+      "bytes": 81724,
+      "sha256": "68735239716dc2809c60b551cb131a2818ff84dc8b34f5a0fabbbad36ec68455",
+      "body": "10c4f8780a1b245ab1e494b8f8bdc43cdccfb963e31cde99d52b425dc843b611.body",
+      "headers": "10c4f8780a1b245ab1e494b8f8bdc43cdccfb963e31cde99d52b425dc843b611.headers"
+    },
+    {
+      "path": "/_app/immutable/nodes/61.--FQS2FI.js",
+      "frozenFile": "_app/immutable/nodes/61.--FQS2FI.js",
+      "bytes": 81370,
+      "sha256": "04657df20e09b806f51d193d5a4e5e80ee4c05bc80a7b764dd3f9c451590b8f3",
+      "body": "daaec0680d38abac9a8a1a7246752dc19ef72e279b3406efa04e73ac7df5ac21.body",
+      "headers": "daaec0680d38abac9a8a1a7246752dc19ef72e279b3406efa04e73ac7df5ac21.headers"
+    },
+    {
+      "path": "/_app/immutable/assets/0.DLcwv8O6.css",
+      "frozenFile": "_app/immutable/assets/0.DLcwv8O6.css",
+      "bytes": 87745,
+      "sha256": "21aad5fd772038504a3718690f37b54829583e8a73d7115a95c2541482449b7e",
+      "body": "41384ee175f02b3d58b81bb0ddf5cafd8a2b5673202f756a66d3dff98791c72f.body",
+      "headers": "41384ee175f02b3d58b81bb0ddf5cafd8a2b5673202f756a66d3dff98791c72f.headers"
+    }
+  ],
+  "actualRouteBinding": {
+    "app": "/_app/immutable/entry/app.DaN4yXw-.js",
+    "rootLayout": "_app/immutable/nodes/0.BxLBDcyz.js",
+    "headerStylesheet": "_app/immutable/assets/0.DLcwv8O6.css",
+    "vaultsRouteIndex": 61,
+    "preservedSignerNode": "_app/immutable/nodes/61.--FQS2FI.js",
+    "preservedXrpSignerExactSHA256": "04657df20e09b806f51d193d5a4e5e80ee4c05bc80a7b764dd3f9c451590b8f3"
+  },
+  "headerDetailsAndEquityMarkersInActualRootLayout": true,
+  "grade": "Direct anonymous verified-TLS served-byte equality/route graph binding. Synthetic19component+12browser proofs separate. No real account, wallet, claim or transaction."
+}

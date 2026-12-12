@@ -1,0 +1,57 @@
+{
+  "verifiedAtUtc": "2026-12-12T22:12:54.403795+00:00",
+  "pass": true,
+  "version": "1797112919613",
+  "source": "e4df86c8c5696fdf0166164083c8fea10815c638",
+  "oldKeysIndependentlyRecompared": 2661,
+  "newKeys": 32,
+  "finalKeys": 2693,
+  "finalEncodings": 5260,
+  "oldPropertiesMatch": true,
+  "allUnplannedEncodingsMatch": true,
+  "onlyOldEncodingChanges": [
+    [
+      "/_app/version.json",
+      "br"
+    ],
+    [
+      "/_app/version.json",
+      "gzip"
+    ],
+    [
+      "/_app/version.json",
+      "identity"
+    ],
+    [
+      "/index.html",
+      "br"
+    ],
+    [
+      "/index.html",
+      "gzip"
+    ],
+    [
+      "/index.html",
+      "identity"
+    ]
+  ],
+  "moduleControllersEqualRetainedBaseline": true,
+  "actualTypedBindings": [
+    {
+      "batch": "730",
+      "sets": 96,
+      "creates": 32,
+      "sha256": "515a36d75683d817e170cb633cfef93d319798f48870cb34aff62872ad5eac95"
+    },
+    {
+      "batch": "731",
+      "sets": 6,
+      "creates": 0,
+      "sha256": "b58d9eade32b74952edb1de88861716a03c10c1301645c5fb437da506283d682"
+    }
+  ],
+  "directPublicProofSHA256": "00f760e60c61aa8130a5dbdd52b84642a68cc5e2e27986e768cabacbe50db57d",
+  "grade": "Independent local recomparison of owner certificate-verified inventories and decoded input-binding receipts; separate direct anonymous HTTPS12body proof. No new private query or wallet action.",
+  "beforeSHA256": "3558c01834b6014dc4e448dda1bbcf7d9790f5bb749f42580a961ddcfda7112c",
+  "finalSHA256": "1b09309cf52bdc9ad518c505b2a602535db930c3dab9e96f01e98b30c74bcd68"
+}

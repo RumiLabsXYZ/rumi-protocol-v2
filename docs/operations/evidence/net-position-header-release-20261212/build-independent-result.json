@@ -1,0 +1,12 @@
+{
+  "verifiedAtUtc": "2026-12-12T22:03:55.564738+00:00",
+  "allocationId": "ellis-net-header-build-3031de24-f4e3-4158-be63-3477a6b807e9",
+  "native": 0,
+  "oneBuildMarker": 1,
+  "ownedPG492": "independently empty/ESRCH",
+  "authAndDiscoveryPostbuildPass": true,
+  "source": "e4df86c8c5696fdf0166164083c8fea10815c638",
+  "resultSHA256": "e5d3e7cca1a72535a7bf5fc64ccd1deab8680c006997735342c7ccfcdee77018",
+  "state": "CONSUMED_BUILD_PASS_INDEPENDENT_CLOSURE_LOCAL_RELEASED",
+  "artifactFreezeVerificationSeparate": true
+}

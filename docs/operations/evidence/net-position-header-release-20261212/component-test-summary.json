@@ -1,0 +1,19 @@
+{
+  "recordedAtUtc": "2026-12-12T21:23:31.598558+00:00",
+  "allocationId": "ellis-net-header-test-1a4657c5-6f96-4705-bddf-51e7d1e86622",
+  "native": 0,
+  "exactSelectedFile": "src/vault_frontend/src/lib/components/layout/PositionStrip.rendered.spec.ts",
+  "passed": 19,
+  "failed": 0,
+  "pending": 0,
+  "ownedGroup": 95799,
+  "independentPsRows": [],
+  "killpgZero": "ESRCH",
+  "globalCensus": false,
+  "resultSHA256": "d71872172fc625de39a0fa76f3f56d8f17a75f79b57f67f794d54cf9be3ed1b3",
+  "reportSHA256": "8e0ea4c7bc71d8a9754b8582b4c51797f763ae68e65dc9633b6630e3c65d665d",
+  "localReleased": true,
+  "doesNotAuthorizeHeaderBuildPublication": true,
+  "proofGrade": "Sanitized existing independent receipt; absolute checkout prefix removed.",
+  "originalReceiptSHA256": "90b9578e451da3da4acf9ce2bb72dab2c8cd33e55ccb8a09a924d5df6ca9150c"
+}

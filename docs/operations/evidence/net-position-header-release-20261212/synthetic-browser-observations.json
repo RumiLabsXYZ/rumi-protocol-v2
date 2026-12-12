@@ -1,0 +1,213 @@
+{
+  "pass": true,
+  "checks": [
+    {
+      "width": 1440,
+      "scenario": "normal",
+      "headline": "$3,026.71",
+      "values": [
+        "$2,889.71",
+        "$125.00",
+        "$12.00"
+      ],
+      "neutralLargerValue": true,
+      "mintLabel": true,
+      "noOverflow": true,
+      "overlayWithinViewport": true,
+      "noLayoutShift": true,
+      "enterEscapeOutsideAndTabDismissal": true,
+      "height": 54
+    },
+    {
+      "width": 1440,
+      "scenario": "negative",
+      "headline": "-$1,863.00",
+      "values": [
+        "-$2,000.00",
+        "$125.00",
+        "$12.00"
+      ],
+      "neutralLargerValue": true,
+      "mintLabel": true,
+      "noOverflow": true,
+      "overlayWithinViewport": true,
+      "noLayoutShift": true,
+      "enterEscapeOutsideAndTabDismissal": true,
+      "height": 54
+    },
+    {
+      "width": 1440,
+      "scenario": "unknown",
+      "headline": "\u2014",
+      "values": [
+        "$2,889.71",
+        "\u2014",
+        "$12.00"
+      ],
+      "neutralLargerValue": true,
+      "mintLabel": true,
+      "noOverflow": true,
+      "overlayWithinViewport": true,
+      "noLayoutShift": true,
+      "enterEscapeOutsideAndTabDismissal": true,
+      "height": 54
+    },
+    {
+      "width": 1440,
+      "scenario": "pool-only",
+      "headline": "$137.00",
+      "values": [
+        "$0.00",
+        "$125.00",
+        "$12.00"
+      ],
+      "neutralLargerValue": true,
+      "mintLabel": true,
+      "noOverflow": true,
+      "overlayWithinViewport": true,
+      "noLayoutShift": true,
+      "enterEscapeOutsideAndTabDismissal": true,
+      "height": 54
+    },
+    {
+      "width": 390,
+      "scenario": "normal",
+      "headline": "$3,026.71",
+      "values": [
+        "$2,889.71",
+        "$125.00",
+        "$12.00"
+      ],
+      "neutralLargerValue": true,
+      "mintLabel": true,
+      "noOverflow": true,
+      "overlayWithinViewport": true,
+      "noLayoutShift": true,
+      "enterEscapeOutsideAndTabDismissal": true,
+      "height": 105
+    },
+    {
+      "width": 390,
+      "scenario": "negative",
+      "headline": "-$1,863.00",
+      "values": [
+        "-$2,000.00",
+        "$125.00",
+        "$12.00"
+      ],
+      "neutralLargerValue": true,
+      "mintLabel": true,
+      "noOverflow": true,
+      "overlayWithinViewport": true,
+      "noLayoutShift": true,
+      "enterEscapeOutsideAndTabDismissal": true,
+      "height": 105
+    },
+    {
+      "width": 390,
+      "scenario": "unknown",
+      "headline": "\u2014",
+      "values": [
+        "$2,889.71",
+        "\u2014",
+        "$12.00"
+      ],
+      "neutralLargerValue": true,
+      "mintLabel": true,
+      "noOverflow": true,
+      "overlayWithinViewport": true,
+      "noLayoutShift": true,
+      "enterEscapeOutsideAndTabDismissal": true,
+      "height": 105
+    },
+    {
+      "width": 390,
+      "scenario": "pool-only",
+      "headline": "$137.00",
+      "values": [
+        "$0.00",
+        "$125.00",
+        "$12.00"
+      ],
+      "neutralLargerValue": true,
+      "mintLabel": true,
+      "noOverflow": true,
+      "overlayWithinViewport": true,
+      "noLayoutShift": true,
+      "enterEscapeOutsideAndTabDismissal": true,
+      "height": 105
+    },
+    {
+      "width": 320,
+      "scenario": "normal",
+      "headline": "$3,026.71",
+      "values": [
+        "$2,889.71",
+        "$125.00",
+        "$12.00"
+      ],
+      "neutralLargerValue": true,
+      "mintLabel": true,
+      "noOverflow": true,
+      "overlayWithinViewport": true,
+      "noLayoutShift": true,
+      "enterEscapeOutsideAndTabDismissal": true,
+      "height": 105
+    },
+    {
+      "width": 320,
+      "scenario": "negative",
+      "headline": "-$1,863.00",
+      "values": [
+        "-$2,000.00",
+        "$125.00",
+        "$12.00"
+      ],
+      "neutralLargerValue": true,
+      "mintLabel": true,
+      "noOverflow": true,
+      "overlayWithinViewport": true,
+      "noLayoutShift": true,
+      "enterEscapeOutsideAndTabDismissal": true,
+      "height": 105
+    },
+    {
+      "width": 320,
+      "scenario": "unknown",
+      "headline": "\u2014",
+      "values": [
+        "$2,889.71",
+        "\u2014",
+        "$12.00"
+      ],
+      "neutralLargerValue": true,
+      "mintLabel": true,
+      "noOverflow": true,
+      "overlayWithinViewport": true,
+      "noLayoutShift": true,
+      "enterEscapeOutsideAndTabDismissal": true,
+      "height": 105
+    },
+    {
+      "width": 320,
+      "scenario": "pool-only",
+      "headline": "$137.00",
+      "values": [
+        "$0.00",
+        "$125.00",
+        "$12.00"
+      ],
+      "neutralLargerValue": true,
+      "mintLabel": true,
+      "noOverflow": true,
+      "overlayWithinViewport": true,
+      "noLayoutShift": true,
+      "enterEscapeOutsideAndTabDismissal": true,
+      "height": 105
+    }
+  ],
+  "errors": [],
+  "source": "634e5ba6db1c90fdc2a945bea4cd488e815b0e3e",
+  "allAccountDataSynthetic": true,
+  "networkAccountWalletAndProductionActions": 0
+}

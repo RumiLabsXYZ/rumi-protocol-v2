@@ -1,0 +1,12 @@
+{
+  "source": "e4df86c8c5696fdf0166164083c8fea10815c638",
+  "tree": "40e37387c42eef2f5540d483f68fc99cb1a1df90",
+  "baseline": "f2935362b15ccdf31210eaf8ae10b1404f64757d",
+  "changedPaths": [
+    "src/vault_frontend/src/lib/components/layout/PositionStrip.rendered.spec.ts",
+    "src/vault_frontend/src/lib/components/layout/PositionStrip.svelte"
+  ],
+  "testedHeaderBlobsByteIdentical": true,
+  "allOtherPathsMatchCurrentMain": true,
+  "heavyStarted": false
+}

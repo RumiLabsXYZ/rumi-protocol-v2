@@ -1,0 +1,96 @@
+{
+  "source": "e4df86c8c5696fdf0166164083c8fea10815c638",
+  "version": "1797112919613",
+  "files": [
+    {
+      "path": "docs/operations/evidence/net-position-header-release-20261212/actual-activation-inputs.json",
+      "sha256": "b58d9eade32b74952edb1de88861716a03c10c1301645c5fb437da506283d682",
+      "bytes": 379
+    },
+    {
+      "path": "docs/operations/evidence/net-position-header-release-20261212/actual-stage-inputs.json",
+      "sha256": "515a36d75683d817e170cb633cfef93d319798f48870cb34aff62872ad5eac95",
+      "bytes": 382
+    },
+    {
+      "path": "docs/operations/evidence/net-position-header-release-20261212/artifact-manifest.json",
+      "sha256": "6eec3d636a00c0839228f96f5760946c3b51598de6f7d2716682ee5ccd65287b",
+      "bytes": 129400
+    },
+    {
+      "path": "docs/operations/evidence/net-position-header-release-20261212/browser-independent-reconciliation.json",
+      "sha256": "ab3a75260c682df0a74a1c777ff7dfcf18620a4a93b4ccd7fe0be00afbdaf2a1",
+      "bytes": 1315
+    },
+    {
+      "path": "docs/operations/evidence/net-position-header-release-20261212/build-independent-result.json",
+      "sha256": "3505b6bba59c59dd6ea367a1904799da6c1b1bf563800643bc8241ccf5caeae3",
+      "bytes": 520
+    },
+    {
+      "path": "docs/operations/evidence/net-position-header-release-20261212/ci-independent-result.json",
+      "sha256": "1e0b1b86646680f8423ceae6cfa62e45de168726bb1eb24d729898007a7c1582",
+      "bytes": 687
+    },
+    {
+      "path": "docs/operations/evidence/net-position-header-release-20261212/ci-merge.json",
+      "sha256": "a671826134286da2e4351b5f603c899fb8027a1ca509e928a63c6e1eb7ea5c3b",
+      "bytes": 261
+    },
+    {
+      "path": "docs/operations/evidence/net-position-header-release-20261212/ci-result.json",
+      "sha256": "6d52547be981b9badc15c89e996e07d8f7f463ccfe76fa4aaef275fce087209a",
+      "bytes": 491
+    },
+    {
+      "path": "docs/operations/evidence/net-position-header-release-20261212/component-test-summary.json",
+      "sha256": "1b1c9934cf147d803dc172cb1962d0b48b7823437e1d7049dc1ec85788156127",
+      "bytes": 837
+    },
+    {
+      "path": "docs/operations/evidence/net-position-header-release-20261212/dispatch-manifest.json",
+      "sha256": "6a9d3aab211f68223bcdebc2b79e8fde80f3b46a0d2b1bfa811816c6f4b3b899",
+      "bytes": 269697
+    },
+    {
+      "path": "docs/operations/evidence/net-position-header-release-20261212/final-preservation-summary.json",
+      "sha256": "9408493fe4600676417be6b67cdb4252e4c3605c4cbfb061297849fc56e85c84",
+      "bytes": 7578
+    },
+    {
+      "path": "docs/operations/evidence/net-position-header-release-20261212/frozen-artifact-independent.json",
+      "sha256": "b26297b0b11037aec62b46d61c425a90bbb4e28d6b3703cd42d9987318f322d5",
+      "bytes": 604
+    },
+    {
+      "path": "docs/operations/evidence/net-position-header-release-20261212/independent-preservation-reconciliation.json",
+      "sha256": "c835c92e8c32446bb92d5ad5461d8a9f162cf3242c07a2a4e5d9f2691d0b92ff",
+      "bytes": 1543
+    },
+    {
+      "path": "docs/operations/evidence/net-position-header-release-20261212/independent-public-verification.json",
+      "sha256": "00f760e60c61aa8130a5dbdd52b84642a68cc5e2e27986e768cabacbe50db57d",
+      "bytes": 5698
+    },
+    {
+      "path": "docs/operations/evidence/net-position-header-release-20261212/source-preservation.json",
+      "sha256": "4c01e069c5026bf4b8cc7b5f27759fb0d220115fc67ba7925b558f095b20be83",
+      "bytes": 459
+    },
+    {
+      "path": "docs/operations/evidence/net-position-header-release-20261212/synthetic-browser-observations.json",
+      "sha256": "6292870aa6b7e65a0f14cd5d8c363a78ce5f16a07790a71afbdcf826d3eba4a4",
+      "bytes": 4939
+    },
+    {
+      "path": "docs/operations/evidence/net-position-header-release-20261212/vaults-feature-binding.json",
+      "sha256": "e71911a3ecd7e7f72ec2bf9ae3876044cfb4374ec2c2326a35495bceef42203e",
+      "bytes": 4102
+    },
+    {
+      "path": "docs/operations/evidence/net-position-header-release-20261212/verification-limits.json",
+      "sha256": "c297a44d6c6c2054b8896deb40b3d88fc32d3243cb8c64e324dfaa47ded1381e",
+      "bytes": 819
+    }
+  ]
+}

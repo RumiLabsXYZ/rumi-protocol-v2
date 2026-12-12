@@ -1,0 +1,17 @@
+{
+  "verifiedAtUtc": "2026-12-12T22:04:28.105034+00:00",
+  "pass": true,
+  "source": "e4df86c8c5696fdf0166164083c8fea10815c638",
+  "version": "1797112919613",
+  "filesIndependentlyVerified": 763,
+  "bytes": 11397808,
+  "manifestSHA256": "6eec3d636a00c0839228f96f5760946c3b51598de6f7d2716682ee5ccd65287b",
+  "protectedAuth4MatchLiveXrpFrozen": true,
+  "vaultsNode": {
+    "path": "_app/immutable/nodes/61.--FQS2FI.js",
+    "bytes": 81370,
+    "sha256": "04657df20e09b806f51d193d5a4e5e80ee4c05bc80a7b764dd3f9c451590b8f3"
+  },
+  "xrpNodeByteIdenticalToLiveXrpFrozen": true,
+  "releaseNotYetClaimed": true
+}

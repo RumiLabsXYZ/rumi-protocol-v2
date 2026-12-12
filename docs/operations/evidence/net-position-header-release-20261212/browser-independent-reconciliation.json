@@ -1,0 +1,24 @@
+{
+  "observedAtUtc": "2026-12-12T21:58:48.523745+00:00",
+  "allocationId": "ellis-net-header-browser-ready-778e3666-7148-4517-8150-2d35e51f257b",
+  "state": "NATIVE_BROWSER12_PASS_WRAPPER_OPTIONAL_KEY_MISMATCH_RECONCILED_CLOSED_RELEASED",
+  "browserNative": 0,
+  "rawWrapperPass": false,
+  "rawWrapperFailure": "KeyError('failure')",
+  "rawResultUnchanged": true,
+  "normalizationOnly": "Missing optional failure in successful Chrome closure is treated as none; no other field/result waived.",
+  "exact12ScenariosRechecked": true,
+  "allExpectedValuesAndLayoutKeyboardFlags": true,
+  "onlyOwnedPG99705IndependentlyEmpty": true,
+  "known11PidBirthsIndependentlyAbsent": true,
+  "profileAbsent": true,
+  "source": "634e5ba6db1c90fdc2a945bea4cd488e815b0e3e",
+  "retained19TestGreensNoReplay": true,
+  "buildOrPublicationClaimed": false,
+  "rawEvidenceSHA256": {
+    "ellis-net-header-browser-ready-778e3666-7148-4517-8150-2d35e51f257b-RESULT.json": "bd984c5ba2ee8252378014a71a68c0ab15dd6fb6ce132d24f47ca27ce4d65650",
+    "browser-observations.json": "fe233b427ab865dd97508233cb4579e7a0dd671a499765b17d31966391576d69",
+    "browser-closure.json": "336a7d4dadff6ba8a331c7780fe7e634069c48b7e4bdea111d49875db1353731",
+    "validation-summary.json": "34e14cf9d2e9349189fbaadf18443c82b90fe4e2e98d9e0e9364a1a6c8cead63"
+  }
+}
