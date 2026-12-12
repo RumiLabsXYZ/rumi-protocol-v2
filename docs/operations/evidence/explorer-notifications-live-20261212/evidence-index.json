@@ -1,0 +1,86 @@
+{
+  "source": "bec4145874f31bd937a0610f6973a20cb6f75c64",
+  "version": "1797116933052",
+  "files": [
+    {
+      "path": "docs/operations/evidence/explorer-notifications-live-20261212/actual-activation-inputs.json",
+      "sha256": "b49555305b6bdfe6559f58e647507636a714756b3ed818026083dd4937677e66",
+      "bytes": 379
+    },
+    {
+      "path": "docs/operations/evidence/explorer-notifications-live-20261212/actual-stage-inputs.json",
+      "sha256": "7f63761c278a36e05dae5a487120bc3ffe2157a6b7dc7984dd0db9e9aef0086c",
+      "bytes": 381
+    },
+    {
+      "path": "docs/operations/evidence/explorer-notifications-live-20261212/artifact-manifest.json",
+      "sha256": "d962293fb1f1a55992e42ef839a4fb082c501774d0fbff24c788ce9c69d5f366",
+      "bytes": 129399
+    },
+    {
+      "path": "docs/operations/evidence/explorer-notifications-live-20261212/ci-merge.json",
+      "sha256": "5a9d698cf27c461d07d977aca52f35c0207b4946240d8c09445fea2a3cbf525a",
+      "bytes": 261
+    },
+    {
+      "path": "docs/operations/evidence/explorer-notifications-live-20261212/ci-result.json",
+      "sha256": "76c72d3c2793682a4d066b14d513a15912b31d93c7b69143d7c2c411fc537c7a",
+      "bytes": 491
+    },
+    {
+      "path": "docs/operations/evidence/explorer-notifications-live-20261212/component-test-summary.json",
+      "sha256": "4163cf8cade1a13a6922d4fa92f1fe47800f68e15101add384c80095cb102770",
+      "bytes": 1009
+    },
+    {
+      "path": "docs/operations/evidence/explorer-notifications-live-20261212/direct-software-approval.json",
+      "sha256": "29b9af35f7130bcb5a4170706603ccdbd3b82ad00cdbaca50d17ee177ffe3129",
+      "bytes": 783
+    },
+    {
+      "path": "docs/operations/evidence/explorer-notifications-live-20261212/dispatch-manifest.json",
+      "sha256": "a92df4c61757c2ed0bdea8261c84ffc9df48084b9815206d718fa0b766ae4a39",
+      "bytes": 266501
+    },
+    {
+      "path": "docs/operations/evidence/explorer-notifications-live-20261212/explorer-feature-binding.json",
+      "sha256": "f9db7685e29ab7434ec7b11bd6b1806d105d341068801784ae11ae5cc644ff25",
+      "bytes": 4737
+    },
+    {
+      "path": "docs/operations/evidence/explorer-notifications-live-20261212/final-preservation-summary.json",
+      "sha256": "62de6184c09a64ea8d2c15043a187757c770335b94ad5d800909397108de04db",
+      "bytes": 7404
+    },
+    {
+      "path": "docs/operations/evidence/explorer-notifications-live-20261212/independent-build-result.json",
+      "sha256": "60944243243bee6bd84eb15e527db990f66a59ce15973ad11f0b5c9765fbba66",
+      "bytes": 531
+    },
+    {
+      "path": "docs/operations/evidence/explorer-notifications-live-20261212/independent-ci-result.json",
+      "sha256": "236702a0024529f674ec83e20ebd1a00c0911237c8291c40b6d843699a87641b",
+      "bytes": 818
+    },
+    {
+      "path": "docs/operations/evidence/explorer-notifications-live-20261212/independent-frozen-artifact.json",
+      "sha256": "b9676dbf3f1f02c7c5e6c4cbb4caea867b3428d3031721f10b29fbc5fbda3649",
+      "bytes": 835
+    },
+    {
+      "path": "docs/operations/evidence/explorer-notifications-live-20261212/independent-preservation-reconciliation.json",
+      "sha256": "dec80d7e5580d52ed6e7c7d52146df3980ee83da98362111ae58b3e087a12882",
+      "bytes": 666
+    },
+    {
+      "path": "docs/operations/evidence/explorer-notifications-live-20261212/independent-public-verification.json",
+      "sha256": "ceaff0d93651dfb1a4c2fe4a755e82e1f62683408ce3f46a3cd73f7736aba45d",
+      "bytes": 2215
+    },
+    {
+      "path": "docs/operations/evidence/explorer-notifications-live-20261212/source-preservation.json",
+      "sha256": "d4202da8259a3969fee78beec5bac0949ba01fd5863642a1f3f145fc1e30b1c1",
+      "bytes": 527
+    }
+  ]
+}

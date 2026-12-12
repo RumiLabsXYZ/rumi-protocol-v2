@@ -1,0 +1,13 @@
+{
+  "source": "bec4145874f31bd937a0610f6973a20cb6f75c64",
+  "tree": "f1fd0df16047f24fc8211e63ab25d25b2a9afb67",
+  "base": "edc09a37abb50c61a8f92926ef1bfdd79f778a0d",
+  "changedPaths": [
+    "src/vault_frontend/src/lib/components/explorer/LensActivityPanel.spec.ts",
+    "src/vault_frontend/src/lib/components/explorer/LensActivityPanel.svelte"
+  ],
+  "twoTestedBlobsEqualOriginal8fddd369": true,
+  "allOtherSourceEqualsCurrentMain": true,
+  "headerAndSignerPreserved": true,
+  "optionalOtherExplorerCandidatesExcluded": true
+}

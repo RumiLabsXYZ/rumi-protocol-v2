@@ -1,0 +1,128 @@
+{
+  "pass": true,
+  "verifiedAt": "2026-12-12T23:23:31.062Z",
+  "version": "1797116933052",
+  "explorerRouteInServedAppManifest": true,
+  "filteredOverviewComponent": "/_app/immutable/nodes/26.Bd31a2HV.js",
+  "preservedHeader": "/_app/immutable/nodes/0.Dd-j2_R7.js",
+  "preservedXrp": "/_app/immutable/nodes/61.--FQS2FI.js",
+  "reachableDependencies": [
+    "/_app/immutable/nodes/0.Dd-j2_R7.js",
+    "/_app/immutable/chunks/BqjLNZ-X.js",
+    "/_app/immutable/chunks/BUK-yzxL.js",
+    "/_app/immutable/chunks/CG-pVYKQ.js",
+    "/_app/immutable/chunks/gWhfIq5A.js",
+    "/_app/immutable/chunks/cqv-g_bH.js",
+    "/_app/immutable/chunks/Dp1pzeXC.js",
+    "/_app/immutable/chunks/CCb92Tn0.js",
+    "/_app/immutable/chunks/DAiWj2wz.js",
+    "/_app/immutable/chunks/Bht-nCH2.js",
+    "/_app/immutable/chunks/-MCda27c.js",
+    "/_app/immutable/chunks/DiKnMWvb.js",
+    "/_app/immutable/chunks/C7uT2OMZ.js",
+    "/_app/immutable/chunks/MLCJ-82Y.js",
+    "/_app/immutable/chunks/DoDJYKm8.js",
+    "/_app/immutable/chunks/CRBH-mGI.js",
+    "/_app/immutable/chunks/CS4vOtgv.js",
+    "/_app/immutable/chunks/BnM4NxWl.js",
+    "/_app/immutable/chunks/BxjvHMpW.js",
+    "/_app/immutable/chunks/DOrG9Jan.js",
+    "/_app/immutable/chunks/B9jQEbHs.js",
+    "/_app/immutable/chunks/C9CyMcwg.js",
+    "/_app/immutable/chunks/B4ngn5nz.js",
+    "/_app/immutable/chunks/Bzak7iHL.js",
+    "/_app/immutable/chunks/DpR6ydtW.js",
+    "/_app/immutable/chunks/BGGTUj09.js",
+    "/_app/immutable/chunks/Ibz8dJjL.js",
+    "/_app/immutable/chunks/CbxFvkrc.js",
+    "/_app/immutable/chunks/ObA51IFo.js",
+    "/_app/immutable/chunks/DzZi0bez.js",
+    "/_app/immutable/chunks/Bfc47y5P.js",
+    "/_app/immutable/chunks/BxromHso.js",
+    "/_app/immutable/chunks/Dr_xI21c.js",
+    "/_app/immutable/chunks/C7YJlRmi.js",
+    "/_app/immutable/chunks/DhpL8pcT.js",
+    "/_app/immutable/chunks/gYi3hWrh.js",
+    "/_app/immutable/chunks/DrX4eIcZ.js",
+    "/_app/immutable/chunks/CAqCU0cr.js",
+    "/_app/immutable/chunks/B0XwC4Ot.js",
+    "/_app/immutable/chunks/xYitNq-F.js",
+    "/_app/immutable/chunks/-UyI9lYi.js",
+    "/_app/immutable/chunks/CAGGp5P1.js",
+    "/_app/immutable/chunks/ae6E1nMR.js",
+    "/_app/immutable/chunks/DuKYbsqR.js",
+    "/_app/immutable/chunks/DQOyYCSn.js",
+    "/_app/immutable/chunks/DxtyJYj1.js",
+    "/_app/immutable/chunks/DzQ7gDxe.js",
+    "/_app/immutable/nodes/26.Bd31a2HV.js",
+    "/_app/immutable/chunks/BhadAMpJ.js",
+    "/_app/immutable/chunks/ew0BW5Sg.js",
+    "/_app/immutable/chunks/HOZhSLoy.js",
+    "/_app/immutable/chunks/BYP1qyJM.js",
+    "/_app/immutable/chunks/C-6FFKE6.js",
+    "/_app/immutable/chunks/DscjH-ig.js",
+    "/_app/immutable/chunks/CTZcccne.js",
+    "/_app/immutable/chunks/u1GjYfcj.js",
+    "/_app/immutable/chunks/CB_7D4ky.js",
+    "/_app/immutable/chunks/DWZ1xg0g.js",
+    "/_app/immutable/chunks/DPWkATWr.js",
+    "/_app/immutable/chunks/D4frY6YG.js",
+    "/_app/immutable/chunks/BK9ThXC2.js",
+    "/_app/immutable/chunks/BEhsl5Dq.js",
+    "/_app/immutable/chunks/DvDRHXLF.js",
+    "/_app/immutable/chunks/DF48QMjl.js",
+    "/_app/immutable/chunks/DoEOH2xP.js",
+    "/_app/immutable/chunks/CE0EMxWW.js",
+    "/_app/immutable/chunks/CogRJshi.js"
+  ],
+  "servedBytes": [
+    {
+      "route": "/",
+      "sha256": "8900f2a42edbbd2c4449a60436f700550f0c4259225728c5a718c5e4de797d98",
+      "bytes": 4042
+    },
+    {
+      "route": "/explorer",
+      "sha256": "8900f2a42edbbd2c4449a60436f700550f0c4259225728c5a718c5e4de797d98",
+      "bytes": 4042
+    },
+    {
+      "route": "/explorer/activity",
+      "sha256": "8900f2a42edbbd2c4449a60436f700550f0c4259225728c5a718c5e4de797d98",
+      "bytes": 4042
+    },
+    {
+      "route": "/vaults",
+      "sha256": "8900f2a42edbbd2c4449a60436f700550f0c4259225728c5a718c5e4de797d98",
+      "bytes": 4042
+    },
+    {
+      "route": "/_app/version.json",
+      "sha256": "8120410bf1243bef50adb31094403fb6831e735096b6459ad5e8f41d7e4a265d",
+      "bytes": 27
+    },
+    {
+      "route": "/_app/immutable/entry/app.BJBRlMYh.js",
+      "sha256": "cafc9407f267080543d228d60b03dfd183f681011c52f11d670f1734c08fc2dd",
+      "bytes": 21501
+    },
+    {
+      "route": "/_app/immutable/nodes/0.Dd-j2_R7.js",
+      "sha256": "f31dabc15146b8d592b04de05c34c527c6028d4eb3512c80c7b4430e0b1b7ce3",
+      "bytes": 81724
+    },
+    {
+      "route": "/_app/immutable/nodes/26.Bd31a2HV.js",
+      "sha256": "878579514295a188080d7f71758c49378eca3d163c5021dd567a64ce0e24005d",
+      "bytes": 100082
+    },
+    {
+      "route": "/_app/immutable/nodes/61.--FQS2FI.js",
+      "sha256": "04657df20e09b806f51d193d5a4e5e80ee4c05bc80a7b764dd3f9c451590b8f3",
+      "bytes": 81370
+    }
+  ],
+  "overviewOnlyConditionInActualBody": true,
+  "publicStaticReadOnly": true,
+  "liveEventOrAccountAction": false
+}

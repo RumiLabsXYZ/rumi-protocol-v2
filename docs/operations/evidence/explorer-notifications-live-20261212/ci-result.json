@@ -1,0 +1,16 @@
+{
+  "pass": true,
+  "pr": 683,
+  "runId": 49038746761,
+  "attempt": 1,
+  "head": "bec4145874f31bd937a0610f6973a20cb6f75c64",
+  "checkout": "3b3afcda45a521cf37a6ba1dbe136deb6b48fc1e",
+  "tree": "f1fd0df16047f24fc8211e63ab25d25b2a9afb67",
+  "orderedParents": [
+    "edc09a37abb50c61a8f92926ef1bfdd79f778a0d",
+    "bec4145874f31bd937a0610f6973a20cb6f75c64"
+  ],
+  "job": "frontend",
+  "conclusion": "success",
+  "logSHA256": "d46bbc6ee3b0386a4cd5fb9a611db46df366043c79e665883bbbc5aa0c71ae20"
+}

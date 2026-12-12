@@ -1,0 +1,72 @@
+{
+  "pass": true,
+  "at": "2026-12-12T23:27:45.482672+00:00",
+  "version": "1797116933052",
+  "manifestSHA256": "d962293fb1f1a55992e42ef839a4fb082c501774d0fbff24c788ce9c69d5f366",
+  "bodies": [
+    {
+      "path": "/",
+      "bytes": 4042,
+      "sha256": "8900f2a42edbbd2c4449a60436f700550f0c4259225728c5a718c5e4de797d98",
+      "equalFrozen": true
+    },
+    {
+      "path": "/explorer",
+      "bytes": 4042,
+      "sha256": "8900f2a42edbbd2c4449a60436f700550f0c4259225728c5a718c5e4de797d98",
+      "equalFrozen": true
+    },
+    {
+      "path": "/explorer/activity",
+      "bytes": 4042,
+      "sha256": "8900f2a42edbbd2c4449a60436f700550f0c4259225728c5a718c5e4de797d98",
+      "equalFrozen": true
+    },
+    {
+      "path": "/vaults",
+      "bytes": 4042,
+      "sha256": "8900f2a42edbbd2c4449a60436f700550f0c4259225728c5a718c5e4de797d98",
+      "equalFrozen": true
+    },
+    {
+      "path": "/_app/version.json",
+      "bytes": 27,
+      "sha256": "8120410bf1243bef50adb31094403fb6831e735096b6459ad5e8f41d7e4a265d",
+      "equalFrozen": true
+    },
+    {
+      "path": "/_app/immutable/entry/app.BJBRlMYh.js",
+      "bytes": 21501,
+      "sha256": "cafc9407f267080543d228d60b03dfd183f681011c52f11d670f1734c08fc2dd",
+      "equalFrozen": true
+    },
+    {
+      "path": "/_app/immutable/nodes/26.Bd31a2HV.js",
+      "bytes": 100082,
+      "sha256": "878579514295a188080d7f71758c49378eca3d163c5021dd567a64ce0e24005d",
+      "equalFrozen": true
+    },
+    {
+      "path": "/_app/immutable/nodes/0.Dd-j2_R7.js",
+      "bytes": 81724,
+      "sha256": "f31dabc15146b8d592b04de05c34c527c6028d4eb3512c80c7b4430e0b1b7ce3",
+      "equalFrozen": true
+    },
+    {
+      "path": "/_app/immutable/assets/0.DLcwv8O6.css",
+      "bytes": 87745,
+      "sha256": "21aad5fd772038504a3718690f37b54829583e8a73d7115a95c2541482449b7e",
+      "equalFrozen": true
+    },
+    {
+      "path": "/_app/immutable/nodes/61.--FQS2FI.js",
+      "bytes": 81370,
+      "sha256": "04657df20e09b806f51d193d5a4e5e80ee4c05bc80a7b764dd3f9c451590b8f3",
+      "equalFrozen": true
+    }
+  ],
+  "servedAppManifestSelectsCorrectNodes": true,
+  "overviewPredicateRetained": true,
+  "readOnlyPublicStaticOnly": true,
+  "accountOrTransactionTest": false
+}

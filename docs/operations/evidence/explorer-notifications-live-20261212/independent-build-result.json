@@ -1,0 +1,13 @@
+{
+  "verifiedAtUtc": "2026-12-12T23:10:07.314889+00:00",
+  "allocationId": "ellis-explorer-build-8c314e21-dbb8-4264-b410-79ccd4cbaef1",
+  "state": "CONSUMED_PASS_INDEPENDENT_OWNED_CLOSURE_LOCAL_RELEASED",
+  "native": 0,
+  "oneBuildMarker": 1,
+  "authAndDiscovery": true,
+  "ownedPG24425": "independently empty/ESRCH",
+  "source": "bec4145874f31bd937a0610f6973a20cb6f75c64",
+  "resultSHA256": "0a1900c6f2fdfabba1ee98ed38fa0f6137b2dc8bd51c65b3c2334e1132781d82",
+  "noTestReplayOrSpSource": true,
+  "adrianNextLocalWhenReady": true
+}

@@ -1,0 +1,15 @@
+{
+  "verifiedAtUtc": "2026-12-12T23:15:04.198086+00:00",
+  "pass": true,
+  "source": "bec4145874f31bd937a0610f6973a20cb6f75c64",
+  "version": "1797116933052",
+  "manifestSHA256": "d962293fb1f1a55992e42ef839a4fb082c501774d0fbff24c788ce9c69d5f366",
+  "files": 763,
+  "bytes": 11398036,
+  "xrpNodeHeaderCssProtectedAuth4ByteIdentical": true,
+  "actualNewRootLayout": "_app/immutable/nodes/0.Dd-j2_R7.js",
+  "rootLayoutHeaderCodeEqualExceptOneGeneratedPageStoreImportFilename": true,
+  "pageStoreBridgeCodeEqualExceptNextGeneratedStoreImportFilename": true,
+  "initialAssertionCorrection": "First verifier expected old root-layout whole-file hash and stopped; direct linear substitution comparison proves actual difference is generated import edge, not header logic. Raw build unchanged; no rebuild.",
+  "publicationNotYetClaimed": true
+}

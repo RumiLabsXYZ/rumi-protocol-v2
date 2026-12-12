@@ -1,0 +1,13 @@
+{
+  "questionCall": "call_ee57eb01d63a444fa59e14c35a487bbe",
+  "answer": "Approve exact Explorer merge and frontend deployment",
+  "packetCommit": "15608ec21925c50e121800516f53b8717831424f",
+  "packetSHA256": "9ed2f7b1a7a652b6b612bdcc91bf11dbbb147f54dcca632685d0a8397fce0866",
+  "source": "bec4145874f31bd937a0610f6973a20cb6f75c64",
+  "version": "1797116933052",
+  "artifactManifestSHA256": "d962293fb1f1a55992e42ef839a4fb082c501774d0fbff24c788ce9c69d5f366",
+  "planSHA256": "a92df4c61757c2ed0bdea8261c84ffc9df48084b9815206d718fa0b766ae4a39",
+  "directHumanApprovalInThisTranscript": true,
+  "priorRejectionsPreserved": true,
+  "scope": "Ordinary green PR683 merge and exact frontend-only staged deployment,conditional narrow entryrollback. No financial/backend/SP/access action."
+}

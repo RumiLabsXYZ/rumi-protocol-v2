@@ -1,0 +1,18 @@
+{
+  "pass": true,
+  "at": "2026-12-12T23:29:28.397609+00:00",
+  "beforeSHA256": "4a1ec950f1cb02c3f8e1706d414b528efefc60cf864c087790b0404eaea92361",
+  "finalSHA256": "76603c0915dad0b96ec41c30da2b827720bb1e06855090b8a913a6454f3a16f5",
+  "beforeKeys": 2693,
+  "finalKeys": 2724,
+  "finalEncodings": 5353,
+  "allOldKeysAndPropertiesRetained": true,
+  "allUnplannedEncodingsExact": true,
+  "actualChangedEntryKeys": [
+    "/_app/version.json",
+    "/index.html"
+  ],
+  "moduleAndControllersUnchanged": true,
+  "ownerCertifiedInventoryIndependentlyRecomputed": true,
+  "rootIndependentPublicBodyProof": "ceaff0d93651dfb1a4c2fe4a755e82e1f62683408ce3f46a3cd73f7736aba45d"
+}

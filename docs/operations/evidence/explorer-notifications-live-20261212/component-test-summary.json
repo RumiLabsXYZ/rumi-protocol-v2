@@ -1,0 +1,15 @@
+{
+  "source": "8fddd36979d029f8f7c41adfcc879a4c31208594",
+  "composedSource": "bec4145874f31bd937a0610f6973a20cb6f75c64",
+  "testedBlobsEqualComposed": true,
+  "selectedFile": "src/vault_frontend/src/lib/components/explorer/LensActivityPanel.spec.ts",
+  "filesPassed": 1,
+  "casesPassed": 2,
+  "casesFailed": 0,
+  "sourceThread": "01a1a48c-240e-77f0-8205-91e3120e76c0",
+  "toolItemId": "exec-bd4d2a12-3171-46cb-a5cd-891a75f64336",
+  "actualRetainedOutput": "The following Vite config options will be overridden by SvelteKit:\n  - publicDir\n\n RUN  v4.1.12 <checkout>/src/vault_frontend\n\n\n Test Files  1 passed (1)\n      Tests  2 passed (2)\n   Start at  14:55:17\n   Duration  1.68s (transform 531ms, setup 18ms, import 761ms, tests 120ms, environment 676ms)\n\n",
+  "rawRetainedEvidenceSHA256": "a94132884ba5b6571ad67ce73e3d53c5524e42366271106c6fffb9e3b26513be",
+  "noReplay": true,
+  "sanitization": "Only absolute checkout prefix removed from actual retained output; private original SHA retained."
+}

@@ -1,0 +1,19 @@
+{
+  "verifiedAtUtc": "2026-12-12T23:15:45.635722+00:00",
+  "allocationId": "ellis-explorer-hosted-a30d7b4e-4b37-4609-a805-c6388ebc5af8",
+  "state": "CONSUMED_PASS_INDEPENDENT_CHECKOUT_TERMINAL_HOSTED_RELEASED",
+  "run": 49038746761,
+  "attempt": 1,
+  "soleStandardFrontendJobTerminalSuccess": true,
+  "actualCheckout": "3b3afcda45a521cf37a6ba1dbe136deb6b48fc1e",
+  "orderedParents": [
+    "edc09a37abb50c61a8f92926ef1bfdd79f778a0d",
+    "bec4145874f31bd937a0610f6973a20cb6f75c64"
+  ],
+  "sourceTree": "f1fd0df16047f24fc8211e63ab25d25b2a9afb67",
+  "logSHA256": "d46bbc6ee3b0386a4cd5fb9a611db46df366043c79e665883bbbc5aa0c71ae20",
+  "privateCoordinationDirectApproval": "01a26c88-26e0-7601-b7ca-ddea8732f1d3",
+  "priorOwnerHandoffDenialPreserved": true,
+  "noRetryOrSourceUpdate": true,
+  "publicationNotClaimed": true
+}
