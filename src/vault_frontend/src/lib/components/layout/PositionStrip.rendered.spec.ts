@@ -94,7 +94,7 @@ it('closes old-owner details on session change and ignores a late pool read', as
   principal.set(Principal.fromUint8Array(Uint8Array.of(2))); walletSessionGeneration.set(2); await settle();
   resolve({ total_usd_value_e8s: 999_00000000n }); await settle();
   detailsButton().click(); await settle();
-  await vi.waitFor(() => expect(details()?.textContent).toContain('Stability Pool$0.00'));
+  await vi.waitFor(() => expect(details()?.querySelectorAll('dd')[1]?.textContent).toBe('$0.00'));
   expect(details()?.textContent).not.toContain('$999.00');
 });
 it('preserves the minus sign and visible risk warning without changing net accounting', async () => {
