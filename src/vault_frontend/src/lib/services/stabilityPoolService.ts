@@ -14,7 +14,7 @@ import {
   type NativeXrpPendingPayout,
   type StabilityPoolNativeXrpActor,
 } from './stabilityPoolNativeXrp';
-import type { CandidOpt, XrpClaimId } from './xrpPayoutHelpers';
+import { unwrapNativePayoutAddresses, unwrapNativePayoutDestinationTags, type CandidOpt, type XrpClaimId } from './xrpPayoutHelpers';
 
 // ──────────────────────────────────────────────────────────────
 // Types — mirrors the Candid interface
@@ -188,7 +188,7 @@ export function decimalsForLedger(ledger: Principal, registries?: { stablecoins?
 
 const STABILITY_POOL_CANISTER_ID = CANISTER_IDS.STABILITY_POOL;
 
-export type StabilityPoolAction = 'deposit' | 'withdraw' | 'convert';
+export type StabilityPoolAction = 'deposit' | 'withdraw' | 'convert' | 'xrp-payout';
 
 export interface StabilityPoolActionContext {
   readonly principalText: string;
@@ -948,6 +948,52 @@ class StabilityPoolService {
       destinationTag,
       (err) => this.formatError(err)
     );
+  }
+
+  /** A preference click is bound to its original wallet, including the readback.
+   * Never retry a dispatched update automatically: inspect its saved value first.
+   */
+  async setXrpPayoutPreference(
+    collateralType: Principal, address: string | null, destinationTag?: number
+  ): Promise<UserPosition> {
+    const context = captureStabilityPoolActionContext(collateralType, 'xrp-payout');
+    const owner = Principal.fromText(context.principalText);
+    const assertCurrent = () => assertCurrentAction(context, collateralType, 'xrp-payout');
+    // Called before the first await, so Oisy retains the originating click.
+    const channel = prepareStabilityPoolOisySignerChannel(owner);
+    const matches = (position: UserPosition | null) => {
+      const key = collateralType.toText();
+      const actual = unwrapNativePayoutAddresses(position).get(key);
+      return address === null ? actual === undefined : actual === address &&
+        unwrapNativePayoutDestinationTags(position).get(key) === destinationTag;
+    };
+    return withActionLock(context, async () => {
+      await channel;
+      assertCurrent();
+      const actor = await this.getMutationActor();
+      assertCurrent();
+      let dispatchError: unknown;
+      try {
+        if (address === null) {
+          if (!actor.opt_out_collateral) throw new Error('XRP disable is not available.');
+          const result = await actor.opt_out_collateral(collateralType);
+          if ('Err' in result) throw new Error(this.formatError(result.Err));
+        } else {
+          await optInNativeCollateralWithTagUsingActor(actor, collateralType, address, destinationTag,
+            err => this.formatError(err));
+        }
+      } catch (error) { dispatchError = error; }
+      assertCurrent();
+      let position: UserPosition | null;
+      try { position = await this.getUserPosition(owner); }
+      catch {
+        throw new Error('Could not verify the saved XRP payout preference. Refresh before submitting another change.');
+      }
+      assertCurrent();
+      if (position && matches(position)) return position;
+      if (dispatchError) throw dispatchError;
+      throw new Error('The saved XRP payout preference does not match this request. Refresh and check it before retrying.');
+    });
   }
 
   async getMyNativeXrpPayouts(options: { allowSigner?: boolean } = {}): Promise<NativeXrpPendingPayout[]> {

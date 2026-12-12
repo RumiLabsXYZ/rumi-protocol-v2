@@ -59,6 +59,17 @@ fn pool_balance_mutation_blocked_without_legacy_quarantine() -> bool {
     crate::pool_guard::liquidation_in_progress() || read_state(|s| s.has_pending_pool_absorbs())
 }
 
+/// Native payout preference edits affect future participation only. Pending
+/// native intent membership is captured before the edit; balances and all
+/// other collateral preferences keep the original global accounting guard.
+fn payout_preference_mutation_blocked(collateral: Principal) -> bool {
+    if !read_state(|s| s.collateral_requires_payout_address(&collateral)) {
+        return pool_balance_mutation_blocked();
+    }
+    crate::pool_guard::liquidation_in_progress()
+        || read_state(|s| s.has_legacy_ambiguous_liquidation_quarantine())
+}
+
 pub(crate) fn pool_balance_mutation_blocked() -> bool {
     pool_balance_mutation_blocked_without_legacy_quarantine()
         || read_state(|s| s.has_legacy_ambiguous_liquidation_quarantine())
@@ -365,6 +376,13 @@ fn setup_native_xrp_settle_sweep_timer() {
     );
 }
 
+// Temporary production policy: the pool serves depositors without taking liquidations.
+const LIQUIDATION_PAUSE: bool = true;
+
+fn pool_liquidations_paused(state: &state::StabilityPoolState) -> bool {
+    LIQUIDATION_PAUSE || state.configuration.emergency_pause
+}
+
 /// Resolve proof-bearing pending native-XRP burns by vault id. This is
 /// intentionally separate from liquidation discovery: a vault can disappear
 /// from the live liquidatable list after its burn, while its refund/absorb
@@ -376,7 +394,7 @@ fn setup_native_xrp_absorb_recovery_timer() {
     ic_cdk_timers::set_timer_interval(
         Duration::from_secs(NATIVE_XRP_ABSORB_RECOVERY_POLL_SECONDS),
         || {
-            if read_state(|s| s.configuration.emergency_pause) || interest_recovery::locked() { return; }
+            if read_state(pool_liquidations_paused) || interest_recovery::locked() { return; }
             ic_cdk::spawn(async {
                 let cursor = RECOVERY_CURSOR.with(|c| c.get());
                 let vault_ids = crate::liquidation::pending_native_xrp_recovery_vault_ids(
@@ -412,7 +430,7 @@ fn setup_chain_absorb_auto_timer() {
     ic_cdk_timers::set_timer_interval(
         Duration::from_secs(CHAIN_ABSORB_AUTO_TIMER_POLL_SECONDS),
         || {
-            if read_state(|s| s.configuration.emergency_pause) || interest_recovery::locked() { return; }
+            if read_state(pool_liquidations_paused) || interest_recovery::locked() { return; }
             ic_cdk::spawn(async {
                 if let Err(error) = crate::liquidation::run_chain_absorb_auto_tick().await {
                     log!(INFO, "chain absorb auto tick skipped: {:?}", error);
@@ -427,7 +445,7 @@ fn setup_chain_absorb_auto_timer() {
 /// absorb or deletion.
 fn setup_three_usd_absorb_recovery_timer() {
     ic_cdk_timers::set_timer_interval(Duration::from_secs(30), || {
-        if read_state(|s| s.configuration.emergency_pause) || interest_recovery::locked() { return; }
+        if read_state(pool_liquidations_paused) || interest_recovery::locked() { return; }
         ic_cdk::spawn(crate::liquidation::recover_pending_three_usd_absorbs());
     });
 }
@@ -438,7 +456,7 @@ fn setup_ordinary_liquidation_recovery_timer() {
     ic_cdk_timers::set_timer_interval(
         Duration::from_secs(ORDINARY_LIQUIDATION_RECOVERY_POLL_SECONDS),
         || {
-            if read_state(|s| s.configuration.emergency_pause) || interest_recovery::locked() {
+            if read_state(pool_liquidations_paused) || interest_recovery::locked() {
                 return;
             }
             ic_cdk::spawn(crate::liquidation::recover_pending_ordinary_liquidations());
@@ -798,15 +816,19 @@ pub fn recredit_failed_cfx_claim_payout(
 #[update]
 pub fn opt_out_collateral(collateral_type: Principal) -> Result<(), StabilityPoolError> {
     interest_recovery::ensure_unlocked();
-    // SP-102 / AR-S-002: opt-in/out changes the apportionment denominator, so
-    // it must not land between a liquidation's snapshot and its apportionment
-    // (escape-the-burn + aggregate drift above the ledger balance).
-    // `pool_balance_mutation_blocked` includes `liquidation_in_progress`.
-    if pool_balance_mutation_blocked() {
+    // SP-102 / AR-S-002: never edit during active snapshot -> await ->
+    // apportion. Native XRP preserves pending membership before editing future
+    // preferences; other collateral retains the global denominator guard.
+    if payout_preference_mutation_blocked(collateral_type) {
         return Err(StabilityPoolError::SystemBusy);
     }
     let caller = ic_cdk::api::caller();
-    let result = mutate_state(|s| s.opt_out_collateral(&caller, collateral_type));
+    let result = mutate_state(|s| {
+        if s.collateral_requires_payout_address(&collateral_type) {
+            s.freeze_pending_native_xrp_membership()?;
+        }
+        s.opt_out_collateral(&caller, collateral_type)
+    });
     if result.is_ok() {
         mutate_state(|s| s.push_event(caller, PoolEventType::OptOutCollateral { collateral_type }));
     }
@@ -890,11 +912,14 @@ pub fn opt_in_native_collateral_with_tag(
 ) -> Result<(), StabilityPoolError> {
     interest_recovery::ensure_unlocked();
     // SP-102 / AR-S-002: see opt_out_collateral.
-    if pool_balance_mutation_blocked() {
+    if payout_preference_mutation_blocked(collateral_type) {
         return Err(StabilityPoolError::SystemBusy);
     }
     let caller = ic_cdk::api::caller();
     let result = mutate_state(|s| {
+        if s.collateral_requires_payout_address(&collateral_type) {
+            s.freeze_pending_native_xrp_membership()?;
+        }
         s.opt_in_native_collateral_with_tag(
             &caller,
             collateral_type,
@@ -928,6 +953,10 @@ pub fn cycles_status() -> rumi_cycle_manager::CycleManagerCyclesStatus {
 pub fn cycle_manager_metrics() -> Vec<rumi_cycle_manager::CycleManagerMetric> {
     read_state(|s| {
         vec![
+            rumi_cycle_manager::metric("op:liquidation:in_flight", u64::from(crate::pool_guard::liquidation_in_progress()), u64::from(crate::pool_guard::liquidation_in_progress()), Some("current liquidation guard")),
+            rumi_cycle_manager::metric("op:native_xrp_absorb:count", s.pending_native_xrp_absorb_count() as u64, s.pending_native_xrp_absorb_count() as u64, Some("pending native XRP intents")),
+            rumi_cycle_manager::metric("op:ordinary_absorb:count", s.pending_ordinary_liquidation_count() as u64, s.pending_ordinary_liquidation_count() as u64, Some("pending ordinary intents")),
+            rumi_cycle_manager::metric("op:three_usd_absorb:count", s.pending_three_usd_absorb_count() as u64, s.pending_three_usd_absorb_count() as u64, Some("pending 3USD intents")),
             rumi_cycle_manager::metric(
                 "op:depositors:count",
                 s.deposits.len() as u64,
@@ -1627,13 +1656,14 @@ pub fn get_chain_collateral_sentinel(chain_id: u32) -> Principal {
 
 #[query]
 pub fn check_pool_capacity(collateral_type: Principal, debt_amount_e8s: u64) -> bool {
-    read_state(|s| s.effective_pool_for_collateral(&collateral_type) >= debt_amount_e8s)
+    read_state(|s| !pool_liquidations_paused(s) && s.effective_pool_for_collateral(&collateral_type) >= debt_amount_e8s)
 }
 
 #[query]
 pub fn check_chain_absorb_capacity(chain_sentinel: Principal, debt_amount_e8s: u64) -> bool {
     read_state(|s| {
-        s.is_chain_collateral_sentinel(&chain_sentinel)
+        !pool_liquidations_paused(s)
+            && s.is_chain_collateral_sentinel(&chain_sentinel)
             && s.effective_icusd_pool_for_collateral(&chain_sentinel) >= debt_amount_e8s
     })
 }
@@ -2706,6 +2736,27 @@ mod tests {
             created_at_ns: 123,
             updated_at_ns: 456,
         }
+    }
+
+    #[test]
+    fn native_xrp_preference_guard_preserves_active_and_legacy_holds() {
+        let xrp = rumi_protocol_backend::state::xrp_collateral_principal();
+        let mut state = crate::state::StabilityPoolState::default();
+        state.register_collateral(CollateralInfo {
+            ledger_id: xrp, symbol: "XRP".into(), decimals: 6, status: CollateralStatus::Active,
+        });
+        crate::state::replace_state(state);
+        mutate_state(|s| s.put_pending_chain_absorb(pending_intent()).unwrap());
+        assert!(pool_balance_mutation_blocked());
+        assert!(!payout_preference_mutation_blocked(xrp), "unrelated retained intent does not own future XRP preferences");
+        assert!(payout_preference_mutation_blocked(principal(99)));
+        {
+            let _guard = crate::pool_guard::SpLiquidationGuard::new().unwrap();
+            assert!(payout_preference_mutation_blocked(xrp));
+        }
+        mutate_state(|s| { s.legacy_ambiguous_liquidation_vaults.get_or_insert_with(Default::default).insert(9); });
+        assert!(payout_preference_mutation_blocked(xrp));
+        crate::state::replace_state(crate::state::StabilityPoolState::default());
     }
 
     #[test]
