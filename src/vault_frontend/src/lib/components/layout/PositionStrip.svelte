@@ -14,17 +14,23 @@
   import { developerAccess } from '$lib/stores/developer';
   import { aggregatePosition } from './positionSummary';
 
-  const STORAGE_KEY = 'rumi:positionStrip:expanded';
-
-  let expanded = false;
+  let infoOpen = false;
+  let infoAnchor: HTMLElement;
+  let infoTrigger: HTMLButtonElement;
+  function closeForSession(_owner: string | null, _session: number) { infoOpen = false; }
+  $: closeForSession($isConnected ? $principal?.toText() ?? null : null, $walletSessionGeneration);
+  function dismissOutside(event: Event) {
+    if (infoOpen && event.target instanceof Node && !infoAnchor?.contains(event.target)) infoOpen = false;
+  }
+  function dismissWithEscape(event: KeyboardEvent) {
+    if (infoOpen && event.key === 'Escape') {
+      event.preventDefault();
+      infoOpen = false;
+      infoTrigger?.focus();
+    }
+  }
 
   onMount(() => {
-    try {
-      expanded = localStorage.getItem(STORAGE_KEY) === '1';
-    } catch {
-      // localStorage may be blocked; fall back to collapsed.
-      expanded = false;
-    }
     return () => {
       // Reset the CSS variable when the component unmounts.
       if (typeof document !== 'undefined') {
@@ -53,16 +59,13 @@
     poolError = poolValue === null || directValue === null;
   }
   $: void loadPools($isConnected ? $principal : null, $walletSessionGeneration);
-  $: netValue = vaultReady && !vaultLoading && !$isLoadingVaults ? netPositionValue(summary, poolValue, directValue) : null;
+  $: vaultValuesReady = vaultReady && !vaultLoading && !$isLoadingVaults;
+  $: netValue = vaultValuesReady ? netPositionValue(summary, poolValue, directValue) : null;
+  $: vaultEquity = vaultValuesReady && !summary.hasAnyMissingPrice ? summary.totalCollateralUsd - summary.totalBorrowed : null;
 
-  function toggle() {
-    expanded = !expanded;
-    if (expanded) void loadPools($principal);
-    try {
-      localStorage.setItem(STORAGE_KEY, expanded ? '1' : '0');
-    } catch {
-      // Ignore storage errors.
-    }
+  function toggleInfo() {
+    infoOpen = !infoOpen;
+    if (infoOpen) void loadPools($principal);
   }
 
   // Gate visibility by connection + view permission (same rules as /vaults).
@@ -97,7 +100,6 @@
   }
 
   $: summary = aggregatePosition($userVaults, $collateralStore.collaterals);
-  $: hasPosition = $userVaults.length > 0;
   $: showSkeleton = $isConnected && $userVaults.length === 0 && vaultLoading;
 
   // Expose the rendered height as a CSS variable on <html> so main-content
@@ -111,16 +113,7 @@
   // Formatters
   const fmtUsd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
   const fmtIcusd = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
-  const fmtAmount = (n: number, decimals: number) => n.toLocaleString('en-US', { maximumFractionDigits: decimals });
   const fmtCr = (cr: number) => Number.isFinite(cr) ? `${Math.round(cr * 100)}%` : '—';
-
-  // Decimals for breakdown display: BTC-like assets deserve more precision.
-  function displayDecimals(symbol: string): number {
-    if (/btc/i.test(symbol)) return 4;
-    if (/eth/i.test(symbol)) return 4;
-    if (/xaut/i.test(symbol)) return 3;
-    return 2;
-  }
 
   function healthLabel(tier: string): string {
     switch (tier) {
@@ -133,233 +126,84 @@
   }
 </script>
 
-<!-- Outer wrapper is always rendered (so stripHeight stays bound) but is
-     empty when there's nothing to show. position:fixed places it flush
-     below the fixed top bar (height 3.5rem). -->
+<svelte:window on:click={dismissOutside} on:focusin={dismissOutside} on:keydown={dismissWithEscape} />
+
 <div class="strip-outer" bind:clientHeight={stripHeight}>
   {#if !$isConnected || !canView}
-    <!-- Disconnected or no permission -> render nothing (height stays 0). -->
+    <!-- Keep the fixed header height at zero when disconnected. -->
   {:else if showSkeleton}
-    <div class="strip skeleton" aria-hidden="true">
-      <div class="sk-cell"></div>
-      <div class="sk-div"></div>
-      <div class="sk-cell"></div>
-      <div class="sk-div"></div>
-      <div class="sk-cell"></div>
-    </div>
+    <div class="strip skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
   {:else}
-    <section class="strip-wrapper" class:is-expanded={expanded}>
-      <button
-        type="button"
-        class="strip interactive"
-        class:is-expanded={expanded}
-        aria-expanded={expanded}
-        aria-controls="position-breakdown"
-        on:click={toggle}
-      >
-        <span class="cell net-cell" aria-live="polite">
-          <span class="cell-label">Net position</span>
-          <span class="cell-val">{netValue === null ? '—' : fmtUsd(netValue)}</span>
-        </span>
-        <span class="divider" aria-hidden="true"></span>
-        <span class="cell">
-          <span class="cell-label label-full">Collateral</span>
-          <span class="cell-label label-short">Coll</span>
-          <span class="cell-val">{summary.hasAnyMissingPrice ? '≈' : ''}{fmtUsd(summary.totalCollateralUsd)}</span>
-        </span>
-        <span class="divider" aria-hidden="true"></span>
-        <span class="cell">
-          <span class="cell-label label-full">Borrowed</span>
-          <span class="cell-label label-short">Borr</span>
-          <span class="cell-val">{fmtIcusd(summary.totalBorrowed)}<span class="cell-unit"> icUSD</span></span>
-        </span>
-        <span class="divider" aria-hidden="true"></span>
-        <span class="cell">
-          <span class="cell-label label-full">Overall CR</span>
-          <span class="cell-label label-short">CR</span>
-          <span class="cell-val health-{summary.healthTier}">{fmtCr(summary.overallCr)}</span>
-        </span>
-        {#if summary.healthTier !== 'unknown'}
-          <span class="health-label health-{summary.healthTier}">{healthLabel(summary.healthTier)}</span>
-        {/if}
-        <span class="caret" aria-hidden="true">
-          <span class="caret-full">{expanded ? 'Hide ▴' : 'Show breakdown ▾'}</span>
-          <span class="caret-short">{expanded ? '▴' : '▾'}</span>
-        </span>
-      </button>
-
-      {#if expanded}
-        <div class="breakdown" id="position-breakdown">
-          <div class="pill"><strong>Net position</strong> {netValue === null ? '—' : fmtUsd(netValue)}</div>
-          <div class="pill">Vault equity {summary.hasAnyMissingPrice || !vaultReady || vaultLoading || $isLoadingVaults ? '—' : fmtUsd(summary.totalCollateralUsd - summary.totalBorrowed)}</div>
-          <div class="pill">Stability Pool deposits {poolValue === null ? '—' : fmtUsd(poolValue)}</div>
-          <div class="pill">3Pool (wallet-held 3USD) {directValue === null ? '—' : fmtUsd(directValue)}</div>
-          {#if poolLoading || vaultLoading}<div class="pill">Refreshing position…</div>{/if}
-          {#if poolError || vaultError}<div class="pill" role="status">Some position values are unavailable. <button on:click={refreshPosition}>Refresh balances</button></div>{/if}
-          {#if !hasPosition && vaultReady && poolValue === 0 && directValue === 0}
-            <div class="pill">No active position. <a class="cta-link" href="/">Open your first vault →</a></div>
-          {/if}
-          <div class="pill">Net = vault equity + Stability Pool deposits + wallet-held 3USD. Deposited 3USD is counted in the Stability Pool only.</div>
-          {#each summary.perCollateral as asset (asset.principal)}
-            <div class="pill">
-              <span class="pill-symbol">{asset.symbol}</span>
-              <span class="pill-amount">{fmtAmount(asset.nativeAmount, displayDecimals(asset.symbol))}</span>
-              {#if asset.hasPrice}
-                <span class="pill-usd">{fmtUsd(asset.usdValue)}</span>
-              {:else}
-                <span class="pill-usd pill-nopx">no price</span>
-              {/if}
+    <section class="strip-wrapper" aria-label="Position summary">
+      <div class="strip">
+        <div class="cell net-cell" bind:this={infoAnchor}>
+          <span class="cell-label net-label">Net Position</span>
+          <strong class="net-value" aria-live="polite">{netValue === null ? '—' : fmtUsd(netValue)}</strong>
+          <button type="button" class="info-trigger" aria-label="Net position details" aria-expanded={infoOpen} aria-controls="position-details" bind:this={infoTrigger} on:click={toggleInfo}>
+            <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="7.5" /><path d="M10 9v5M10 5.5v1" /></svg>
+          </button>
+          {#if infoOpen}
+            <div class="position-info" id="position-details" role="region" aria-label="Net position details">
+              <dl>
+                <div><dt>Vault equity</dt><dd>{vaultEquity === null ? '—' : fmtUsd(vaultEquity)}</dd></div>
+                <div><dt>Stability Pool</dt><dd>{poolValue === null ? '—' : fmtUsd(poolValue)}</dd></div>
+                <div><dt>3USD in wallet</dt><dd>{directValue === null ? '—' : fmtUsd(directValue)}</dd></div>
+              </dl>
             </div>
-          {/each}
+          {/if}
         </div>
-      {/if}
+        <span class="divider" aria-hidden="true"></span>
+        <span class="cell supporting-cell"><span class="cell-label">Collateral</span><span class="cell-val">{!vaultValuesReady ? '—' : `${summary.hasAnyMissingPrice ? '≈' : ''}${fmtUsd(summary.totalCollateralUsd)}`}</span></span>
+        <span class="cell supporting-cell"><span class="cell-label">Borrowed</span><span class="cell-val">{vaultValuesReady ? fmtIcusd(summary.totalBorrowed) : '—'}<span class="cell-unit"> icUSD</span></span></span>
+        <span class="cell cr-cell"><span class="cell-label">Overall CR</span><span class="cell-val">{vaultValuesReady && !summary.hasAnyMissingPrice ? fmtCr(summary.overallCr) : '—'}</span>
+          {#if vaultValuesReady && !summary.hasAnyMissingPrice && summary.healthTier !== 'unknown'}<span class="health-label health-{summary.healthTier}">{healthLabel(summary.healthTier)}</span>{/if}
+        </span>
+        {#if poolError || vaultError}
+          <button class="refresh-position" type="button" aria-label="Refresh position" title="Refresh position" on:click={refreshPosition}><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M16 8a6 6 0 1 0 0 4M16 3v5h-5" /></svg></button>
+        {/if}
+      </div>
     </section>
   {/if}
 </div>
 
 <style>
-  /* The top bar is position:fixed; height 3.5rem; z-index 100. The pending
-     XRP recovery banner, when present, owns the first row below the header; the
-     strip sits below that dynamic height. Its height is bound reactively to the
-     --rumi-strip-height CSS variable, and .main-content's padding-top
-     compensates via calc() (see +layout.svelte). */
-  .strip-outer {
-    position: fixed;
-    top: calc(3.5rem + var(--rumi-xrp-recovery-height, 0px));
-    left: 0;
-    right: 0;
-    z-index: 98;  /* below top-bar and pending XRP recovery, above page content */
-    overflow-x: hidden;  /* belt-and-suspenders against mobile overflow */
-  }
-  /* Only draw border/background when something is actually rendered.
-     :not(:empty) keeps the outer invisible when the disconnected branch
-     renders no DOM. */
-  .strip-outer:not(:empty) {
-    background: var(--rumi-bg-surface1);
-    border-bottom: 1px solid var(--rumi-border);
-  }
-  .strip-wrapper {
-    background: linear-gradient(180deg, rgba(167,139,250,0.05), rgba(52,211,153,0.02));
-  }
-  .strip {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 1.25rem;
-    padding: 0.5rem 1.5rem;
-    font-size: 0.8125rem;
-    min-height: 2.25rem;
-    box-sizing: border-box;
-  }
-  .strip.interactive {
-    width: 100%;
-    background: none;
-    border: none;
-    color: inherit;
-    cursor: pointer;
-    font: inherit;
-    text-align: left;
-  }
-  .strip.interactive:hover { background: rgba(167,139,250,0.04); }
-  .strip.interactive:focus-visible {
-    outline: 2px solid var(--rumi-action);
-    outline-offset: -2px;
-  }
-
-  .cell { display: inline-flex; align-items: baseline; gap: 0.5rem; white-space: nowrap; }
-  .cell-label {
-    color: var(--rumi-text-muted);
-    font-size: 0.6875rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    white-space: nowrap;
-  }
-  /* Desktop shows full labels, hides short; mobile flips (see @media below). */
-  .label-short { display: none; }
-  .caret-short { display: none; }
-  .cell-val {
-    color: var(--rumi-text-primary);
-    font-weight: 600;
-    font-size: 0.9375rem;
-  }
-  .cell-unit { color: var(--rumi-text-muted); font-weight: 500; font-size: 0.75rem; }
-
-  .divider { width: 1px; height: 1.125rem; background: var(--rumi-border); }
-
-  .health-safe { color: var(--rumi-safe); }
-  .health-caution { color: #d9a53c; }
-  .health-danger { color: var(--rumi-danger); }
-  .health-no-debt { color: var(--rumi-text-secondary); }
-  .health-unknown { color: var(--rumi-text-muted); }
-
-  .health-label {
-    font-size: 0.6875rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    padding: 0.125rem 0.4375rem;
-    border-radius: 999px;
-    background: rgba(255,255,255,0.04);
-  }
-
-  .caret {
-    color: var(--rumi-text-muted);
-    font-size: 0.75rem;
-  }
-
-  /* Breakdown row */
-  .breakdown {
-    padding: 0 1.5rem 0.625rem;
-    justify-content: center;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-  .pill {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.375rem;
-    padding: 0.25rem 0.625rem;
-    background: rgba(20,26,46,0.6);
-    border: 1px solid var(--rumi-border);
-    border-radius: 0.375rem;
-    font-size: 0.75rem;
-  }
-  .pill-symbol { color: var(--rumi-text-secondary); font-weight: 500; }
-  .pill-amount { color: var(--rumi-text-primary); font-weight: 600; }
-  .pill-usd { color: var(--rumi-text-muted); font-size: 0.6875rem; }
-  .pill-nopx { font-style: italic; }
-
-  .cta-link { color: var(--rumi-action); text-decoration: none; font-weight: 500; }
-  .cta-link:hover { text-decoration: underline; }
-
-  /* Skeleton */
-  .strip.skeleton { pointer-events: none; }
-  .sk-cell {
-    width: 7rem; height: 0.9375rem; border-radius: 4px;
-    background: linear-gradient(90deg, rgba(255,255,255,0.04), rgba(255,255,255,0.08), rgba(255,255,255,0.04));
-    background-size: 200% 100%;
-    animation: sk-shimmer 1.2s ease-in-out infinite;
-  }
-  .sk-div { width: 1px; height: 1.125rem; background: var(--rumi-border); }
-  @keyframes sk-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-
-  /* Mobile */
-  @media (max-width: 768px) {
-    .strip { padding: 0.375rem 0.5rem; gap: 0.5rem; font-size: 0.75rem; }
-    .divider { display: none; }
-    .net-cell { flex-basis: 100%; justify-content: center; }
-    .cell { gap: 0.25rem; }
-    .cell-label { font-size: 0.625rem; }
-    .label-full { display: none; }
-    .label-short { display: inline; }
-    .cell-val { font-size: 0.8125rem; }
-    .cell-unit { display: none; } /* "Borrowed 1,500" without " icUSD" suffix on mobile */
-    .caret { font-size: 0.8125rem; }
-    .caret-full { display: none; }
-    .caret-short { display: inline; }
-    .health-label { display: none; } /* color alone carries meaning on mobile */
-    .breakdown { padding: 0 0.75rem 0.5rem; gap: 0.375rem; }
-    .pill { padding: 0.1875rem 0.5rem; font-size: 0.6875rem; }
+  .strip-outer { position:fixed;top:calc(3.5rem + var(--rumi-xrp-recovery-height, 0px));left:0;right:0;z-index:98; }
+  .strip-outer:not(:empty) { background:var(--rumi-bg-surface1);border-bottom:1px solid var(--rumi-border); }
+  .strip-wrapper { background:linear-gradient(180deg,rgba(167,139,250,.05),rgba(52,211,153,.02)); }
+  .strip { display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.25rem 1.5rem;padding:.3125rem 1rem;box-sizing:border-box;min-height:3.375rem; }
+  .cell { display:inline-flex;align-items:baseline;gap:.5rem;min-width:0; }
+  .cell-label { color:var(--rumi-text-secondary);font-size:.625rem;text-transform:uppercase;letter-spacing:.065em;white-space:nowrap; }
+  .cell-val { color:var(--rumi-text-secondary);font-size:.8125rem;font-weight:500;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
+  .net-cell { position:relative;align-items:center;gap:.5rem; }
+  .net-label { color:var(--rumi-action-bright);font-weight:650; }
+  .net-value { color:var(--rumi-text-primary);font-size:1.375rem;font-weight:750;letter-spacing:-.025em;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;min-width:0; }
+  .cell-unit { color:var(--rumi-text-secondary);font-size:.6875rem; }
+  .divider { height:1.375rem;width:1px;background:var(--rumi-border); }
+  .info-trigger,.refresh-position { display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;min-width:2rem;min-height:2.75rem;padding:0;border:0;background:none;color:var(--rumi-text-secondary);cursor:pointer; }
+  .info-trigger:hover,.refresh-position:hover { color:var(--rumi-text-primary); }
+  .info-trigger:focus-visible,.refresh-position:focus-visible { outline:2px solid var(--rumi-action);outline-offset:2px;border-radius:.25rem; }
+  .position-info { position:absolute;top:calc(100% + .375rem);left:0;z-index:1;width:min(18.125rem,calc(100vw - 2rem));box-sizing:border-box;padding:.75rem 1.125rem;border:1px solid var(--rumi-border-accent);border-radius:.875rem;background:var(--rumi-bg-surface2,#1a1d30);box-shadow:0 .75rem 1.875rem #0008; }
+  .position-info dl { margin:0; }
+  .position-info dl>div { display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:.5rem 0; }
+  .position-info dt { color:var(--rumi-text-secondary);font-size:.8125rem; }
+  .position-info dd { margin:0;color:var(--rumi-text-primary);font-size:.8125rem;font-weight:650;overflow-wrap:anywhere;text-align:right;font-variant-numeric:tabular-nums; }
+  .health-label { font-size:.6875rem;white-space:nowrap;border-radius:1rem;padding:.25rem .5rem; }
+  .health-safe { color:var(--rumi-safe);background:rgba(52,211,153,.08); }
+  .health-caution { color:#d9a53c;background:rgba(217,165,60,.1); }
+  .health-danger { color:var(--rumi-danger);background:rgba(250,112,150,.1); }
+  .health-no-debt { color:var(--rumi-text-secondary); }
+  .skeleton span { width:7rem;height:1rem;border-radius:.25rem;background:rgba(255,255,255,.05); }
+  @media(max-width:820px) {
+    .strip { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.375rem .75rem;padding:.3125rem .75rem .625rem; }
+    .net-cell { grid-column:1/-1;justify-content:center; }
+    .divider { display:none; }
+    .supporting-cell { justify-content:center;gap:.375rem; }
+    .cr-cell { grid-column:1/-1;justify-content:center;flex-wrap:wrap; }
+    .refresh-position { position:absolute;right:.5rem;top:.3125rem;min-width:1.5rem; }
+    .net-cell:has(~ .refresh-position) { padding-inline:1.5rem; }
+    .cell-label { font-size:.5625rem; }
+    .cell-val { font-size:.75rem; }
+    .cell-unit { display:none; }
+    .position-info { left:50%;transform:translateX(-50%); }
   }
 </style>
