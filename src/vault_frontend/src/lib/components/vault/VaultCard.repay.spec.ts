@@ -10,16 +10,16 @@ describe('VaultCard repayment input contract', () => {
 
     // icUSD uses e8s raw units, so a value such as 1.995 must be valid in the
     // browser input and must remain the same value selected by Max.
-    expect(source).toContain('repayAmount = floorTo(maxRepayable, 8)');
-    expect(source).toContain('$: repayInputMax = maxRepayable > 0 ? floorTo(maxRepayable, 8) : undefined;');
+    expect(source).toContain('repayAmount = repayInputMax');
+    expect(source).toContain('repayQuote?.amount ??');
     expect(source).toContain('Max: {repayInputMax}');
-    expect(source).toContain('min="0" max={repayInputMax} step="0.00000001"');
+    expect(source).toContain('min="0" max={repayInputMax} step={repayInputStep}');
   });
 
   it('keeps a wallet-limited icUSD max on the ordinary repay path', () => {
     const source = readFileSync(componentPath, 'utf8');
 
     expect(source).toContain('computeSafeIcusdRepayMax');
-    expect(source).toContain("const fullIcusdDebtAffordable = repayTokenType !== 'icUSD' || maxRepayable >= tickingDebt;");
+    expect(source).toContain("spendableE8s >= quoteDebtE8s");
   });
 });

@@ -1,6 +1,6 @@
 {
-  "summary": "Read-only production checks show the Stability Pool open, consistent and receiving interest. Authorized status shows recovery complete through all 237 packets, no pending Treasury recovery mint, and a running module newer than the stale public-dashboard record. Its exact source binding remains unproved, so PR #623 deployment is not claimed either way. Vault 158 recovery preparation and corrected ckSOL installation retain their existing holds.",
-  "plainSummary": "The live Stability Pool is open, consistent, and receiving interest. Its recorded recovery is complete and the related Treasury recovery list is empty. The running software is newer than the stale public record, but its exact source version is still unconfirmed; Vault 158 recovery and the corrected ckSOL installation remain separately held.",
+  "summary": "Accepted security-remediation closure remains intact. A later main-based frontend release omitted prior SEC20/21 UI corrections; current1794779370215 served root confirms generic recovery-card regression. Ellis restores both on canonical9b with39tests/twofinalreviews/mocklayoutPASS; currentPR666sessionguards retained. CanonicalCI/merge and coordinatedasset-onlypublication next; no backend/funds.",
+  "plainSummary": "The security program remains closed, but a later frontend release brought back the generic recovery card and dropped the manual-queue guard. Both corrections are prepared on canonical source and pass focused checks. The next step is verified publication; no wallet action or additional approval is needed.",
   "glossary": [
     {
       "term": "Stability Pool",

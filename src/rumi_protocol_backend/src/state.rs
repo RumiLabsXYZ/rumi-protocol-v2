@@ -626,6 +626,12 @@ mod three_usd_reserve_ingress_state_tests {
         ciborium::ser::into_writer(&old, &mut legacy_bytes).unwrap();
         let legacy: super::VaultCollateralPullJournal = ciborium::de::from_reader(legacy_bytes.as_slice()).unwrap();
         assert_eq!(legacy, submitted);
+        let ciborium::value::Value::Map(fields) = &mut old else { panic!("journal must encode as a map") };
+        fields.retain(|(key, _)| !matches!(key, ciborium::value::Value::Text(name) if name == "collateral_type"));
+        let mut legacy_identity_bytes = Vec::new();
+        ciborium::ser::into_writer(&old, &mut legacy_identity_bytes).unwrap();
+        let legacy_identity: super::VaultCollateralPullJournal = ciborium::de::from_reader(legacy_identity_bytes.as_slice()).unwrap();
+        assert_eq!(legacy_identity.collateral_type, None);
     }
 
     #[test]
@@ -797,6 +803,8 @@ mod three_usd_reserve_ingress_state_tests {
             request: VaultCollateralPullRequest::AddMargin { vault_id: 7, amount_e8s: 200 },
             vault_id: 7,
             ledger,
+            collateral_type: Some(ledger),
+            recovery: None,
             from: icrc_ledger_types::icrc1::account::Account { owner, subaccount: None },
             to: icrc_ledger_types::icrc1::account::Account {
                 owner: Principal::management_canister(),
@@ -1211,6 +1219,30 @@ pub struct StoredSpBurnRefundNoEffectEvidence {
     pub log_length: u64,
     #[serde(default)]
     pub too_old_rejected: bool,
+}
+
+/// Separate, vault-keyed outbox for protocol-funded compensation of legacy
+/// chain burns that have no attributable block proof. This intentionally does
+/// not consume a writedown proof or touch backend debt state.
+#[derive(candid::CandidType, Clone, Debug, PartialEq, Eq, serde::Deserialize, Serialize)]
+pub struct LegacySpBurnCompensationIdentity {
+    pub vault_id: u64,
+    pub op_nonce: u128,
+    pub ledger: Principal,
+    pub source: icrc_ledger_types::icrc1::account::Account,
+    pub destination: icrc_ledger_types::icrc1::account::Account,
+    pub amount_e8s: u64,
+    pub memo: Vec<u8>,
+    pub created_at_time_ns: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize, Serialize)]
+pub struct StoredLegacySpBurnCompensation {
+    pub identity: LegacySpBurnCompensationIdentity,
+    /// Set before crossing the ledger await. An unresolved dispatch is never
+    /// submitted again; operators may only reconcile a positive direct receipt.
+    pub dispatch_attempted: bool,
+    pub block_index: Option<u64>,
 }
 
 pub const MAX_SP_BURN_REFUND_ATTEMPTS: usize = 4;
@@ -1806,10 +1838,9 @@ pub enum CustodyKind {
 }
 
 /// P3: a native-XRP vault awaiting its on-chain deposit. Created by
-/// `open_xrp_vault` (no collateral credited, no icUSD minted) and removed by
-/// `confirm_xrp_deposit` once the deposit to `custody_address` is verified and a
-/// real `Vault` is created. `derivation_nonce` (= the reserved vault_id) plus the
-/// owner pin the threshold-Ed25519 custody path, so the address is reproducible.
+/// `open_xrp_vault` (no collateral credited, no icUSD minted); confirmation
+/// converts it to a real `Vault`. Cancellation only marks a durable tombstone:
+/// `derivation_nonce` (= vault_id) plus owner keep late deposits recoverable.
 fn default_xrp_pending_reserve_base_drops() -> u64 {
     0
 }
@@ -1825,6 +1856,21 @@ pub struct XrpPendingDeposit {
     /// was not recorded before this field existed.
     #[serde(default = "default_xrp_pending_reserve_base_drops")]
     pub reserve_base_drops: u64,
+    /// A cancelled open remains as a recoverable tombstone. The address stays
+    /// bound to this owner and derivation nonce because XRPL deposits can arrive
+    /// after an unfunded account observation.
+    #[serde(default)]
+    pub cancelled_at_ns: Option<u64>,
+}
+
+/// Temporary admission reservation made before open_xrp_vault awaits threshold
+/// address derivation. No custody address has been returned while this exists.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize, Serialize)]
+pub struct XrpPendingOpenReservation {
+    pub owner: Principal,
+    pub reserved_at_ns: u64,
+    #[serde(default)]
+    pub permit_consumed: bool,
 }
 
 /// Synthetic `collateral_type` / `CollateralConfig` map key for native XRP. XRP has
@@ -2862,9 +2908,10 @@ pub enum TreasuryInterestMintPhase {
     AwaitingHistoryFloor,
 }
 
-/// Source identity for a Treasury-directed CK stablecoin transfer. The key is
-/// derived from the inbound ledger and block plus the accounting lane/index;
-/// completed rows remain as tombstones so replayed source events cannot queue
+/// Source identity for a Treasury-directed collateral transfer. Ledger receipts
+/// use their source ledger/block; protocol liquidation fees use a committed
+/// liquidation nonce encoded in `lane` before the outgoing transfer begins.
+/// Completed rows remain as tombstones so replayed source events cannot queue
 /// the same transfer twice.
 #[derive(candid::CandidType, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Deserialize, Serialize)]
 pub struct TreasuryStableTransferSource {
@@ -2882,6 +2929,12 @@ pub struct TreasuryStableTransferJournal {
     pub asset_type: crate::treasury::AssetType,
     pub deposit_type: crate::treasury::DepositType,
     pub amount_e6s: u64,
+    /// Original gross collateral budget for liquidation-fee transfers. `amount_e6s`
+    /// is reduced to the exact recipient amount after fee preflight. `None`
+    /// identifies legacy/non-liquidation journal rows whose amount semantics
+    /// must remain unchanged across upgrades.
+    #[serde(default)]
+    pub gross_amount_e6s: Option<u64>,
     pub fee_e6s: Option<u64>,
     #[serde(default)]
     pub history_floor: Option<u64>,
@@ -3316,6 +3369,15 @@ pub enum VaultCollateralPullPhase {
     Completed { result: VaultOperationResult },
 }
 
+#[derive(candid::CandidType, Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize, Serialize)]
+pub struct AddMarginRecovery {
+    pub vault_id: u64,
+    pub block_index: u64,
+    pub amount: u64,
+    pub ledger: Principal,
+    pub payout_operation_id: u128,
+}
+
 #[derive(candid::CandidType, Clone, Debug, PartialEq, Eq, serde::Deserialize, Serialize)]
 pub struct VaultCollateralPullJournal {
     pub owner: Principal,
@@ -3324,6 +3386,13 @@ pub struct VaultCollateralPullJournal {
     /// Newly reserved for open operations; the existing vault for add-margin.
     pub vault_id: u64,
     pub ledger: Principal,
+    /// Original collateral identity, pinned before a pull can be dispatched.
+    /// Missing on older journals; never infer it for an already submitted pull.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub collateral_type: Option<Principal>,
+    /// Owner-visible held obligation; never interpreted as credited collateral.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recovery: Option<AddMarginRecovery>,
     pub from: icrc_ledger_types::icrc1::account::Account,
     pub to: icrc_ledger_types::icrc1::account::Account,
     pub amount_e8s: u64,
@@ -3365,6 +3434,7 @@ pub struct VaultOperationView {
     /// Present only when the ledger confirmed an index that the existing
     /// u64-bound vault APIs cannot represent. The operation remains held.
     pub confirmed_wide_block_index: Option<candid::Nat>,
+    pub recovery: Option<AddMarginRecovery>,
 }
 
 /// The result is available until explicit ACK. After ACK only the watermark
@@ -4454,6 +4524,11 @@ pub struct State {
     #[serde(default)]
     pub sp_burn_refunds_by_proof:
         BTreeMap<(crate::icrc3_proof::SpProofLedger, u64), StoredSpBurnRefund>,
+    /// Exact protocol-funded mints for legacy ambiguous SP burns, keyed by
+    /// original vault intent. Distinct from positive-burn refund records.
+    #[serde(default)]
+    pub legacy_sp_burn_compensations_by_vault:
+        BTreeMap<u64, StoredLegacySpBurnCompensation>,
 
     // ─── Wave-8e LIQ-005: bad-debt deficit account ───
     //
@@ -4621,6 +4696,15 @@ pub struct State {
     /// `#[serde(default)]` (State is ciborium/serde-encoded — storage.rs).
     #[serde(default)]
     pub xrp_pending_deposits: BTreeMap<u64, XrpPendingDeposit>,
+    /// Bounded, short-lived slots for concurrent native-XRP opens. A stale
+    /// reservation is safe to release because no address has been returned.
+    #[serde(default)]
+    pub xrp_pending_open_reservations: BTreeMap<u64, XrpPendingOpenReservation>,
+    /// Developer-issued one-time permits. Empty after install and on upgrades
+    /// from snapshots that predate this gate, so public permissionless opens stay
+    /// disabled unless an operator explicitly admits a principal.
+    #[serde(default)]
+    pub xrp_open_permits: BTreeSet<Principal>,
 
     /// SEC-11 immutable original custody binding and opening ledger cutoff.
     #[serde(default)]
@@ -4986,6 +5070,7 @@ impl Default for State {
             sp_xrp_absorb_preflights: BTreeMap::new(),
             sp_xrp_absorb_results_by_proof: BTreeMap::new(),
             sp_burn_refunds_by_proof: BTreeMap::new(),
+            legacy_sp_burn_compensations_by_vault: BTreeMap::new(),
             // Wave-8e LIQ-005
             protocol_deficit_icusd: ICUSD::new(0),
             total_deficit_repaid_icusd: ICUSD::new(0),
@@ -5006,6 +5091,8 @@ impl Default for State {
             bot_cr_tolerance_bps: default_bot_cr_tolerance_bps(),
             multi_chain: crate::chains::MultiChainState::default(),
             xrp_pending_deposits: BTreeMap::new(),
+            xrp_pending_open_reservations: BTreeMap::new(),
+            xrp_open_permits: BTreeSet::new(),
             xrp_vault_origins: BTreeMap::new(),
             xrp_topup_receipts: BTreeMap::new(),
             xrp_topup_receipt_counts: BTreeMap::new(),
@@ -5322,6 +5409,7 @@ impl From<InitArg> for State {
             sp_xrp_absorb_preflights: BTreeMap::new(),
             sp_xrp_absorb_results_by_proof: BTreeMap::new(),
             sp_burn_refunds_by_proof: BTreeMap::new(),
+            legacy_sp_burn_compensations_by_vault: BTreeMap::new(),
             // Wave-8e LIQ-005
             protocol_deficit_icusd: ICUSD::new(0),
             total_deficit_repaid_icusd: ICUSD::new(0),
@@ -5342,6 +5430,8 @@ impl From<InitArg> for State {
             bot_cr_tolerance_bps: default_bot_cr_tolerance_bps(),
             multi_chain: crate::chains::MultiChainState::default(),
             xrp_pending_deposits: BTreeMap::new(),
+            xrp_pending_open_reservations: BTreeMap::new(),
+            xrp_open_permits: BTreeSet::new(),
             xrp_vault_origins: BTreeMap::new(),
             xrp_topup_receipts: BTreeMap::new(),
             xrp_topup_receipt_counts: BTreeMap::new(),
@@ -6157,6 +6247,7 @@ impl State {
                 vault_id: journal.vault_id,
                 phase: journal.phase.clone(),
                 confirmed_wide_block_index: journal.confirmed_wide_block_index.clone(),
+                recovery: journal.recovery,
             }),
         }
     }
@@ -6194,6 +6285,7 @@ impl State {
                     return Err("collateral no longer accepts ICRC-2 margin additions".into());
                 }
                 if config.min_collateral_deposit > *amount_e8s { return Err("collateral amount is below the current minimum".into()); }
+                Self::checked_margin_total(vault.collateral_amount, ICP::new(*amount_e8s)).map_err(|e| format!("{e:?}"))?;
             }
         }
         Ok(())
@@ -6218,8 +6310,15 @@ impl State {
                 return Ok(saved);
             }
             self.validate_vault_pull_admission(owner, &request, ledger)?;
+            let collateral_type = match &request {
+                VaultCollateralPullRequest::OpenVault { collateral_type, .. }
+                | VaultCollateralPullRequest::OpenVaultAndBorrow { collateral_type, .. } => *collateral_type,
+                VaultCollateralPullRequest::AddMargin { vault_id, .. } => self.vault_id_to_vaults
+                    .get(vault_id).ok_or("vault no longer exists")?.collateral_type,
+            };
             let mut retry = saved;
             retry.ledger = ledger;
+            retry.collateral_type = Some(collateral_type);
             retry.amount_e8s = match request {
                 VaultCollateralPullRequest::OpenVault { amount_e8s, .. }
                 | VaultCollateralPullRequest::OpenVaultAndBorrow { amount_e8s, .. }
@@ -6249,6 +6348,12 @@ impl State {
                 (self.increment_vault_id(), *amount_e8s),
             VaultCollateralPullRequest::AddMargin { vault_id, amount_e8s } => (*vault_id, *amount_e8s),
         };
+        let collateral_type = match &request {
+            VaultCollateralPullRequest::OpenVault { collateral_type, .. }
+            | VaultCollateralPullRequest::OpenVaultAndBorrow { collateral_type, .. } => *collateral_type,
+            VaultCollateralPullRequest::AddMargin { vault_id, .. } => self.vault_id_to_vaults
+                .get(vault_id).ok_or("vault no longer exists")?.collateral_type,
+        };
         let op_nonce = self.next_op_nonce_at(now_ns);
         let journal = VaultCollateralPullJournal {
             owner,
@@ -6256,6 +6361,8 @@ impl State {
             request,
             vault_id,
             ledger,
+            collateral_type: Some(collateral_type),
+            recovery: None,
             from: icrc_ledger_types::icrc1::account::Account { owner, subaccount: None },
             to: icrc_ledger_types::icrc1::account::Account { owner: protocol, subaccount: None },
             amount_e8s,
@@ -6471,12 +6578,100 @@ impl State {
         Ok(())
     }
 
+    fn vault_pull_is_cancellable(journal: &VaultCollateralPullJournal) -> bool {
+        if journal.confirmed_wide_block_index.is_some() {
+            return false;
+        }
+        match journal.phase {
+            VaultCollateralPullPhase::Prepared => journal.dispatch_attempts == 0,
+            VaultCollateralPullPhase::SafeNoEffect { .. } => journal.dispatch_attempts == 1,
+            _ => false,
+        }
+    }
+
+    pub fn validate_vault_operation_cancellation(
+        &self,
+        owner: Principal,
+        operation_id: u64,
+        request: &VaultCollateralPullRequest,
+    ) -> Result<(), String> {
+        if owner == Principal::anonymous() || operation_id == 0 {
+            return Err("authenticated owner and positive operation ID required".into());
+        }
+        let acknowledged = self
+            .vault_operation_acknowledged_through
+            .get(&owner)
+            .copied()
+            .unwrap_or(0);
+        if operation_id <= acknowledged {
+            return Ok(());
+        }
+        let next = acknowledged
+            .checked_add(1)
+            .ok_or("vault operation sequence exhausted")?;
+        if operation_id != next {
+            return Err(format!("expected vault operation ID {next}"));
+        }
+        if let Some(journal) = self.vault_collateral_pull_journals.get(&owner) {
+            if journal.operation_id != operation_id || &journal.request != request {
+                return Err("saved request does not match the active vault operation".into());
+            }
+            if !Self::vault_pull_is_cancellable(journal) {
+                return Err(
+                    "vault operation may have transferred collateral; it cannot be cancelled"
+                        .into(),
+                );
+            }
+        }
+        Ok(())
+    }
+
+    /// Apply only a trusted, already-admitted private cancellation event.
+    /// Older ordinary ACKs are snapshot-only, so replay may legitimately jump
+    /// from an earlier watermark to this ID. A later active journal is retained.
+    pub fn apply_vault_operation_cancellation(
+        &mut self,
+        owner: Principal,
+        operation_id: u64,
+        request: &VaultCollateralPullRequest,
+    ) -> Result<u64, String> {
+        if owner == Principal::anonymous() || operation_id == 0 {
+            return Err("invalid cancelled vault operation".into());
+        }
+        if let Some(journal) = self.vault_collateral_pull_journals.get(&owner) {
+            if journal.operation_id < operation_id {
+                return Err("cancellation conflicts with another active operation".into());
+            }
+            if journal.operation_id == operation_id {
+                if &journal.request != request || !Self::vault_pull_is_cancellable(journal) {
+                    return Err(
+                        "cancel event conflicts with a dispatched or different request".into(),
+                    );
+                }
+                self.vault_collateral_pull_journals.remove(&owner);
+            }
+        }
+        let watermark = self
+            .vault_operation_acknowledged_through
+            .entry(owner)
+            .or_default();
+        *watermark = (*watermark).max(operation_id);
+        Ok(*watermark)
+    }
+
     pub fn acknowledge_vault_operation(&mut self, owner: Principal, operation_id: u64) -> Result<u64, String> {
         let acknowledged = self.vault_operation_acknowledged_through.get(&owner).copied().unwrap_or(0);
         if operation_id <= acknowledged { return Ok(acknowledged); }
         let Some(journal) = self.vault_collateral_pull_journals.get(&owner) else { return Err("no terminal vault operation receipt to ACK".into()); };
-        if journal.operation_id != operation_id || !matches!(journal.phase, VaultCollateralPullPhase::SafeNoEffect { .. } | VaultCollateralPullPhase::Completed { .. }) {
+        if journal.operation_id != operation_id || !(matches!(journal.phase, VaultCollateralPullPhase::SafeNoEffect { .. } | VaultCollateralPullPhase::Completed { .. })
+            || (matches!(journal.phase, VaultCollateralPullPhase::PullConfirmed { .. }) && journal.recovery.is_some())) {
             return Err("vault operation is not terminal and cannot be ACKed".into());
+        }
+        if let Some(recovery) = journal.recovery {
+            let retained = self.get_pending_payout(recovery.payout_operation_id).is_some_and(|(_, row)|
+                row.owner == owner && row.vault_id == recovery.vault_id && row.margin.to_u64() == recovery.amount
+                    && row.ledger == Some(recovery.ledger) && row.held_for_manual_retry && row.reconciliation_required);
+            if !retained { return Err("held add-margin recovery liability is missing or changed".into()); }
         }
         self.vault_collateral_pull_journals.remove(&owner);
         self.vault_operation_acknowledged_through.insert(owner, operation_id);
@@ -6505,11 +6700,22 @@ impl State {
         }
     }
 
-    pub fn total_borrowed_icusd_amount(&self) -> ICUSD {
+    /// Exact aggregate debt, or `None` if the persisted vault set cannot be
+    /// represented by the protocol's u64 icUSD accounting type.
+    ///
+    /// Borrow admission uses this checked form so an impossible aggregate
+    /// fails closed before any ledger mint. Read-only callers use the
+    /// saturating wrapper below rather than observing a wrapped low balance.
+    pub fn checked_total_borrowed_icusd_amount(&self) -> Option<ICUSD> {
         self.vault_id_to_vaults
             .values()
             .map(|vault| vault.borrowed_icusd_amount)
-            .sum()
+            .try_fold(ICUSD::new(0), crate::numeric::checked_icusd_add)
+    }
+
+    pub fn total_borrowed_icusd_amount(&self) -> ICUSD {
+        self.checked_total_borrowed_icusd_amount()
+            .unwrap_or(ICUSD::new(u64::MAX))
     }
 
     /// A claim remains fenced after settlement while its ICP is held in the
@@ -7615,16 +7821,25 @@ impl State {
         }
     }
 
-    /// Total borrowed icUSD for a specific collateral type
-    pub fn total_debt_for_collateral(&self, ct: &CollateralType) -> ICUSD {
+    /// Exact borrowed icUSD for a specific collateral type, or `None` if the
+    /// indexed vault debts cannot be represented without overflow.
+    pub fn checked_total_debt_for_collateral(&self, ct: &CollateralType) -> Option<ICUSD> {
         match self.collateral_to_vault_ids.get(ct) {
             Some(vault_ids) => vault_ids
                 .iter()
                 .filter_map(|id| self.vault_id_to_vaults.get(id))
                 .map(|v| v.borrowed_icusd_amount)
-                .sum(),
-            None => ICUSD::new(0),
+                .try_fold(ICUSD::new(0), crate::numeric::checked_icusd_add),
+            None => Some(ICUSD::new(0)),
         }
+    }
+
+    /// Total borrowed icUSD for a specific collateral type. An invalid
+    /// over-wide persisted aggregate is represented as maximum debt so
+    /// read-only risk calculations fail closed instead of wrapping low.
+    pub fn total_debt_for_collateral(&self, ct: &CollateralType) -> ICUSD {
+        self.checked_total_debt_for_collateral(ct)
+            .unwrap_or(ICUSD::new(u64::MAX))
     }
 
     /// Total raw collateral amount for a specific collateral type
@@ -8323,6 +8538,9 @@ impl State {
                 // that already-advanced clock.
                 if debt_was_zero {
                     if let Some(timestamp_ns) = timestamp_ns {
+                        // A zero-debt clock describes no principal and may be
+                        // stale or ahead of the committed borrow timestamp.
+                        // Reset it exactly, or new debt could under-accrue.
                         vault.last_accrual_time = timestamp_ns;
                     }
                 }
@@ -11201,15 +11419,18 @@ mod tests {
             other => panic!("expected state map, got {other:?}"),
         };
         let journal_key = ciborium::value::Value::Text("sp_burn_refunds_by_proof".into());
+        let legacy_compensation_key =
+            ciborium::value::Value::Text("legacy_sp_burn_compensations_by_vault".into());
         let old_len = entries.len();
-        entries.retain(|(key, _)| key != &journal_key);
-        assert_eq!(entries.len() + 1, old_len, "journal field was present");
+        entries.retain(|(key, _)| key != &journal_key && key != &legacy_compensation_key);
+        assert_eq!(entries.len() + 2, old_len, "both journal fields were present");
 
         let mut old_snapshot = Vec::new();
         ciborium::ser::into_writer(&snapshot, &mut old_snapshot).expect("encode old state map");
         let decoded: State =
             ciborium::de::from_reader(old_snapshot.as_slice()).expect("decode pre-CL08 snapshot");
         assert!(decoded.sp_burn_refunds_by_proof.is_empty());
+        assert!(decoded.legacy_sp_burn_compensations_by_vault.is_empty());
     }
 
     #[test]
@@ -11258,6 +11479,43 @@ mod tests {
             state.vault_id_to_vaults[&vault_id].borrowed_icusd_amount,
             ICUSD::new(u64::MAX),
             "the failed addition must leave vault debt unchanged"
+        );
+    }
+
+    #[test]
+    fn debt_aggregates_never_wrap_and_checked_views_expose_overflow() {
+        let mut state = test_state();
+        let collateral = state.icp_ledger_principal;
+        for (vault_id, debt) in [(81, u64::MAX), (82, 1)] {
+            state.vault_id_to_vaults.insert(
+                vault_id,
+                crate::vault::Vault {
+                    owner: Principal::anonymous(),
+                    vault_id,
+                    collateral_amount: 1,
+                    borrowed_icusd_amount: ICUSD::new(debt),
+                    collateral_type: collateral,
+                    last_accrual_time: 0,
+                    accrued_interest: ICUSD::new(0),
+                    bot_processing: false,
+                },
+            );
+        }
+        state
+            .collateral_to_vault_ids
+            .insert(collateral, [81, 82].into_iter().collect());
+
+        assert_eq!(state.checked_total_borrowed_icusd_amount(), None);
+        assert_eq!(state.checked_total_debt_for_collateral(&collateral), None);
+        assert_eq!(
+            state.total_borrowed_icusd_amount(),
+            ICUSD::new(u64::MAX),
+            "read-only global aggregation must saturate high rather than wrap low"
+        );
+        assert_eq!(
+            state.total_debt_for_collateral(&collateral),
+            ICUSD::new(u64::MAX),
+            "read-only collateral aggregation must saturate high rather than wrap low"
         );
     }
 
@@ -12197,6 +12455,140 @@ mod tests {
             config.interest_rate_apr = Ratio::from_f64(0.05);
         }
         state
+    }
+
+    #[test]
+    fn p02_f03_full_repay_idle_first_borrow_only_accrues_after_new_principal() {
+        let mut state = accrual_test_state();
+        let collateral = state.icp_ledger_principal;
+        let vault_id = 1;
+        state.vault_id_to_vaults.insert(
+            vault_id,
+            Vault {
+                owner: Principal::anonymous(),
+                vault_id,
+                collateral_amount: 150_000_000,
+                borrowed_icusd_amount: ICUSD::new(500_000_000),
+                collateral_type: collateral,
+                last_accrual_time: 100,
+                accrued_interest: ICUSD::new(0),
+                bot_processing: false,
+            },
+        );
+
+        let (_, principal_paid) = state.repay_to_vault(vault_id, ICUSD::new(500_000_000));
+        assert_eq!(principal_paid, ICUSD::new(500_000_000));
+        assert_eq!(state.vault_id_to_vaults[&vault_id].borrowed_icusd_amount, ICUSD::new(0));
+
+        // A timer can visit the empty vault after years of idleness. It must
+        // remain debt-free and the next committed borrow starts a fresh clock.
+        let idle_end = 10 * crate::numeric::NANOS_PER_YEAR;
+        state.accrue_single_vault(vault_id, idle_end);
+        assert_eq!(state.vault_id_to_vaults[&vault_id].borrowed_icusd_amount, ICUSD::new(0));
+        state.borrow_from_vault_at(vault_id, ICUSD::new(500_000_000), Some(idle_end));
+        let after_borrow = &state.vault_id_to_vaults[&vault_id];
+        assert_eq!(after_borrow.borrowed_icusd_amount, ICUSD::new(500_000_000));
+        assert_eq!(after_borrow.accrued_interest, ICUSD::new(0));
+        assert_eq!(after_borrow.last_accrual_time, idle_end);
+
+        state.accrue_single_vault(vault_id, idle_end + crate::numeric::NANOS_PER_YEAR);
+        let after_year = &state.vault_id_to_vaults[&vault_id];
+        assert!((525_000_000..=525_000_001).contains(&after_year.borrowed_icusd_amount.0));
+        assert!((25_000_000..=25_000_001).contains(&after_year.accrued_interest.0));
+        assert_eq!(after_year.last_accrual_time, idle_end + crate::numeric::NANOS_PER_YEAR);
+    }
+
+    #[test]
+    fn p02_f03_redemption_to_zero_debt_reborrow_starts_fresh_clock() {
+        let mut state = accrual_test_state();
+        let collateral = state.icp_ledger_principal;
+        let vault_id = 2;
+        state.vault_id_to_vaults.insert(
+            vault_id,
+            Vault {
+                owner: Principal::anonymous(),
+                vault_id,
+                collateral_amount: 300_000_000,
+                borrowed_icusd_amount: ICUSD::new(500_000_000),
+                collateral_type: collateral,
+                last_accrual_time: 100,
+                accrued_interest: ICUSD::new(0),
+                bot_processing: false,
+            },
+        );
+
+        state.apply_vault_redemptions(&[crate::event::VaultRedemption {
+            vault_id,
+            icusd_redeemed_e8s: 500_000_000,
+            collateral_seized: 100_000_000,
+        }]);
+        assert_eq!(state.vault_id_to_vaults[&vault_id].borrowed_icusd_amount, ICUSD::new(0));
+        assert_eq!(state.vault_id_to_vaults[&vault_id].collateral_amount, 200_000_000);
+
+        let new_borrow_time = 5 * crate::numeric::NANOS_PER_YEAR;
+        state.accrue_single_vault(vault_id, new_borrow_time);
+        state.borrow_from_vault_at(vault_id, ICUSD::new(500_000_000), Some(new_borrow_time));
+        assert_eq!(state.vault_id_to_vaults[&vault_id].accrued_interest, ICUSD::new(0));
+        assert_eq!(state.vault_id_to_vaults[&vault_id].last_accrual_time, new_borrow_time);
+    }
+
+    #[test]
+    fn p02_f03_full_liquidation_closure_removes_the_stale_clock_vault() {
+        let mut state = accrual_test_state();
+        let collateral = state.icp_ledger_principal;
+        let vault_id = 3;
+        state.vault_id_to_vaults.insert(
+            vault_id,
+            Vault {
+                owner: Principal::anonymous(),
+                vault_id,
+                collateral_amount: 1,
+                borrowed_icusd_amount: ICUSD::new(500_000_000),
+                collateral_type: collateral,
+                last_accrual_time: 100,
+                accrued_interest: ICUSD::new(0),
+                bot_processing: false,
+            },
+        );
+
+        state.liquidate_vault(
+            vault_id,
+            Mode::GeneralAvailability,
+            UsdIcp::from(dec!(1.0)),
+            Some(ICUSD::new(500_000_000)),
+        );
+        assert!(!state.vault_id_to_vaults.contains_key(&vault_id));
+    }
+
+    #[test]
+    fn p02_f03_first_borrow_resets_future_zero_debt_clock_and_accrues_from_commit() {
+        let mut state = accrual_test_state();
+        let vault_id = 4;
+        let collateral = state.icp_ledger_principal;
+        let borrow_time = crate::numeric::NANOS_PER_YEAR;
+        let old_zero_debt_clock = 2 * crate::numeric::NANOS_PER_YEAR;
+        state.vault_id_to_vaults.insert(
+            vault_id,
+            Vault {
+                owner: Principal::anonymous(),
+                vault_id,
+                collateral_amount: 150_000_000,
+                borrowed_icusd_amount: ICUSD::new(0),
+                collateral_type: collateral,
+                // Simulate a stale/future zero-debt clock in restored state.
+                last_accrual_time: old_zero_debt_clock,
+                accrued_interest: ICUSD::new(0),
+                bot_processing: false,
+            },
+        );
+
+        state.borrow_from_vault_at(vault_id, ICUSD::new(500_000_000), Some(borrow_time));
+
+        assert_eq!(state.vault_id_to_vaults[&vault_id].last_accrual_time, borrow_time);
+        state.accrue_single_vault(vault_id, old_zero_debt_clock);
+        let after_year = &state.vault_id_to_vaults[&vault_id];
+        assert!((525_000_000..=525_000_001).contains(&after_year.borrowed_icusd_amount.0));
+        assert_eq!(after_year.last_accrual_time, old_zero_debt_clock);
     }
 
     #[test]
@@ -13790,9 +14182,9 @@ mod tests {
         let value: ciborium::Value = ciborium::de::from_reader(buf.as_slice()).unwrap();
         let entries = match value {
             ciborium::Value::Map(mut e) => {
-                e.retain(
-                    |(k, _)| !matches!(k, ciborium::Value::Text(s) if s == "xrp_pending_deposits"),
-                );
+                e.retain(|(k, _)| {
+                    !matches!(k, ciborium::Value::Text(s) if s == "xrp_pending_deposits" || s == "xrp_pending_open_reservations" || s == "xrp_open_permits")
+                });
                 e
             }
             other => panic!("expected a CBOR map, got {other:?}"),
@@ -13802,6 +14194,8 @@ mod tests {
         let restored: State =
             ciborium::de::from_reader(modified.as_slice()).expect("old snapshot must decode");
         assert!(restored.xrp_pending_deposits.is_empty());
+        assert!(restored.xrp_pending_open_reservations.is_empty());
+        assert!(restored.xrp_open_permits.is_empty());
     }
 
     #[test]
@@ -15225,6 +15619,7 @@ mod tests {
             derivation_nonce: 7,
             opened_at_ns: 123,
             reserve_base_drops: 1_000_000,
+            cancelled_at_ns: Some(456),
         };
         let mut buf = Vec::new();
         ciborium::ser::into_writer(&dep, &mut buf).unwrap();
@@ -15252,6 +15647,7 @@ mod tests {
         ciborium::ser::into_writer(&legacy, &mut buf).unwrap();
         let back: XrpPendingDeposit = ciborium::de::from_reader(buf.as_slice()).unwrap();
         assert_eq!(back.reserve_base_drops, 0);
+        assert_eq!(back.cancelled_at_ns, None);
     }
 
     #[test]
@@ -16435,6 +16831,52 @@ mod tests {
     }
 
     #[test]
+    fn liq001_interest_accrued_during_pull_keeps_the_full_quote_as_a_partial_close() {
+        let mut state = test_state();
+        let ct = Principal::from_slice(b"liq001-interest-race");
+        liq0xx_collateral(
+            &mut state,
+            ct,
+            Ratio::from(dec!(1.34)),
+            Ratio::from(dec!(1.50)),
+            Ratio::from(dec!(1.15)),
+            1.0,
+        );
+        let debt = ICUSD::new(1_000_000_000);
+        let collateral = 1_300_000_000;
+        let vault = liq0xx_vault(903, ct, collateral, debt.to_u64());
+        state.open_vault(vault.clone());
+        state.dust_liquidation_threshold = debt;
+        let pinned_price = UsdIcp::from(Decimal::ONE);
+        let pinned_repay = state.effective_liquidation_amount(&vault, pinned_price, None);
+        assert_eq!(pinned_repay, debt, "premise: this is a planned full liquidation");
+
+        // Model the interest timer committing while the ledger pull is
+        // awaited: the debt and accrued-interest fields both grow by the
+        // same amount before the liquidation's post-await state commit.
+        let accrued = ICUSD::new(1);
+        {
+            let live = state.vault_id_to_vaults.get_mut(&903).unwrap();
+            live.borrowed_icusd_amount += accrued;
+            live.accrued_interest += accrued;
+        }
+
+        state.liquidate_vault(
+            903,
+            Mode::GeneralAvailability,
+            pinned_price,
+            Some(pinned_repay),
+        );
+        let remaining = state
+            .vault_id_to_vaults
+            .get(&903)
+            .expect("unpaid accrued interest must keep the vault open");
+        assert_eq!(remaining.borrowed_icusd_amount, accrued);
+        assert_eq!(remaining.accrued_interest, accrued);
+        assert_eq!(remaining.collateral_amount, collateral - 1_150_000_000);
+    }
+
+    #[test]
     fn liq001_pinned_amount_is_still_recapped_downward_against_live_debt() {
         // The pinned amount is re-capped downward (never upward) against the
         // LIVE debt, so a concurrent debt reduction during the await can
@@ -17075,5 +17517,249 @@ mod nicp_claim_integration_tests {
         let restored: State = ciborium::de::from_reader(legacy.as_slice()).unwrap();
         assert!(restored.nicp_redemption_claim.is_none());
         assert_eq!(restored.vault_id_to_vaults[&51].borrowed_icusd_amount, state.vault_id_to_vaults[&51].borrowed_icusd_amount);
+    }
+}
+
+#[cfg(test)]
+mod vault_pull_cancellation_tests {
+    use super::*;
+    fn fixture() -> (State, Principal, Principal, VaultCollateralPullRequest) {
+        let owner = Principal::from_slice(&[61]);
+        let ledger = crate::cksol::ledger_principal();
+        let mut state = State::default();
+        let mut config = xrp_collateral_config(
+            Ratio::new(dec!(0.005)),
+            Ratio::new(dec!(0.01)),
+            Ratio::new(dec!(1)),
+        );
+        config.ledger_canister_id = ledger;
+        config.custody_kind = None;
+        config.decimals = 9;
+        config.min_collateral_deposit = 0;
+        state.collateral_configs.insert(ledger, config);
+        let request = VaultCollateralPullRequest::OpenVault {
+            collateral_type: ledger,
+            amount_e8s: 100,
+        };
+        (state, owner, ledger, request)
+    }
+    fn cancel(
+        state: &mut State,
+        owner: Principal,
+        id: u64,
+        request: &VaultCollateralPullRequest,
+    ) -> Result<u64, String> {
+        state.validate_vault_operation_cancellation(owner, id, request)?;
+        state.apply_vault_operation_cancellation(owner, id, request)
+    }
+    #[test]
+    fn vault_pull_cancel_absent_fences_late_preflight_and_allows_next_cksol_request() {
+        let (mut state, owner, ledger, request) = fixture();
+        let before_id = state.next_available_vault_id;
+        let before_nonce = state.op_nonce_counter;
+        assert_eq!(cancel(&mut state, owner, 1, &request).unwrap(), 1);
+        assert_eq!(state.next_available_vault_id, before_id);
+        assert_eq!(state.op_nonce_counter, before_nonce);
+        assert!(state.vault_operation_status(owner).active.is_none());
+        // The old call already passed its read-only checks and ledger preflight;
+        // its final reservation must still observe this durable tombstone.
+        assert!(state
+            .prepare_vault_collateral_pull(
+                owner,
+                1,
+                request.clone(),
+                ledger,
+                Principal::from_slice(&[63]),
+                2,
+                10
+            )
+            .is_err());
+        let next = state
+            .prepare_vault_collateral_pull(
+                owner,
+                2,
+                request.clone(),
+                ledger,
+                Principal::from_slice(&[63]),
+                2,
+                11,
+            )
+            .unwrap();
+        assert_eq!(next.ledger, ledger);
+        assert_eq!(cancel(&mut state, owner, 1, &request).unwrap(), 1);
+        assert_eq!(
+            state.vault_collateral_pull_journals[&owner], next,
+            "stale cancel cannot erase later operation"
+        );
+    }
+    #[test]
+    fn vault_pull_cancel_prepared_wins_before_dispatch_or_refuses_after_dispatch() {
+        let (mut state, owner, ledger, request) = fixture();
+        let prepared = state
+            .prepare_vault_collateral_pull(
+                owner,
+                1,
+                request.clone(),
+                ledger,
+                Principal::from_slice(&[63]),
+                2,
+                10,
+            )
+            .unwrap();
+        cancel(&mut state, owner, 1, &request).unwrap();
+        assert!(state
+            .mark_vault_collateral_pull_dispatched(&owner, &prepared)
+            .is_err());
+        let next = state
+            .prepare_vault_collateral_pull(
+                owner,
+                2,
+                request.clone(),
+                ledger,
+                Principal::from_slice(&[63]),
+                2,
+                11,
+            )
+            .unwrap();
+        let submitted = state
+            .mark_vault_collateral_pull_dispatched(&owner, &next)
+            .unwrap();
+        for phase in [
+            VaultCollateralPullPhase::Submitted,
+            VaultCollateralPullPhase::PullConfirmed { block_index: 7 },
+            VaultCollateralPullPhase::VaultCredited { block_index: 7 },
+            VaultCollateralPullPhase::Completed {
+                result: VaultOperationResult::OpenVault {
+                    vault_id: next.vault_id,
+                    block_index: 7,
+                },
+            },
+        ] {
+            state
+                .vault_collateral_pull_journals
+                .get_mut(&owner)
+                .unwrap()
+                .phase = phase;
+            assert!(cancel(&mut state, owner, 2, &request).is_err());
+            assert_eq!(state.vault_operation_status(owner).acknowledged_through, 1);
+        }
+        state
+            .vault_collateral_pull_journals
+            .insert(owner, submitted.clone());
+        assert!(state.record_vault_collateral_pull_no_effect(
+            &owner,
+            &submitted,
+            "typed first-attempt no-effect".into()
+        ));
+        assert_eq!(cancel(&mut state, owner, 2, &request).unwrap(), 2);
+    }
+    #[test]
+    fn vault_pull_cancel_requires_exact_binding_proven_phase_and_owner_namespace() {
+        let (mut state, owner, ledger, request) = fixture();
+        assert!(cancel(&mut state, owner, 2, &request).is_err());
+        assert!(cancel(&mut state, owner, 0, &request).is_err());
+        assert!(cancel(&mut state, Principal::anonymous(), 1, &request).is_err());
+        let prepared = state
+            .prepare_vault_collateral_pull(
+                owner,
+                1,
+                request.clone(),
+                ledger,
+                Principal::from_slice(&[63]),
+                2,
+                10,
+            )
+            .unwrap();
+        let wrong = VaultCollateralPullRequest::OpenVault {
+            collateral_type: ledger,
+            amount_e8s: 101,
+        };
+        assert!(cancel(&mut state, owner, 1, &wrong).is_err());
+        for (phase, attempts, wide) in [
+            (VaultCollateralPullPhase::Prepared, 1, None),
+            (
+                VaultCollateralPullPhase::SafeNoEffect {
+                    message: "unproven".into(),
+                },
+                0,
+                None,
+            ),
+            (
+                VaultCollateralPullPhase::SafeNoEffect {
+                    message: "earlier ambiguity".into(),
+                },
+                2,
+                None,
+            ),
+            (
+                VaultCollateralPullPhase::Prepared,
+                0,
+                Some(candid::Nat::from(7u64)),
+            ),
+        ] {
+            let row = state
+                .vault_collateral_pull_journals
+                .get_mut(&owner)
+                .unwrap();
+            row.phase = phase;
+            row.dispatch_attempts = attempts;
+            row.confirmed_wide_block_index = wide;
+            assert!(cancel(&mut state, owner, 1, &request).is_err());
+        }
+        state
+            .vault_collateral_pull_journals
+            .insert(owner, prepared.clone());
+        let other = Principal::from_slice(&[64]);
+        cancel(&mut state, other, 1, &request).unwrap();
+        assert_eq!(state.vault_collateral_pull_journals[&owner], prepared);
+        assert_eq!(state.vault_operation_status(owner).acknowledged_through, 0);
+    }
+    #[test]
+    fn vault_pull_cancel_snapshot_and_ordered_replay_keep_tombstone_after_prior_unlogged_acks() {
+        let (mut state, owner, ledger, request) = fixture();
+        state.vault_operation_acknowledged_through.insert(owner, 3);
+        cancel(&mut state, owner, 4, &request).unwrap();
+        let mut bytes = vec![];
+        ciborium::ser::into_writer(&state, &mut bytes).unwrap();
+        let restored: State = ciborium::de::from_reader(bytes.as_slice()).unwrap();
+        assert_eq!(
+            restored.vault_operation_status(owner).acknowledged_through,
+            4
+        );
+        let init = crate::InitArg {
+            xrc_principal: ledger,
+            icusd_ledger_principal: ledger,
+            icp_ledger_principal: ledger,
+            fee_e8s: 0,
+            developer_principal: owner,
+            treasury_principal: None,
+            stability_pool_principal: None,
+            ckusdt_ledger_principal: None,
+            ckusdc_ledger_principal: None,
+        };
+        let entry = crate::storage::PendingPayoutJournalEntry {
+            after_event_count: 1,
+            event: crate::event::PendingPayoutEvent::VaultPullCancelled {
+                owner,
+                operation_id: 4,
+                request: request.clone(),
+            },
+        };
+        let mut replayed = crate::event::replay_with_pending_payout_events(
+            vec![crate::event::Event::Init(init)].into_iter(),
+            vec![entry.clone(), entry].into_iter(),
+        )
+        .unwrap();
+        assert_eq!(
+            replayed.vault_operation_status(owner).acknowledged_through,
+            4
+        );
+        assert!(replayed
+            .prepare_vault_collateral_pull(owner, 4, request, ledger, owner, 2, 20)
+            .is_err());
+        assert!(
+            replayed.xrp_topup_receipts.is_empty(),
+            "cancellation does not mutate SEC-11 receipt accounting"
+        );
     }
 }

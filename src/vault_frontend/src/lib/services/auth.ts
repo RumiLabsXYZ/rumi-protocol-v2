@@ -10,6 +10,7 @@ import { Principal } from '@dfinity/principal';
 import { AuthClient } from '@dfinity/auth-client';
 import { HttpAgent } from '@dfinity/agent';
 import { clearOisySigner } from './oisySigner';
+import { notifyWalletSessionTransition } from './walletSessionTransitions';
 
 // Storage keys for persistence
 const STORAGE_KEYS = {
@@ -37,7 +38,9 @@ export const currentWalletType = writable<WalletType | null>(null);
 export const walletSessionGeneration = writable(0);
 
 export function beginWalletSessionTransition(): void {
-  walletSessionGeneration.update((generation) => generation + 1);
+  const generation = get(walletSessionGeneration) + 1;
+  walletSessionGeneration.set(generation);
+  notifyWalletSessionTransition(generation);
 }
 
 // Type definition for auth state
@@ -459,6 +462,7 @@ function createAuthStore() {
 
     async disconnect(): Promise<void> {
       beginWalletSessionTransition();
+      const disconnectGeneration = get(walletSessionGeneration);
       const state = get(store);
 
       // Clear Oisy direct signer agent
@@ -466,6 +470,20 @@ function createAuthStore() {
 
       if (state.walletType === WALLET_TYPES.INTERNET_IDENTITY && authClient) {
         await authClient.logout();
+      } else if (state.walletType === WALLET_TYPES.OISY) {
+        // Retire PNP's account/cache as well as our direct signer. Otherwise a
+        // reconnect (including after reload) can restore oisy_principal without
+        // asking the wallet for accounts. Use PNP itself: the legacy wrapper's
+        // disconnect also disconnects Plug, even when Plug is not active.
+        await getPnpInstance().disconnect();
+        if (get(walletSessionGeneration) !== disconnectGeneration) return;
+        // PNP swallows storage-removal errors. Its resolved promise alone is
+        // not proof that reload can no longer restore this cached principal.
+        if (browser) {
+          let retired = false;
+          try { retired = localStorage.getItem('oisy_principal') === null; } catch { /* Unavailable is not retired. */ }
+          if (!retired) throw new Error('OISY principal cache retirement could not be confirmed. The wallet has not been reported disconnected.');
+        }
       } else if (state.walletType === WALLET_TYPES.PLUG) {
         // Clear permission cache on disconnect
         permissionManager.clearCache();
@@ -478,7 +496,9 @@ function createAuthStore() {
           }
         }
       }
-      
+
+      // A delayed logout must not clear an explicitly connected replacement.
+      if (get(walletSessionGeneration) !== disconnectGeneration) return;
       set({ 
         isConnected: false, 
         account: null, 

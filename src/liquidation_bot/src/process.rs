@@ -1,9 +1,14 @@
-use candid::{CandidType, Deserialize};
+mod recovery202;
+pub use recovery202::{admin_execute_vault202_recovery, protected_claim_output};
+#[cfg(test)]
+pub(crate) use recovery202::fixture202;
+use candid::{CandidType, Deserialize, Encode};
 use ic_canister_log::log;
 
 use crate::history::{self, LiquidationRecordV1, LiquidationRecordVersioned, LiquidationStatus};
 use crate::state::{self, BotConfig};
 use crate::swap;
+use sha2::{Digest, Sha256};
 
 const CONFIRM_ATTEMPTS: u8 = 5;
 const CANCEL_ATTEMPTS: u8 = 3;
@@ -15,6 +20,13 @@ thread_local! {
 /// Number of fee-refresh tuples permitted after the original first dispatch.
 /// Every typed first-dispatch BadFee is retained before a refresh.
 const MAX_AUTO_RETURN_FEE_REFRESHES: usize = 3;
+const SAFE_TREASURY_RETRY_WINDOW_NS: u64 = 23 * 60 * 60 * 1_000_000_000;
+// Native ICP ledger transactions remain admissible for 24 hours plus the
+// permitted one-minute clock drift. A replacement tuple is never prepared
+// until the original is outside that full window.
+const TREASURY_REISSUE_MIN_AGE_NS: u64 =
+    24 * 60 * 60 * 1_000_000_000 + 60 * 1_000_000_000 + 1;
+const MAX_TREASURY_REISSUES: u32 = 8;
 
 fn persist_swap_intent(
     vault_id: u64,
@@ -208,14 +220,29 @@ async fn choose_bounded_topup_amount(
     config: &BotConfig,
     remaining_icp: u64,
     shortfall_e6: u64,
+    collateral_price_e8s: u64,
 ) -> Result<Option<u64>, String> {
     if remaining_icp == 0 || shortfall_e6 == 0 {
         return Ok(None);
     }
-    let conservative_output = |quoted: u64| {
-        (quoted as u128)
-            .saturating_mul(10_000u128.saturating_sub(config.max_slippage_bps as u128))
-            .checked_div(10_000)
+    let output_fee_e6 = config.ckusdc_fee_e6.unwrap_or(10_000);
+    let conservative_output = |quoted: u64, input: u64| {
+        let oracle_floor = crate::swap::oracle_bound_minimum_output_e6(
+            input,
+            collateral_price_e8s,
+            crate::swap::swap_input_fee_e8s(config),
+            output_fee_e6,
+            config.max_slippage_bps,
+        );
+        oracle_floor
+            .and_then(|floor| {
+                crate::swap::claim_minimum_net_output_e6(
+                    quoted,
+                    floor,
+                    config.max_slippage_bps,
+                    output_fee_e6,
+                )
+            })
             .unwrap_or(0)
     };
     let mut low = 1u64;
@@ -228,14 +255,14 @@ async fn choose_bounded_topup_amount(
         }
         let mid = low + (high - low) / 2;
         let quoted = swap::quote_icp_for_ckusdc(config, mid).await?;
-        if conservative_output(quoted) >= u128::from(shortfall_e6) {
+        if conservative_output(quoted, mid) >= shortfall_e6 {
             high = mid;
         } else {
             low = mid.saturating_add(1);
         }
     }
     let quoted = swap::quote_icp_for_ckusdc(config, low).await?;
-    if conservative_output(quoted) >= u128::from(shortfall_e6) {
+    if conservative_output(quoted, low) >= shortfall_e6 {
         Ok(Some(low))
     } else {
         Ok(None)
@@ -1086,6 +1113,8 @@ fn apply_confirmed_payment_totals_once(
         return false;
     }
 
+    if !crate::reserve::settle_once(bot_state, journal) { return false; }
+
     bot_state.stats.total_debt_covered_e8s = bot_state
         .stats
         .total_debt_covered_e8s
@@ -1375,6 +1404,31 @@ pub async fn process_pending() {
         prior_retry_count + 1,
         CLAIM_RETRY_LIMIT
     );
+    // Before collateral is seized, reject quotes that cannot cover both
+    // ckUSDC fees and slippage without exceeding the explicit reserve budget.
+    // A refused vault remains unlocked for ordinary manual/SP handling.
+    let preflight = async {
+        let icp_fee = swap::fetch_ledger_fee(config.icp_ledger).await?;
+        let output_fee = swap::fetch_ledger_fee(config.ckusdc_ledger).await?;
+        if icp_fee != swap::swap_input_fee_e8s(&config)
+            || output_fee != config.ckusdc_fee_e6.unwrap_or(10_000)
+            || vault.collateral_type != config.icp_ledger
+            || vault.recommended_liquidation_amount == 0 || vault.collateral_price_e8s == 0 {
+            return Err("fee/config/notification requires fresh reconciliation".to_string());
+        }
+        let net = vault.collateral_amount.saturating_sub(icp_fee);
+        let input = calculate_swap_amount(net, vault.recommended_liquidation_amount, vault.collateral_price_e8s)
+            .min(max_swap_input_for_claim(net, icp_fee));
+        if input == 0 { return Ok(false); }
+        let quote = swap::quote_icp_for_ckusdc(&config, input).await?;
+        let balance = swap::balance_of_self_ckusdc(&config).await?;
+        Ok::<bool, String>(state::read_state(|s| crate::reserve::can_admit_quote(s,
+            vault.recommended_liquidation_amount, output_fee, quote, config.max_slippage_bps, balance)))
+    }.await;
+    if preflight != Ok(true) {
+        log!(crate::INFO, "Deferred vault #{} before claim: fee-inclusive quote/reserve unavailable ({:?}); manual/SP custody remains unlocked", vault.vault_id, preflight);
+        return;
+    }
     let record_id = history::next_id();
     let timestamp = ic_cdk::api::time();
 
@@ -1586,7 +1640,13 @@ pub async fn process_pending() {
         }
     };
 
-    let swap_result = match swap::prepare_icp_for_ckusdc(&config, swap_amount).await {
+    let swap_result = match swap::prepare_claim_icp_for_ckusdc(
+        &config,
+        swap_amount,
+        collateral_price,
+    )
+    .await
+    {
         Err(error) => Err(error),
         Ok(prepared) if !swap_fits_claim(collateral_received_amount, prepared.amount_in_e8s, prepared.input_fee_e8s) => {
             Err(swap::SwapAttemptError::NoEffect(format!(
@@ -1808,12 +1868,16 @@ pub async fn process_pending() {
     }
     let ckusdc_fee = config.ckusdc_fee_e6.unwrap_or(10_000);
     let required_gross = required_ckusdc_gross(debt_covered, ckusdc_fee);
-    if reservation.to_transfer_e6 < required_gross {
+    let can_use_reserve_without_second_swap = state::read_state(|s| crate::reserve::can_cover(s,
+        required_gross.saturating_sub(reservation.to_transfer_e6),
+        bal_before_swap.saturating_add(reservation.recorded_received_e6), required_gross,
+        crate::reserve::economic_subsidy_cap(debt_covered, ckusdc_fee, config.max_slippage_bps)));
+    if reservation.to_transfer_e6 < required_gross && !can_use_reserve_without_second_swap {
         let shortfall = required_gross - reservation.to_transfer_e6;
         let remaining_icp = claim_icp_remaining(collateral_received_amount, swap_amount, swap_input_fees_e8s);
         let max_topup_icp = max_swap_input_for_claim(remaining_icp, swap::swap_input_fee_e8s(&config));
         let mut topup_fee_e8s = 0u64;
-        match choose_bounded_topup_amount(&config, max_topup_icp, shortfall).await {
+        match choose_bounded_topup_amount(&config, max_topup_icp, shortfall, collateral_price).await {
             Ok(Some(topup_icp)) => {
                 let before = match swap::balance_of_self_ckusdc(&config).await {
                     Ok(balance) => balance,
@@ -1823,7 +1887,13 @@ pub async fn process_pending() {
                         return;
                     }
                 };
-                let topup_result = match swap::prepare_icp_for_ckusdc(&config, topup_icp).await {
+                let topup_result = match swap::prepare_claim_icp_for_ckusdc(
+                    &config,
+                    topup_icp,
+                    collateral_price,
+                )
+                .await
+                {
                     Err(error) => Err(error),
                     Ok(prepared) if !swap_fits_claim(remaining_icp, prepared.amount_in_e8s, prepared.input_fee_e8s) => {
                         Err(swap::SwapAttemptError::NoEffect(format!(
@@ -1900,7 +1970,21 @@ pub async fn process_pending() {
     let payment_allocation = allocate_claim_payment(&reservation, required_gross);
     let ckusdc_received = reservation.recorded_received_e6;
     let min_ckusdc_net = required_gross.saturating_sub(ckusdc_fee);
-    if reservation.to_transfer_e6 < required_gross {
+    let reserve_deficit = required_gross.saturating_sub(reservation.to_transfer_e6);
+    // A reserve is explicit authority, separate from measured claim proceeds.
+    // Fee/balance read failure keeps the claim held; no aggregate-wallet fallback.
+    let reserve_balance = if reserve_deficit > 0 {
+        match (swap::fetch_ledger_fee(config.ckusdc_ledger).await,
+               swap::balance_of_self_ckusdc(&config).await) {
+            (Ok(fee), Ok(balance)) if fee == ckusdc_fee => Some(balance),
+            _ => None,
+        }
+    } else { Some(0) };
+    let economic_cap = crate::reserve::economic_subsidy_cap(debt_covered, ckusdc_fee, config.max_slippage_bps);
+    let reserve_available = reserve_balance.is_some_and(|balance| state::read_state(|s| {
+        crate::reserve::can_cover(s, reserve_deficit, balance, required_gross, economic_cap)
+    }));
+    if reserve_deficit > 0 && !reserve_available {
         // Never transfer a short amount: that would credit the backend without
         // authorizing the debt write-down. The active claim and both asset
         // balances are left for explicit recovery instead.
@@ -1932,8 +2016,8 @@ pub async fn process_pending() {
         swap_input_fee_e8s: swap_input_fees_e8s,
         ckusdc_received_e6: ckusdc_received,
         held_surplus_e6: payment_allocation.held_surplus_e6,
-        gross_amount_e6: payment_allocation.gross_to_transfer_e6,
-        amount_e6: payment_allocation.gross_to_transfer_e6.saturating_sub(ckusdc_fee),
+        gross_amount_e6: required_gross,
+        amount_e6: min_ckusdc_net,
         fee_e6: ckusdc_fee,
         created_at_time,
         memo: payment_memo.clone(),
@@ -1942,10 +2026,27 @@ pub async fn process_pending() {
         shortfall_receipt_observed: false,
         shortfall_topup: None,
     };
-    state::mutate_state(|s| {
-        s.pending_claims.remove(&vault.vault_id);
-        s.pending_payments.insert(vault.vault_id, payment_journal.clone());
-    });
+    if let Err(error) = state::mutate_state(|s| {
+        crate::reserve::commit_payment(s, payment_journal.clone(), reserve_balance.unwrap_or(0), economic_cap)
+    }) {
+        write_short_payment_recovery(
+            &config,
+            record_id,
+            vault.vault_id,
+            Some(claim_generation),
+            timestamp,
+            collateral_amount,
+            Some(collateral_received_amount),
+            debt_covered,
+            swap_amount,
+            ckusdc_received,
+            collateral_price,
+            effective_price,
+            slippage_bps,
+            &format!("payment allocation refused before dispatch: {error}"),
+        );
+        return;
+    }
     state::save_config_to_stable();
 
     let transfer_result = swap::transfer_ckusdc_to_backend(
@@ -2081,6 +2182,10 @@ pub async fn process_pending() {
     state::save_config_to_stable();
 
     // -- Phase 5: TREASURY (liquidation bonus) --
+    if !state::mutate_state(|s| crate::reserve::settle_once(s, &payment_journal)) {
+        log!(crate::INFO, "STUCK: reserve settlement refused before treasury creation for vault #{}", vault.vault_id);
+        return;
+    }
     let gross_bonus_e8s = claim_icp_residual_after_swap(
         collateral_received_amount, swap_amount, payment_journal.swap_input_fee_e8s,
     );
@@ -2160,6 +2265,81 @@ fn apply_verified_treasury_receipt_once(
     true
 }
 
+fn retain_verified_treasury_receipt_for_booking_retry(
+    bot_state: &mut state::BotState,
+    journal: &state::BotTreasuryJournal,
+    error: &str,
+) -> bool {
+    let Some(current) = bot_state.pending_treasury.get_mut(&journal.record_id) else { return false };
+    if !treasury_intent_matches(current, journal)
+        || current.status != state::BotTreasuryStatus::ReceiptObserved
+        || current.receipt != journal.receipt
+        || journal.receipt.is_none()
+    { return false; }
+    current.record.status = LiquidationStatus::TransferFailed;
+    current.record.icp_to_treasury_e8s = 0;
+    current.record.error_message = Some(format!("Verified ICP transfer is awaiting Treasury booking; exact receipt retained: {error}"));
+    true
+}
+
+fn bot_treasury_report_operation_id(
+    journal: &state::BotTreasuryJournal,
+    receipt: &crate::swap::TransferReceipt,
+) -> [u8; 32] {
+    let mut hash = Sha256::new();
+    hash.update(b"rumi-bot-treasury-bonus-v1");
+    let canonical = candid::Encode!(
+        &journal.record_id, &journal.vault_id, &journal.claim_generation,
+        &journal.attempt_generation, &journal.ledger_principal,
+        &journal.sender_principal, &journal.treasury_principal,
+        &journal.gross_amount_e8s, &journal.amount_e8s, &journal.fee_e8s,
+        &journal.created_at_time, &journal.memo, &receipt.block_index,
+        &receipt.amount, &receipt.created_at_time
+    ).expect("Candid encoding of the immutable Treasury receipt tuple cannot fail");
+    hash.update(canonical);
+    hash.finalize().into()
+}
+
+#[derive(CandidType, Deserialize, Clone, Debug)]
+enum TreasuryReportedDepositType { BorrowingFee, RedemptionFee, LiquidationFee, InterestRevenue }
+#[derive(CandidType, Deserialize, Clone, Debug)]
+enum TreasuryReportedAssetType { ICUSD, ICP, CKBTC, CKUSDT, CKUSDC }
+#[derive(CandidType, Deserialize, Clone, Debug)]
+struct TreasuryReportedTransferArgs {
+    operation_id: [u8; 32],
+    ledger: candid::Principal,
+    deposit_type: TreasuryReportedDepositType,
+    asset_type: TreasuryReportedAssetType,
+    amount: u64,
+    block_index: u64,
+    memo: Option<String>,
+}
+
+async fn book_verified_treasury_receipt(
+    journal: &state::BotTreasuryJournal,
+    receipt: &crate::swap::TransferReceipt,
+) -> Result<u64, String> {
+    let args = TreasuryReportedTransferArgs {
+        operation_id: bot_treasury_report_operation_id(journal, receipt),
+        ledger: journal.ledger_principal,
+        deposit_type: TreasuryReportedDepositType::LiquidationFee,
+        asset_type: TreasuryReportedAssetType::ICP,
+        amount: receipt.amount,
+        block_index: receipt.block_index,
+        memo: Some(format!("rumi-bot-bonus-v1:{}:{}", journal.claim_generation, receipt.block_index)),
+    };
+    let result: Result<(Result<u64, String>,), _> = ic_cdk::call(
+        journal.treasury_principal,
+        "record_reported_transfer_once",
+        (args,),
+    ).await;
+    match result {
+        Ok((Ok(deposit_id),)) => Ok(deposit_id),
+        Ok((Err(error),)) => Err(error),
+        Err((code, message)) => Err(format!("Treasury booking call failed: {code:?} {message}")),
+    }
+}
+
 fn treasury_intent_matches(
     current: &state::BotTreasuryJournal,
     candidate: &state::BotTreasuryJournal,
@@ -2175,6 +2355,124 @@ fn treasury_intent_matches(
         && current.fee_e8s == candidate.fee_e8s
         && current.memo == candidate.memo
         && current.created_at_time == candidate.created_at_time
+        && current.attempt_generation == candidate.attempt_generation
+}
+
+fn treasury_reissue_request_matches(
+    journal: &state::BotTreasuryJournal,
+    request: &state::BotTreasuryReissueRequest,
+) -> bool {
+    journal.record_id == request.record_id
+        && journal.vault_id == request.vault_id
+        && journal.claim_generation == request.claim_generation
+        && journal.attempt_generation == request.expected_attempt_generation
+        && journal.ledger_principal == request.ledger_principal
+        && journal.sender_principal == request.sender_principal
+        && journal.treasury_principal == request.treasury_principal
+        && journal.gross_amount_e8s == request.gross_amount_e8s
+        && journal.amount_e8s == request.amount_e8s
+        && journal.fee_e8s == request.fee_e8s
+        && journal.memo == request.memo
+        && journal.created_at_time == request.created_at_time
+}
+
+fn apply_operator_attested_treasury_reissue_once(
+    bot_state: &mut state::BotState,
+    request: &state::BotTreasuryReissueRequest,
+    operator: candid::Principal,
+    now: u64,
+) -> Result<state::BotTreasuryIntentView, String> {
+    if request.absence_evidence_digest.len() != 32
+        || request.absence_evidence_digest.iter().all(|byte| *byte == 0)
+    {
+        return Err("absence evidence digest must be exactly 32 non-zero bytes".into());
+    }
+    let journal = bot_state.pending_treasury.get_mut(&request.record_id)
+        .ok_or_else(|| "no pending treasury intent for this record ID".to_string())?;
+    if !treasury_reissue_request_matches(journal, request) {
+        return Err("treasury reissue acknowledgement does not match the current exact tuple".into());
+    }
+    if journal.receipt.is_some()
+        || journal.paid_total_applied
+        || matches!(journal.status, state::BotTreasuryStatus::ReceiptObserved | state::BotTreasuryStatus::Paid)
+    {
+        return Err("original treasury transfer has a receipt or is already settled".into());
+    }
+    if !matches!(journal.status,
+        state::BotTreasuryStatus::Prepared
+            | state::BotTreasuryStatus::Ambiguous
+            | state::BotTreasuryStatus::NoEffect)
+    {
+        return Err("treasury intent is not an unresolved dispatched tuple".into());
+    }
+    if now.saturating_sub(journal.created_at_time) < TREASURY_REISSUE_MIN_AGE_NS {
+        return Err("original treasury tuple is still inside the ledger transaction window".into());
+    }
+    if journal.amount_e8s == 0
+        || journal.amount_e8s.checked_add(journal.fee_e8s) != Some(journal.gross_amount_e8s)
+    {
+        return Err("treasury obligation amount is invalid".into());
+    }
+    if journal.attempt_generation >= MAX_TREASURY_REISSUES {
+        return Err("treasury reissue limit reached; obligation remains held".into());
+    }
+    if usize::try_from(journal.attempt_generation).ok() != Some(journal.prior_attempts.len()) {
+        return Err("treasury attempt history is inconsistent; obligation remains held".into());
+    }
+
+    let next_generation = journal.attempt_generation.checked_add(1)
+        .ok_or_else(|| "treasury attempt generation exhausted".to_string())?;
+    let next_created_at_time = now.max(journal.created_at_time.checked_add(1)
+        .ok_or_else(|| "treasury created-at time exhausted".to_string())?);
+    let archived = state::BotTreasuryAttemptArchive {
+        attempt_generation: journal.attempt_generation,
+        ledger_principal: journal.ledger_principal,
+        sender_principal: journal.sender_principal,
+        treasury_principal: journal.treasury_principal,
+        gross_amount_e8s: journal.gross_amount_e8s,
+        amount_e8s: journal.amount_e8s,
+        fee_e8s: journal.fee_e8s,
+        memo: journal.memo.clone(),
+        created_at_time: journal.created_at_time,
+        status: journal.status.clone(),
+        receipt: journal.receipt.clone(),
+        checked_through_block: request.checked_through_block,
+        absence_evidence_digest: request.absence_evidence_digest.clone(),
+        authorized_by: operator,
+        authorized_at_time: now,
+    };
+    journal.prior_attempts.push(archived);
+    journal.attempt_generation = next_generation;
+    journal.memo = swap::icp_treasury_reissue_memo(
+        journal.record_id,
+        journal.claim_generation,
+        next_generation,
+    );
+    journal.created_at_time = next_created_at_time;
+    journal.status = state::BotTreasuryStatus::Prepared;
+    journal.receipt = None;
+    journal.record.status = LiquidationStatus::TransferFailed;
+    journal.record.error_message = Some(format!(
+        "treasury obligation reissued as attempt generation {next_generation}; dispatch pending"
+    ));
+    Ok(state::BotTreasuryIntentView::from(&*journal))
+}
+
+/// Prepare a fresh tuple only after an authorized operator has acknowledged,
+/// against the complete original tuple, that its ledger inspection found no
+/// exact transfer. This endpoint does not dispatch. The acknowledgement is a
+/// trust-bearing administrative act, not inferred non-inclusion evidence.
+pub fn admin_reissue_expired_treasury_intent(
+    request: state::BotTreasuryReissueRequest,
+    operator: candid::Principal,
+) -> Result<state::BotTreasuryIntentView, String> {
+    let view = state::mutate_state(|s| {
+        apply_operator_attested_treasury_reissue_once(s, &request, operator, ic_cdk::api::time())
+    })?;
+    // Persist the replacement tuple and archived original before the normal
+    // worker is allowed to dispatch it.
+    state::save_config_to_stable();
+    Ok(view)
 }
 
 /// Commit a candidate that was already verified against the saved tuple by the
@@ -2268,7 +2566,6 @@ async fn resume_pending_treasury_for_record(
     config: &BotConfig,
     only_record_id: Option<u64>,
 ) -> bool {
-    const SAFE_RETRY_WINDOW_NS: u64 = 23 * 60 * 60 * 1_000_000_000;
     let now = ic_cdk::api::time();
     let selected = state::read_state(|s| {
         let eligible = |j: &state::BotTreasuryJournal| {
@@ -2281,7 +2578,7 @@ async fn resume_pending_treasury_for_record(
                     j.gross_amount_e8s, config.icp_fee_e8s.unwrap_or(10_000),
                 ).is_ok(),
                 state::BotTreasuryStatus::Prepared | state::BotTreasuryStatus::Ambiguous | state::BotTreasuryStatus::NoEffect =>
-                    now.saturating_sub(j.created_at_time) < SAFE_RETRY_WINDOW_NS,
+                    now.saturating_sub(j.created_at_time) < SAFE_TREASURY_RETRY_WINDOW_NS,
                 state::BotTreasuryStatus::Paid => false,
             }
         };
@@ -2325,6 +2622,18 @@ async fn resume_pending_treasury_for_record(
             journal.gross_amount_e8s, journal.created_at_time,
         ).expect("treasury obligation construction is infallible");
         refreshed.record = journal.record.clone();
+        // Fee refresh is a typed no-effect transition, not a new obligation.
+        // Preserve every prior reissue authorization and the active generation
+        // instead of silently falling back to the legacy TB1 identity.
+        refreshed.attempt_generation = journal.attempt_generation;
+        refreshed.prior_attempts = journal.prior_attempts.clone();
+        if refreshed.attempt_generation > 0 {
+            refreshed.memo = swap::icp_treasury_reissue_memo(
+                refreshed.record_id,
+                refreshed.claim_generation,
+                refreshed.attempt_generation,
+            );
+        }
         journal = refreshed;
         state::mutate_state(|s| { s.pending_treasury.insert(journal.record_id, journal.clone()); });
         state::save_config_to_stable();
@@ -2333,7 +2642,7 @@ async fn resume_pending_treasury_for_record(
         }
     }
     if journal.status != state::BotTreasuryStatus::ReceiptObserved {
-        if ic_cdk::api::time().saturating_sub(journal.created_at_time) >= SAFE_RETRY_WINDOW_NS {
+        if ic_cdk::api::time().saturating_sub(journal.created_at_time) >= SAFE_TREASURY_RETRY_WINDOW_NS {
             log!(crate::INFO, "STUCK: ICP treasury intent for claim generation {} exceeded safe dedup window; no new tuple was created", journal.claim_generation);
             return true;
         }
@@ -2382,6 +2691,22 @@ async fn resume_pending_treasury_for_record(
         log!(crate::INFO, "STUCK: ICP treasury receipt block {} could not be verified for claim {}: {}", receipt.block_index, journal.claim_generation, error);
         return true;
     }
+    if let Err(error) = book_verified_treasury_receipt(&journal, receipt).await {
+        // The ledger debit is proven, but the accounting canister has not
+        // positively acknowledged its immutable receipt. Keep the exact receipt
+        // and retry the same operation ID; never send the ICP transfer again.
+        state::mutate_state(|s| {
+            retain_verified_treasury_receipt_for_booking_retry(s, &journal, &error)
+        });
+        state::save_config_to_stable();
+        let mut record = journal.record.clone();
+        record.status = LiquidationStatus::TransferFailed;
+        record.icp_to_treasury_e8s = 0;
+        record.error_message = Some(format!("Verified ICP transfer is awaiting Treasury booking; exact receipt retained: {error}"));
+        write_record(record);
+        log!(crate::INFO, "STUCK: verified ICP treasury receipt block {} is awaiting idempotent Treasury booking for claim {}: {}", receipt.block_index, journal.claim_generation, error);
+        return true;
+    }
     let paid_now = state::mutate_state(|s| apply_verified_treasury_receipt_once(s, &journal));
     state::save_config_to_stable();
     if paid_now {
@@ -2424,8 +2749,12 @@ async fn resume_pending_payment_for_vault(
         return true;
     }
 
+    if !state::read_state(|s| crate::reserve::payment_allocation_matches(s, &journal)) {
+        log!(crate::INFO, "STUCK: payment for vault #{} differs from its immutable reserve allocation", journal.vault_id);
+        return true;
+    }
     if journal.status == state::BotPaymentStatus::NoEffect {
-        log!(crate::INFO, "STUCK: payment for vault #{} has a definitive no-effect response; operator must correct the cause before allocating a new exact tuple", journal.vault_id);
+        log!(crate::INFO, "STUCK: payment for vault #{} has a definitive no-effect response; operator must correct the cause before retrying its saved tuple", journal.vault_id);
         return true;
     }
     if journal.shortfall_receipt_observed {
@@ -2497,6 +2826,15 @@ async fn resume_pending_payment_for_vault(
     };
     match call_bot_confirm_liquidation_with_proof(config, proof).await {
         Ok(()) => {
+            if !state::read_state(|s| pending_payment_matches(s, &journal)
+                && crate::reserve::payment_allocation_matches(s, &journal)) {
+                log!(crate::INFO, "STUCK: confirmed payment state changed before treasury reconstruction for vault #{}", journal.vault_id);
+                return true;
+            }
+            if !state::mutate_state(|s| crate::reserve::settle_once(s, &journal)) {
+                log!(crate::INFO, "STUCK: reserve settlement refused before any treasury reconstruction for vault #{}", journal.vault_id);
+                return true;
+            }
             journal.status = state::BotPaymentStatus::Confirmed;
             // Legacy payment journals predate the history link. Allocate and
             // persist one before reconstructing any unpaid treasury phase.
@@ -3157,6 +3495,16 @@ pub async fn admin_retry_no_effect_payment(
         || config.ckusdc_ledger != journal.ledger_principal
     {
         return Err("configured backend or ckUSDC ledger differs from the journal".into());
+    }
+    if state::read_state(|s| crate::reserve::has_allocation(s, &journal)) {
+        let fee = swap::fetch_ledger_fee(journal.ledger_principal).await?;
+        let balance = swap::balance_of_self_ckusdc(config).await?;
+        state::mutate_state(|s| crate::reserve::rearm_no_effect(s, &journal, fee, balance, ic_cdk::api::time()))?;
+        state::save_config_to_stable();
+        resume_pending_payment_for_vault(config, Some(vault_id)).await;
+        return if state::read_state(|s| s.pending_payments.contains_key(&vault_id)) {
+            Err("reserve payment remains held; reconcile its original tuple".into())
+        } else { Ok(()) };
     }
     let fee = config.ckusdc_fee_e6.unwrap_or(10_000);
     if journal.gross_amount_e6 < required_ckusdc_gross(journal.debt_covered_e8s, fee) {
@@ -3954,6 +4302,64 @@ mod tests {
         assert!(vault158_identity_matches_for_bot(&config, &returned_claim, &record, bot).is_err());
     }
 
+    const FEE: u64 = 10_000;
+
+    #[test]
+    fn ordinary_single_swap_fee_is_excluded_from_treasury_residual() {
+        let net = 100_000_000u64;
+        let swap = calculate_swap_amount(net, 50_000_000_000, 1_000_000_000_000);
+        assert!(swap_fits_claim(net, swap, FEE));
+        // Treasury gets only genuine residual; the fee is not drawn from float.
+        assert_eq!(claim_icp_residual_after_swap(net, swap, FEE), net - swap - FEE);
+        // The pre-fix journal value (0) over-allocates by exactly one fee.
+        assert_eq!(
+            claim_icp_residual_after_swap(net, swap, 0) - claim_icp_residual_after_swap(net, swap, FEE),
+            FEE
+        );
+    }
+
+    #[test]
+    fn ordinary_initial_plus_topup_charge_both_fees() {
+        let net = 100_000_000u64;
+        let (initial, topup) = (60_000_000u64, 20_000_000u64);
+        assert!(swap_fits_claim(net, initial, FEE));
+        let remaining = claim_icp_remaining(net, initial, FEE);
+        assert_eq!(remaining, net - initial - FEE);
+        assert!(swap_fits_claim(remaining, topup, FEE));
+        let fees = FEE + FEE;
+        assert_eq!(claim_icp_remaining(net, initial + topup, fees), net - initial - topup - fees);
+        assert_eq!(claim_icp_residual_after_swap(net, initial + topup, fees), 20_000_000 - 2 * FEE);
+        // A top-up bounded by remaining-minus-fee fits exactly and leaves no residual.
+        let max_topup = max_swap_input_for_claim(remaining, FEE);
+        assert!(swap_fits_claim(remaining, max_topup, FEE));
+        assert!(!swap_fits_claim(remaining, max_topup + 1, FEE));
+        assert_eq!(claim_icp_residual_after_swap(net, initial + max_topup, fees), 0);
+    }
+
+    #[test]
+    fn swap_that_cannot_cover_its_fee_from_the_claim_is_refused() {
+        // Full-collateral swap (e.g. zero oracle price) must be shrunk by the fee.
+        let net = 5_000_000u64;
+        assert!(!swap_fits_claim(net, net, FEE));
+        assert!(swap_fits_claim(net, max_swap_input_for_claim(net, FEE), FEE));
+        // Remaining no larger than the fee: nothing can be swapped.
+        assert_eq!(max_swap_input_for_claim(FEE, FEE), 0);
+        assert!(!swap_fits_claim(FEE, 0, FEE));
+        assert!(!swap_fits_claim(FEE - 1, 1, FEE));
+        assert!(!swap_fits_claim(u64::MAX, u64::MAX, FEE), "overflow must not pass");
+        // Fees already charged shrink what the top-up may use, never below zero.
+        assert_eq!(claim_icp_remaining(net, net, FEE), 0);
+    }
+
+    #[test]
+    fn legacy_zero_fee_journal_residual_semantics_are_unchanged() {
+        // Old payment journals decode with swap_input_fee_e8s == 0 and must not
+        // have a fee guessed for them.
+        assert_eq!(claim_icp_residual_after_swap(100, 60, 0), 40);
+        assert_eq!(claim_icp_residual_after_swap(60, 60, 0), 0);
+        assert_eq!(claim_icp_residual_after_swap(50, 60, 0), 0);
+    }
+
     #[test]
     fn no_dispatch_recovery_requires_generation_config_and_zero_transfer_history() {
         let (config, claim, record, _) = vault158_claim_history_fixture();
@@ -4027,64 +4433,6 @@ mod tests {
         );
         assert!(oversized.unwrap_err().contains("bounded uniqueness scan limit"));
         assert!(!read_page_called, "oversized histories must fail before partial scanning");
-    }
-
-    const FEE: u64 = 10_000;
-
-    #[test]
-    fn ordinary_single_swap_fee_is_excluded_from_treasury_residual() {
-        let net = 100_000_000u64;
-        let swap = calculate_swap_amount(net, 50_000_000_000, 1_000_000_000_000);
-        assert!(swap_fits_claim(net, swap, FEE));
-        // Treasury gets only genuine residual; the fee is not drawn from float.
-        assert_eq!(claim_icp_residual_after_swap(net, swap, FEE), net - swap - FEE);
-        // The pre-fix journal value (0) over-allocates by exactly one fee.
-        assert_eq!(
-            claim_icp_residual_after_swap(net, swap, 0) - claim_icp_residual_after_swap(net, swap, FEE),
-            FEE
-        );
-    }
-
-    #[test]
-    fn ordinary_initial_plus_topup_charge_both_fees() {
-        let net = 100_000_000u64;
-        let (initial, topup) = (60_000_000u64, 20_000_000u64);
-        assert!(swap_fits_claim(net, initial, FEE));
-        let remaining = claim_icp_remaining(net, initial, FEE);
-        assert_eq!(remaining, net - initial - FEE);
-        assert!(swap_fits_claim(remaining, topup, FEE));
-        let fees = FEE + FEE;
-        assert_eq!(claim_icp_remaining(net, initial + topup, fees), net - initial - topup - fees);
-        assert_eq!(claim_icp_residual_after_swap(net, initial + topup, fees), 20_000_000 - 2 * FEE);
-        // A top-up bounded by remaining-minus-fee fits exactly and leaves no residual.
-        let max_topup = max_swap_input_for_claim(remaining, FEE);
-        assert!(swap_fits_claim(remaining, max_topup, FEE));
-        assert!(!swap_fits_claim(remaining, max_topup + 1, FEE));
-        assert_eq!(claim_icp_residual_after_swap(net, initial + max_topup, fees), 0);
-    }
-
-    #[test]
-    fn swap_that_cannot_cover_its_fee_from_the_claim_is_refused() {
-        // Full-collateral swap (e.g. zero oracle price) must be shrunk by the fee.
-        let net = 5_000_000u64;
-        assert!(!swap_fits_claim(net, net, FEE));
-        assert!(swap_fits_claim(net, max_swap_input_for_claim(net, FEE), FEE));
-        // Remaining no larger than the fee: nothing can be swapped.
-        assert_eq!(max_swap_input_for_claim(FEE, FEE), 0);
-        assert!(!swap_fits_claim(FEE, 0, FEE));
-        assert!(!swap_fits_claim(FEE - 1, 1, FEE));
-        assert!(!swap_fits_claim(u64::MAX, u64::MAX, FEE), "overflow must not pass");
-        // Fees already charged shrink what the top-up may use, never below zero.
-        assert_eq!(claim_icp_remaining(net, net, FEE), 0);
-    }
-
-    #[test]
-    fn legacy_zero_fee_journal_residual_semantics_are_unchanged() {
-        // Old payment journals decode with swap_input_fee_e8s == 0 and must not
-        // have a fee guessed for them.
-        assert_eq!(claim_icp_residual_after_swap(100, 60, 0), 40);
-        assert_eq!(claim_icp_residual_after_swap(60, 60, 0), 0);
-        assert_eq!(claim_icp_residual_after_swap(50, 60, 0), 0);
     }
 
     #[test]
@@ -4274,6 +4622,8 @@ mod tests {
             memo: b"RUMI:TB1:77:12".to_vec(), created_at_time: 100,
             status: state::BotTreasuryStatus::ReceiptObserved,
             receipt: Some(swap::TransferReceipt { block_index: 4, amount: 15_000, created_at_time: 100 }),
+            attempt_generation: 0,
+            prior_attempts: Vec::new(),
             paid_total_applied: false,
             record: LiquidationRecordV1 {
                 id: 77, vault_id: 8, timestamp: 90,
@@ -4305,6 +4655,29 @@ mod tests {
         wrong_receipt.receipt.as_mut().unwrap().amount += 1;
         assert!(!apply_verified_treasury_receipt_once(&mut bot_state, &wrong_receipt));
         assert_eq!(bot_state.stats.total_collateral_to_treasury_e8s, 25_000);
+    }
+
+    #[test]
+    fn treasury_booking_reply_loss_retains_receipt_and_operation_identity() {
+        let journal = treasury_test_journal();
+        let receipt = journal.receipt.as_ref().unwrap();
+        let operation_id = bot_treasury_report_operation_id(&journal, receipt);
+        assert_eq!(operation_id, bot_treasury_report_operation_id(&journal, receipt));
+        let mut changed_receipt = receipt.clone();
+        changed_receipt.block_index += 1;
+        assert_ne!(operation_id, bot_treasury_report_operation_id(&journal, &changed_receipt));
+
+        let mut bot_state = state::BotState::default();
+        bot_state.pending_treasury.insert(journal.record_id, journal.clone());
+        assert!(retain_verified_treasury_receipt_for_booking_retry(
+            &mut bot_state, &journal, "reply lost after Treasury persisted the deposit",
+        ));
+        let retained = &bot_state.pending_treasury[&journal.record_id];
+        assert_eq!(retained.status, state::BotTreasuryStatus::ReceiptObserved);
+        assert_eq!(retained.receipt, journal.receipt);
+        assert_eq!(retained.record.status, LiquidationStatus::TransferFailed);
+        assert_eq!(retained.paid_total_applied, false);
+        assert_eq!(bot_state.stats.total_collateral_to_treasury_e8s, 0);
     }
 
     #[test]
@@ -4345,6 +4718,126 @@ mod tests {
         assert!(!apply_verified_treasury_candidate_once(&mut bot_state, &journal, &wrong_receipt, journal.sender_principal));
         assert_eq!(bot_state.pending_treasury[&journal.record_id].status, state::BotTreasuryStatus::Ambiguous);
         assert_eq!(bot_state.stats.total_collateral_to_treasury_e8s, 0);
+    }
+
+    fn treasury_reissue_request(
+        journal: &state::BotTreasuryJournal,
+    ) -> state::BotTreasuryReissueRequest {
+        state::BotTreasuryReissueRequest {
+            record_id: journal.record_id,
+            vault_id: journal.vault_id,
+            claim_generation: journal.claim_generation,
+            expected_attempt_generation: journal.attempt_generation,
+            ledger_principal: journal.ledger_principal,
+            sender_principal: journal.sender_principal,
+            treasury_principal: journal.treasury_principal,
+            gross_amount_e8s: journal.gross_amount_e8s,
+            amount_e8s: journal.amount_e8s,
+            fee_e8s: journal.fee_e8s,
+            memo: journal.memo.clone(),
+            created_at_time: journal.created_at_time,
+            checked_through_block: 44_000_000,
+            absence_evidence_digest: vec![0x5a; 32],
+        }
+    }
+
+    #[test]
+    fn expired_ambiguous_treasury_intent_reissues_only_after_exact_operator_attestation() {
+        let mut journal = treasury_test_journal();
+        journal.status = state::BotTreasuryStatus::Ambiguous;
+        journal.receipt = None;
+        journal.memo = swap::icp_treasury_memo(journal.record_id, journal.claim_generation);
+        let original = journal.clone();
+        let request = treasury_reissue_request(&journal);
+        let operator = candid::Principal::from_slice(&[9]);
+        let now = journal.created_at_time + TREASURY_REISSUE_MIN_AGE_NS;
+        let mut bot_state = state::BotState::default();
+        bot_state.pending_treasury.insert(journal.record_id, journal);
+
+        let view = apply_operator_attested_treasury_reissue_once(
+            &mut bot_state, &request, operator, now,
+        ).expect("exact expired tuple may be renewed after operator acknowledgement");
+        assert_eq!(view.attempt_generation, 1);
+        assert_eq!(view.status, state::BotTreasuryStatus::Prepared);
+        assert_eq!(view.created_at_time, now);
+        assert_eq!(view.memo, swap::icp_treasury_reissue_memo(77, 12, 1));
+
+        let renewed = &bot_state.pending_treasury[&77];
+        assert_eq!(renewed.prior_attempts.len(), 1);
+        let archived = &renewed.prior_attempts[0];
+        assert_eq!(archived.attempt_generation, 0);
+        assert_eq!(archived.memo, original.memo);
+        assert_eq!(archived.created_at_time, original.created_at_time);
+        assert_eq!(archived.status, state::BotTreasuryStatus::Ambiguous);
+        assert_eq!(archived.checked_through_block, 44_000_000);
+        assert_eq!(archived.absence_evidence_digest, vec![0x5a; 32]);
+        assert_eq!(archived.authorized_by, operator);
+
+        let stale_original_receipt = swap::TransferReceipt {
+            block_index: 9003,
+            amount: original.amount_e8s,
+            created_at_time: original.created_at_time,
+        };
+        assert!(!apply_verified_treasury_candidate_once(
+            &mut bot_state,
+            &original,
+            &stale_original_receipt,
+            original.sender_principal,
+        ));
+        assert_eq!(bot_state.stats.total_collateral_to_treasury_e8s, 0);
+
+        // Replaying the exact old authorization cannot create generation two.
+        assert!(apply_operator_attested_treasury_reissue_once(
+            &mut bot_state, &request, operator, now + 1,
+        ).is_err());
+        assert_eq!(bot_state.pending_treasury[&77].attempt_generation, 1);
+        assert_eq!(bot_state.pending_treasury[&77].prior_attempts.len(), 1);
+    }
+
+    #[test]
+    fn treasury_reissue_holds_ambiguous_tuple_inside_full_ledger_window() {
+        let mut journal = treasury_test_journal();
+        journal.status = state::BotTreasuryStatus::Ambiguous;
+        journal.receipt = None;
+        let request = treasury_reissue_request(&journal);
+        let created_at_time = journal.created_at_time;
+        let mut bot_state = state::BotState::default();
+        bot_state.pending_treasury.insert(journal.record_id, journal);
+
+        let error = apply_operator_attested_treasury_reissue_once(
+            &mut bot_state,
+            &request,
+            candid::Principal::from_slice(&[9]),
+            created_at_time + TREASURY_REISSUE_MIN_AGE_NS - 1,
+        ).unwrap_err();
+        assert!(error.contains("still inside"));
+        assert_eq!(bot_state.pending_treasury[&77].attempt_generation, 0);
+        assert!(bot_state.pending_treasury[&77].prior_attempts.is_empty());
+    }
+
+    #[test]
+    fn treasury_reissue_rejects_landed_original_and_wrong_exact_tuple() {
+        let journal = treasury_test_journal();
+        let mut request = treasury_reissue_request(&journal);
+        let now = journal.created_at_time + TREASURY_REISSUE_MIN_AGE_NS;
+        let mut bot_state = state::BotState::default();
+        bot_state.pending_treasury.insert(journal.record_id, journal.clone());
+
+        let landed_error = apply_operator_attested_treasury_reissue_once(
+            &mut bot_state, &request, candid::Principal::from_slice(&[9]), now,
+        ).unwrap_err();
+        assert!(landed_error.contains("receipt or is already settled"));
+
+        let mut unresolved = journal;
+        unresolved.status = state::BotTreasuryStatus::Ambiguous;
+        unresolved.receipt = None;
+        bot_state.pending_treasury.insert(unresolved.record_id, unresolved);
+        request.amount_e8s += 1;
+        let mismatch_error = apply_operator_attested_treasury_reissue_once(
+            &mut bot_state, &request, candid::Principal::from_slice(&[9]), now,
+        ).unwrap_err();
+        assert!(mismatch_error.contains("does not match"));
+        assert_eq!(bot_state.pending_treasury[&77].attempt_generation, 0);
     }
     const RETURN_ERR: &str = "Transfer error: BadFee";
     const CANCEL_ERR: &str = "GenericError(\"Cannot cancel claim for vault #7: protocol collateral balance 0 < required 99990000\")";

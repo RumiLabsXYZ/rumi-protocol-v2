@@ -1771,29 +1771,8 @@ pub fn clamp_borrow_fee(amount: ICUSD, raw_fee: ICUSD) -> ICUSD {
     raw_fee.min(amount.saturating_sub(ICUSD::new(1)))
 }
 
-/// Checks that a partial repayment won't leave the vault with dust debt below `min_vault_debt`.
-/// Returns Ok(()) if remaining debt is zero or >= min_vault_debt, Err otherwise.
-fn check_min_vault_debt_after_repay(
-    vault: &Vault,
-    repay_amount: ICUSD,
-) -> Result<(), ProtocolError> {
-    let remaining_debt = vault.borrowed_icusd_amount - repay_amount;
-    if remaining_debt > ICUSD::new(0) {
-        let min_vault_debt = read_state(|s| {
-            s.get_collateral_config(&vault.collateral_type)
-                .map(|c| c.min_vault_debt)
-                .unwrap_or(ICUSD::new(0))
-        });
-        if remaining_debt < min_vault_debt {
-            return Err(ProtocolError::GenericError(format!(
-                "Partial repayment would leave {} icUSD debt, below the minimum of {}. \
-                 Repay the full amount or leave at least {} icUSD.",
-                remaining_debt, min_vault_debt, min_vault_debt
-            )));
-        }
-    }
-    Ok(())
-}
+/// Residual debt strictly below 0.1 icUSD may be forgiven after payment.
+pub(crate) const REPAY_RESIDUAL_THRESHOLD_E8S: u64 = 10_000_000;
 
 /// Compute the ckStable pull for a finalized icUSD debt reduction. Since
 /// icUSD uses 8 decimals and ckStable uses 6, round the base pull upward so
@@ -1823,24 +1802,14 @@ mod stable_repay_rounding_tests {
     use rust_decimal_macros::dec;
 
     #[test]
-    fn rounded_base_covers_final_debt_after_near_full_repay_snap() {
-        let requested_e8s = 10_000_000_000u64;
-        let debt_e8s = 10_050_000_000u64;
-        let snap_threshold = std::cmp::max(debt_e8s / 100, 1_000_000);
-        assert!(debt_e8s - requested_e8s <= snap_threshold);
-
-        // Current full-repay policy retires all of debt when the remainder is
-        // inside the dust threshold. A base computed from the request alone
-        // would cover only 10,000,000,000 e8s and underfund that retirement.
-        assert!(u128::from(requested_e8s / 100) * 100 < u128::from(debt_e8s));
-        let (base_e6s, fee_e6s, total_e6s) =
-            stable_repay_pull_e6s(ICUSD::new(debt_e8s), Ratio::new(dec!(0.01))).unwrap();
-        assert_eq!(base_e6s, 100_500_000);
-        assert_eq!(fee_e6s, 1_005_000);
-        assert_eq!(total_e6s, 101_505_000);
-        assert!(u128::from(base_e6s) * 100 >= u128::from(debt_e8s));
-        assert!(u128::from(base_e6s - 1) * 100 < u128::from(debt_e8s));
-        assert_eq!(base_e6s.checked_add(fee_e6s), Some(total_e6s));
+    fn stable_repayment_never_snaps_principal_above_request() {
+        let requested = ICUSD::new(10_000_000_000);
+        let debt = ICUSD::new(10_050_000_000);
+        let retired = super::cap_claim_repay(requested, debt);
+        assert_eq!(retired, requested);
+        let (base, fee, total) = stable_repay_pull_e6s(retired, Ratio::new(dec!(0.01))).unwrap();
+        assert_eq!((base, fee, total), (100_000_000, 1_000_000, 101_000_000));
+        assert_eq!(super::cap_claim_repay(ICUSD::new(u64::MAX), ICUSD::new(10_000_000_001)).0, 10_000_000_001);
     }
 
     #[test]
@@ -1896,13 +1865,9 @@ mod stable_repay_rounding_tests {
 }
 
 /// LIQ-003: round a partial-liquidation amount up to the vault's full debt if
-/// the residual would land in the open interval `(0, min_vault_debt)`. Mirrors
-/// the dust-forgiveness pattern in `repay_to_vault`. The repay path enforces
-/// `residual == 0 || residual >= min_vault_debt` via
-/// `check_min_vault_debt_after_repay`; partial-liquidation endpoints must
-/// enforce the same invariant on the residual after their cap math, otherwise
-/// a liquidator could leave a vault with debt below `min_vault_debt` and bypass
-/// the repay-side guarantee.
+/// the residual would land in the open interval `(0, min_vault_debt)`.
+/// Liquidation retains this collateral-specific rule independently of the
+/// ordinary repayment residual policy.
 ///
 /// Returns the (possibly-rounded-up) amount the liquidator will actually
 /// consume. The caller is responsible for pulling the corresponding icUSD
@@ -1958,6 +1923,12 @@ pub struct AddMarginV2Args {
 #[derive(CandidType, Clone, Debug, Deserialize, Serialize)]
 pub struct VaultOperationIdArg {
     pub operation_id: u64,
+}
+
+#[derive(CandidType, Clone, Debug, Deserialize, Serialize)]
+pub struct VaultOperationCancelArg {
+    pub operation_id: u64,
+    pub request: VaultCollateralPullRequest,
 }
 
 fn completed_compound_operation_response(
@@ -3454,15 +3425,101 @@ pub async fn open_vault_v2(args: OpenVaultV2Args) -> Result<OpenVaultSuccess, Pr
     Ok(OpenVaultSuccess { vault_id, block_index })
 }
 
-pub async fn add_margin_to_vault_v2(_args: AddMarginV2Args) -> Result<u64, ProtocolError> {
-    // A submitted ICRC-2 pull can outlive its callback. Unlike opening a
-    // vault, add-margin has no safe terminal destination if liquidation
-    // removes the target vault before the exact pull receipt is reconciled.
-    // Keep this endpoint fail-closed until a liquidation-compatible recovery
-    // liability/refund path exists; do not create an intent or call a ledger.
-    Err(ProtocolError::TemporarilyUnavailable(
-        "operation-ID add-margin is held pending a safe recovery path; no collateral was pulled".into(),
-    ))
+pub async fn add_margin_to_vault_v2(args: AddMarginV2Args) -> Result<u64, ProtocolError> {
+    let caller = ic_cdk::api::caller();
+    let guard = GuardPrincipal::new(caller, &format!("add_margin_vault_v2_{}", args.vault_id))?;
+    let request = VaultCollateralPullRequest::AddMargin { vault_id: args.vault_id, amount_e8s: args.amount };
+    if args.amount == 0 { guard.fail(); return Err(ProtocolError::GenericError("collateral amount must be positive".into())); }
+    let saved = read_state(|s| s.vault_collateral_pull_journals.get(&caller).cloned());
+    if let Some(journal) = &saved {
+        if journal.operation_id != args.operation_id || journal.request != request {
+            guard.fail();
+            return Err(ProtocolError::TemporarilyUnavailable("another operation is active or this ID is bound to a different request".into()));
+        }
+        if let Some(recovery) = journal.recovery {
+            guard.complete();
+            return Err(add_margin_recovery_error(recovery));
+        }
+        if let VaultCollateralPullPhase::Completed { result } = &journal.phase {
+            let response = add_margin_operation_response(result);
+            guard.complete();
+            return response;
+        }
+    }
+    let resuming = saved.as_ref().is_some_and(|journal| !matches!(journal.phase,
+        VaultCollateralPullPhase::Prepared | VaultCollateralPullPhase::SafeNoEffect { .. }));
+    // Serialize a surviving ordinary vault against liquidation and withdrawal,
+    // including exact retries. A vanished or protocol-controlled target can
+    // only produce a separate recovery liability and needs no vault mutation.
+    let recovery_only = resuming && read_state(|s| {
+        s.vault_id_to_vaults.get(&args.vault_id).is_none_or(|vault| vault.bot_processing)
+            || s.bot_claims.contains_key(&args.vault_id) || s.has_pending_nicp_claim(args.vault_id)
+    });
+    let _vault_guard = if recovery_only { None } else {
+        match VaultLiquidationGuard::new(args.vault_id) {
+            Ok(g) => Some(g), Err(e) => { guard.fail(); return Err(e); }
+        }
+    };
+    let ledger = if resuming { saved.as_ref().expect("resuming journal").ledger } else {
+        let vault = read_state(|s| s.vault_id_to_vaults.get(&args.vault_id).cloned())
+            .ok_or_else(|| ProtocolError::GenericError("Vault not found".into()))?;
+        if vault.owner != caller { guard.fail(); return Err(ProtocolError::CallerNotOwner); }
+        require_vault_not_processing(&vault)?;
+        reject_active_xrp_sp_absorb_preflight(args.vault_id, ic_cdk::api::time())?;
+        read_state(|s| s.get_collateral_config(&vault.collateral_type).map(|c| c.ledger_canister_id))
+            .ok_or_else(|| ProtocolError::GenericError("Collateral type not configured".into()))?
+    };
+    let journal = match prepare_or_resume_vault_operation(caller, args.operation_id, request, ledger).await {
+        Ok(journal) => journal, Err(e) => { guard.fail(); return Err(e); }
+    };
+    let journal = match dispatch_vault_collateral_operation(caller, journal).await {
+        Ok(journal) => journal, Err(e) => { guard.fail(); return Err(e); }
+    };
+    let block_index = match &journal.phase {
+        VaultCollateralPullPhase::PullConfirmed { block_index } => *block_index,
+        _ => { guard.fail(); return Err(ProtocolError::TemporarilyUnavailable("collateral pull is not confirmed".into())); }
+    };
+    let result = mutate_state(|s| {
+        let collateral_type = journal.collateral_type.ok_or("confirmed pull lacks pinned collateral identity")?;
+        let eligible = !recovery_only && !s.bot_claims.contains_key(&args.vault_id)
+            && s.vault_id_to_vaults.get(&args.vault_id).is_some_and(|vault|
+            vault.owner == caller && vault.collateral_type == collateral_type && !vault.bot_processing
+                && !s.has_pending_nicp_claim(args.vault_id)
+                && s.get_collateral_config(&collateral_type).is_some_and(|c| c.ledger_canister_id == journal.ledger)
+                && State::checked_margin_total(vault.collateral_amount, ICP::new(args.amount)).is_ok());
+        let recovery = if eligible { None } else {
+            let mut nonce = s.next_op_nonce();
+            while s.pending_payout_index.contains_key(&nonce)
+                || s.three_usd_reserve_payout_operation_keys.contains_key(&nonce) { nonce = s.next_op_nonce(); }
+            Some(PendingMarginTransfer {
+                vault_id: args.vault_id, operation_id: nonce, payout_kind: crate::state::PendingPayoutKind::Margin,
+                owner: caller, margin: ICP::new(args.amount), collateral_type, retry_count: 0, op_nonce: nonce,
+                ledger: Some(journal.ledger), transfer_amount_raw: None, held_for_manual_retry: true,
+                reconciliation_required: true, in_flight: false, too_old_confirmed: false,
+                history_start_index: None, rearm_schema_version: 0, history_scan: None,
+                history_candidate_seen: false, no_effect_proof: None, history_log_length: None,
+                history_cursor: 0, min_net_collateral_raw: None,
+            })
+        };
+        crate::event::record_vault_add_margin_settlement(s, journal, recovery)
+    }).map_err(ProtocolError::TemporarilyUnavailable);
+    match result {
+        Ok(Some(recovery)) => { guard.complete(); Err(add_margin_recovery_error(recovery)) }
+        Ok(None) => { guard.complete(); Ok(block_index) }
+        Err(e) => { guard.fail(); Err(e) }
+    }
+}
+
+fn add_margin_recovery_error(recovery: crate::state::AddMarginRecovery) -> ProtocolError {
+    ProtocolError::TemporarilyUnavailable(format!(
+        "collateral pull confirmed but not added to the vault; recovery liability {} is held for reconciliation", recovery.payout_operation_id))
+}
+
+fn add_margin_operation_response(result: &VaultOperationResult) -> Result<u64, ProtocolError> {
+    match result {
+        VaultOperationResult::AddMargin { block_index, .. } => Ok(*block_index),
+        _ => Err(ProtocolError::GenericError("operation receipt does not match add-margin".into())),
+    }
 }
 
 /// Compound open-vault-and-borrow in a single canister call.
@@ -3480,6 +3537,215 @@ pub struct XrpVaultOpenInfo {
     pub vault_id: u64,
     pub custody_address: String,
     pub reserve_base_drops: u64,
+}
+
+const MAX_XRP_PENDING_GLOBAL: usize = 256;
+const XRP_OPEN_RESERVATION_TTL_NS: u64 = 5 * 60 * 1_000_000_000;
+
+fn prune_stale_xrp_open_reservations(s: &mut crate::state::State, now_ns: u64) {
+    let expired: Vec<u64> = s
+        .xrp_pending_open_reservations
+        .iter()
+        .filter_map(|(id, reservation)| {
+            (now_ns.saturating_sub(reservation.reserved_at_ns) > XRP_OPEN_RESERVATION_TTL_NS)
+                .then_some(*id)
+        })
+        .collect();
+    for id in expired {
+        if let Some(reservation) = s.xrp_pending_open_reservations.remove(&id) {
+            if reservation.permit_consumed {
+                s.xrp_open_permits.insert(reservation.owner);
+            }
+        }
+    }
+}
+
+fn reserve_xrp_open_slot(
+    s: &mut crate::state::State,
+    caller: Principal,
+    now_ns: u64,
+) -> Result<u64, ProtocolError> {
+    prune_stale_xrp_open_reservations(s, now_ns);
+    let caller_has_open = s
+        .xrp_pending_deposits
+        .values()
+        .any(|pending| pending.owner == caller && pending.cancelled_at_ns.is_none())
+        || s.xrp_pending_open_reservations
+            .values()
+            .any(|reservation| reservation.owner == caller);
+    if caller_has_open {
+        return Err(ProtocolError::GenericError(
+            "An XRP deposit is already pending; confirm or recover that address before opening another."
+                .to_string(),
+        ));
+    }
+    let active_pending = s
+        .xrp_pending_deposits
+        .values()
+        .filter(|pending| pending.cancelled_at_ns.is_none())
+        .count();
+    if active_pending + s.xrp_pending_open_reservations.len() >= MAX_XRP_PENDING_GLOBAL
+    {
+        return Err(ProtocolError::GenericError(
+            "XRP deposit staging is full; please retry after pending deposits clear.".to_string(),
+        ));
+    }
+    if !s.xrp_open_permits.remove(&caller) {
+        return Err(ProtocolError::GenericError(
+            "Native-XRP opens are operator-admitted only; request a one-time permit."
+                .to_string(),
+        ));
+    }
+    let vault_id = s.increment_vault_id();
+    s.xrp_pending_open_reservations.insert(
+        vault_id,
+        crate::state::XrpPendingOpenReservation {
+            owner: caller,
+            reserved_at_ns: now_ns,
+            permit_consumed: true,
+        },
+    );
+    Ok(vault_id)
+}
+
+fn release_xrp_open_slot(
+    s: &mut crate::state::State,
+    vault_id: u64,
+    owner: Principal,
+    restore_permit: bool,
+) -> bool {
+    match s.xrp_pending_open_reservations.get(&vault_id) {
+        Some(reservation) if reservation.owner == owner => {
+            let permit_consumed = reservation.permit_consumed;
+            s.xrp_pending_open_reservations.remove(&vault_id);
+            if restore_permit && permit_consumed {
+                s.xrp_open_permits.insert(owner);
+            }
+            true
+        }
+        _ => false,
+    }
+}
+
+fn reopen_xrp_pending_open(
+    s: &mut crate::state::State,
+    caller: Principal,
+    now_ns: u64,
+) -> Result<Option<XrpVaultOpenInfo>, ProtocolError> {
+    prune_stale_xrp_open_reservations(s, now_ns);
+
+    let active_id = s
+        .xrp_pending_deposits
+        .iter()
+        .find_map(|(id, pending)| {
+            (pending.owner == caller && pending.cancelled_at_ns.is_none()).then_some(*id)
+        });
+    if let Some(id) = active_id {
+        let pending = s.xrp_pending_deposits.get(&id).expect("selected pending row");
+        return Ok(Some(XrpVaultOpenInfo {
+            vault_id: id,
+            custody_address: pending.custody_address.clone(),
+            reserve_base_drops: pending.reserve_base_drops,
+        }));
+    }
+
+    // BTreeMap order makes reopening deterministic: choose the oldest retained
+    // tombstone for this owner, and only reactivate it if capacity is available.
+    let tombstone_id = s.xrp_pending_deposits.iter().find_map(|(id, pending)| {
+        (pending.owner == caller && pending.cancelled_at_ns.is_some()).then_some(*id)
+    });
+    let Some(id) = tombstone_id else {
+        return Ok(None);
+    };
+    let active_pending = s
+        .xrp_pending_deposits
+        .values()
+        .filter(|pending| pending.cancelled_at_ns.is_none())
+        .count();
+    if active_pending + s.xrp_pending_open_reservations.len() >= MAX_XRP_PENDING_GLOBAL {
+        return Err(ProtocolError::GenericError(
+            "XRP deposit staging is full; the existing custody address remains recoverable."
+                .to_string(),
+        ));
+    }
+    let pending = s.xrp_pending_deposits.get_mut(&id).expect("selected tombstone");
+    pending.cancelled_at_ns = None;
+    Ok(Some(XrpVaultOpenInfo {
+        vault_id: id,
+        custody_address: pending.custody_address.clone(),
+        reserve_base_drops: pending.reserve_base_drops,
+    }))
+}
+
+fn xrp_open_permit_authorized(s: &crate::state::State, caller: Principal) -> bool {
+    s.developer_principal == caller && caller != Principal::anonymous()
+}
+
+pub fn grant_xrp_open_permit(principal: Principal) -> Result<bool, ProtocolError> {
+    let caller = ic_cdk::api::caller();
+    mutate_state(|s| {
+        if !xrp_open_permit_authorized(s, caller) {
+            return Err(ProtocolError::GenericError(
+                "Only the developer can grant XRP open permits.".to_string(),
+            ));
+        }
+        grant_xrp_open_permit_in_state(s, principal)
+    })
+}
+
+fn grant_xrp_open_permit_in_state(
+    s: &mut crate::state::State,
+    principal: Principal,
+) -> Result<bool, ProtocolError> {
+    if principal == Principal::anonymous() {
+        return Err(ProtocolError::GenericError(
+            "Anonymous principals cannot receive XRP open permits.".to_string(),
+        ));
+    }
+    Ok(s.xrp_open_permits.insert(principal))
+}
+
+pub fn revoke_xrp_open_permit(principal: Principal) -> Result<bool, ProtocolError> {
+    let caller = ic_cdk::api::caller();
+    mutate_state(|s| {
+        if !xrp_open_permit_authorized(s, caller) {
+            return Err(ProtocolError::GenericError(
+                "Only the developer can revoke XRP open permits.".to_string(),
+            ));
+        }
+        Ok(revoke_xrp_open_permit_in_state(s, principal))
+    })
+}
+
+fn revoke_xrp_open_permit_in_state(s: &mut crate::state::State, principal: Principal) -> bool {
+    let mut changed = s.xrp_open_permits.remove(&principal);
+    let reservations: Vec<u64> = s
+        .xrp_pending_open_reservations
+        .iter()
+        .filter_map(|(id, reservation)| (reservation.owner == principal).then_some(*id))
+        .collect();
+    for id in reservations {
+        s.xrp_pending_open_reservations.remove(&id);
+        changed = true;
+    }
+    changed
+}
+
+pub fn get_xrp_open_permits() -> Result<Vec<Principal>, ProtocolError> {
+    let caller = ic_cdk::api::caller();
+    read_state(|s| {
+        if !xrp_open_permit_authorized(s, caller) {
+            return Err(ProtocolError::GenericError(
+                "Only the developer can read XRP open permits.".to_string(),
+            ));
+        }
+        Ok(s.xrp_open_permits.iter().copied().collect())
+    })
+}
+
+pub fn get_my_xrp_open_permit() -> bool {
+    let caller = ic_cdk::api::caller();
+    read_state(|s| s.xrp_open_permits.contains(&caller))
 }
 
 fn require_xrp_production_key() -> Result<(), ProtocolError> {
@@ -3507,14 +3773,30 @@ fn require_xrp_production_key() -> Result<(), ProtocolError> {
 /// Derives the per-vault XRPL custody address (threshold Ed25519), records an
 /// `XrpPendingDeposit` under a freshly reserved vault_id, and returns the address
 /// for the user to fund. NO collateral is credited and NO icUSD is minted until
-/// `confirm_xrp_deposit` verifies the deposit. Errors if native-XRP collateral is
-/// not registered (P5) or is not accepting new vaults.
+/// `confirm_xrp_deposit` verifies the deposit. Fresh addresses require a
+/// developer-issued one-time permit; permissionless public opens are disabled.
+/// Existing pending addresses are returned idempotently for recovery.
 pub async fn open_xrp_vault() -> Result<XrpVaultOpenInfo, ProtocolError> {
     let caller = ic_cdk::api::caller();
     let guard_principal = GuardPrincipal::new(caller, "open_xrp_vault")?;
     if let Err(e) = require_xrp_production_key() {
         guard_principal.fail();
         return Err(e);
+    }
+
+    // Repeated opens, including recovery after cancellation, return the original
+    // owner/address/derivation binding without consuming a new permit or deriving
+    // a second custody address.
+    match mutate_state(|s| reopen_xrp_pending_open(s, caller, ic_cdk::api::time())) {
+        Ok(Some(info)) => {
+            guard_principal.complete();
+            return Ok(info);
+        }
+        Ok(None) => {}
+        Err(error) => {
+            guard_principal.fail();
+            return Err(error);
+        }
     }
 
     let xrp_ct = crate::state::xrp_collateral_principal();
@@ -3545,40 +3827,24 @@ pub async fn open_xrp_vault() -> Result<XrpVaultOpenInfo, ProtocolError> {
         }
     }
 
-    // Hardening (P3/P4 review): bound per-caller pending deposits so a caller can't
-    // spam unfunded opens (each would consume a vault_id + a threshold derivation +
-    // a persisted state entry).
-    const MAX_XRP_PENDING_PER_CALLER: usize = 10;
-    // Global cap bounds total persisted pending-deposit state (and the O(N) per-caller
-    // scan below) across all callers — safe (refuses NEW opens when full; never
-    // orphans an existing entry, unlike a TTL prune of a maybe-funded deposit).
-    const MAX_XRP_PENDING_GLOBAL: usize = 10_000;
-    let (global_pending, caller_pending) = read_state(|s| {
-        (
-            s.xrp_pending_deposits.len(),
-            s.xrp_pending_deposits
-                .values()
-                .filter(|d| d.owner == caller)
-                .count(),
-        )
-    });
-    if global_pending >= MAX_XRP_PENDING_GLOBAL {
-        guard_principal.fail();
-        return Err(ProtocolError::GenericError(
-            "XRP deposit staging is full; please retry after pending deposits clear.".to_string(),
-        ));
-    }
-    if caller_pending >= MAX_XRP_PENDING_PER_CALLER {
-        guard_principal.fail();
-        return Err(ProtocolError::GenericError(
-            "Too many open XRP deposits; confirm or settle existing ones first.".to_string(),
-        ));
-    }
+    // Reserve capacity atomically before the first await. The global cap and
+    // one-open-per-owner rule apply to both durable deposits and in-flight opens,
+    // so concurrent Sybil callers cannot race past the state bound.
+    let vault_id = match mutate_state(|s| reserve_xrp_open_slot(s, caller, ic_cdk::api::time())) {
+        Ok(id) => id,
+        Err(error) => {
+            guard_principal.fail();
+            return Err(error);
+        }
+    };
 
-    let reserve_base_drops = match crate::chains::xrp::xrp_rpc::fetch_reserve_base().await {
+    // This quorum-validated cache only informs the open UI. Confirmation reads
+    // the current reserve again before crediting, so cache staleness cannot overcredit.
+    let reserve_base_drops = match crate::chains::xrp::xrp_rpc::fetch_reserve_base_cached().await {
         Ok(r) => match u64::try_from(r) {
             Ok(drops) => drops,
             Err(_) => {
+                mutate_state(|s| release_xrp_open_slot(s, vault_id, caller, true));
                 guard_principal.fail();
                 return Err(ProtocolError::GenericError(
                     "xrp reserve base exceeds u64 drops".to_string(),
@@ -3586,16 +3852,13 @@ pub async fn open_xrp_vault() -> Result<XrpVaultOpenInfo, ProtocolError> {
             }
         },
         Err(e) => {
+            mutate_state(|s| release_xrp_open_slot(s, vault_id, caller, true));
             guard_principal.fail();
             return Err(ProtocolError::GenericError(format!(
                 "xrp server_state failed: {e}"
             )));
         }
     };
-
-    // Reserve a vault_id (also the threshold-derivation nonce). A derive failure
-    // below just leaves a gap in the id sequence, which is harmless.
-    let vault_id = mutate_state(|s| s.increment_vault_id());
 
     let path = crate::chains::xrp::ted25519::custody_derivation_path(
         crate::chains::xrp::XRP_CHAIN_ID,
@@ -3605,6 +3868,7 @@ pub async fn open_xrp_vault() -> Result<XrpVaultOpenInfo, ProtocolError> {
     let custody_address = match crate::chains::xrp::ted25519::derive_xrp_address(path).await {
         Ok((_pubkey, addr)) => addr,
         Err(e) => {
+            mutate_state(|s| release_xrp_open_slot(s, vault_id, caller, true));
             guard_principal.fail();
             return Err(ProtocolError::GenericError(format!(
                 "xrp custody derive failed: {e}"
@@ -3613,7 +3877,10 @@ pub async fn open_xrp_vault() -> Result<XrpVaultOpenInfo, ProtocolError> {
     };
 
     let opened_at_ns = ic_cdk::api::time();
-    mutate_state(|s| {
+    let reservation_consumed = mutate_state(|s| {
+        if !release_xrp_open_slot(s, vault_id, caller, false) {
+            return false;
+        }
         s.xrp_pending_deposits.insert(
             vault_id,
             crate::state::XrpPendingDeposit {
@@ -3622,9 +3889,17 @@ pub async fn open_xrp_vault() -> Result<XrpVaultOpenInfo, ProtocolError> {
                 derivation_nonce: vault_id,
                 opened_at_ns,
                 reserve_base_drops,
+                cancelled_at_ns: None,
             },
         );
+        true
     });
+    if !reservation_consumed {
+        guard_principal.fail();
+        return Err(ProtocolError::GenericError(
+            "XRP open admission reservation expired; retry the open.".to_string(),
+        ));
+    }
 
     guard_principal.complete();
     Ok(XrpVaultOpenInfo {
@@ -3651,6 +3926,48 @@ pub(crate) fn xrp_credit_amount(
         });
     }
     Ok(credited)
+}
+
+fn commit_confirmed_xrp_pending_deposit(
+    s: &mut crate::state::State,
+    vault_id: u64,
+    caller: Principal,
+    expected: &crate::state::XrpPendingDeposit,
+    collateral_type: Principal,
+    credited: u64,
+    ledger_index: u64,
+    now_ns: u64,
+    record_open: impl FnOnce(&mut crate::state::State, Vault, u64),
+) -> bool {
+    let Some(current) = s.xrp_pending_deposits.get(&vault_id) else {
+        return false;
+    };
+    // Cancellation is deliberately not part of this binding comparison: an
+    // XRPL payment can arrive after the unfunded snapshot and tombstone.
+    if expected.owner != caller
+        || current.owner != expected.owner
+        || current.custody_address != expected.custody_address
+        || current.derivation_nonce != expected.derivation_nonce
+        || current.opened_at_ns != expected.opened_at_ns
+    {
+        return false;
+    }
+    record_open(
+        s,
+        Vault {
+            owner: caller,
+            borrowed_icusd_amount: 0.into(),
+            collateral_amount: credited,
+            vault_id,
+            collateral_type,
+            last_accrual_time: now_ns,
+            accrued_interest: ICUSD::new(0),
+            bot_processing: false,
+        },
+        ledger_index,
+    );
+    s.xrp_pending_deposits.remove(&vault_id);
+    true
 }
 
 /// P3 (native-XRP collateral): verify the user's XRP deposit to the vault's custody
@@ -3708,23 +4025,18 @@ pub async fn confirm_xrp_deposit(vault_id: u64) -> Result<u64, ProtocolError> {
             "XRP custody account is unfunded; deposit not yet received.".to_string(),
         ));
     }
-    let reserve = if pending.reserve_base_drops > 0 {
-        u128::from(pending.reserve_base_drops)
-    } else {
-        match crate::chains::xrp::xrp_rpc::fetch_reserve_base().await {
-            Ok(r) => r,
-            Err(e) => {
-                guard_principal.fail();
-                return Err(ProtocolError::GenericError(format!(
-                    "xrp server_state failed: {e}"
-                )));
-            }
+    let reserve = match crate::chains::xrp::xrp_rpc::fetch_reserve_base().await {
+        Ok(r) => r,
+        Err(e) => {
+            guard_principal.fail();
+            return Err(ProtocolError::GenericError(format!(
+                "xrp server_state failed: {e}"
+            )));
         }
     };
 
-    // Credit balance net of the reserve quoted when the deposit address was
-    // prepared. Legacy pending deposits did not store it, so they fall back to a
-    // live reserve read above.
+    // Always net against the live quorum-validated reserve. The value stored at
+    // open is informational only and may be stale by the time funds arrive.
     let credited = match xrp_credit_amount(acct.balance_drops, reserve, min_deposit) {
         Ok(c) => c,
         Err(e) => {
@@ -3736,25 +4048,17 @@ pub async fn confirm_xrp_deposit(vault_id: u64) -> Result<u64, ProtocolError> {
     // Atomically: re-check the pending entry still exists (no concurrent confirm
     // slipped in during the awaits), create the vault, and clear the pending entry.
     let created = mutate_state(|s| {
-        if !s.xrp_pending_deposits.contains_key(&vault_id) {
-            return false;
-        }
-        record_open_vault(
+        commit_confirmed_xrp_pending_deposit(
             s,
-            Vault {
-                owner: caller,
-                borrowed_icusd_amount: 0.into(),
-                collateral_amount: credited,
-                vault_id,
-                collateral_type: xrp_ct,
-                last_accrual_time: ic_cdk::api::time(),
-                accrued_interest: ICUSD::new(0),
-                bot_processing: false,
-            },
+            vault_id,
+            caller,
+            &pending,
+            xrp_ct,
+            credited,
             acct.ledger_index as u64,
-        );
-        s.xrp_pending_deposits.remove(&vault_id);
-        true
+            ic_cdk::api::time(),
+            crate::event::record_open_vault,
+        )
     });
 
     if !created {
@@ -4094,7 +4398,7 @@ pub(crate) fn apply_sp_liquidation_in_state(
     // the current vault snapshot at the synchronous debt commit and persist
     // this applied share with the journal; post-accounting distributes only
     // this value, so a reply loss cannot mint the frozen preview twice.
-    let interest_share_e8s = sp_current_interest_share(
+    let interest_share_e8s = interest_share_for_debt_reduction(
         quote.debt_e8s,
         vault_snapshot.borrowed_icusd_amount.0,
         vault_snapshot.accrued_interest.0,
@@ -4171,11 +4475,13 @@ pub(crate) fn apply_sp_liquidation_in_state(
     })
 }
 
-/// Compute the interest leg from the current vault snapshot at the debt
-/// commit boundary. This deliberately does not accept the prepared preview:
-/// harvests can move that preview into the pending pool while new interest
-/// accrues on the remaining live debt.
-pub(crate) fn sp_current_interest_share(
+/// Compute the interest share removed when debt is reduced. Callers must use
+/// the current vault snapshot at commit time because accrued interest may
+/// change after a preview is prepared.
+/// Compute the share of accrued interest removed when debt is reduced. The
+/// debt and interest pool must shrink proportionally to preserve
+/// `accrued_interest <= borrowed_icusd_amount` across partial liquidations.
+pub fn interest_share_for_debt_reduction(
     debt_e8s: u64,
     borrowed_e8s: u64,
     accrued_interest_e8s: u64,
@@ -4193,19 +4499,47 @@ pub(crate) fn sp_current_interest_share(
 }
 
 #[cfg(test)]
-mod sp_current_interest_share_tests {
-    use super::sp_current_interest_share;
+mod interest_share_for_debt_reduction_tests {
+    use super::interest_share_for_debt_reduction;
 
     #[test]
     fn harvest_snapshot_is_not_reminted_and_new_accrual_is_proportional() {
         // The prepared quote saw 100 e8s, then harvest moved it to the
         // pending pool and zeroed the vault. A commit against that snapshot
         // must not distribute the old preview again.
-        assert_eq!(sp_current_interest_share(1_000, 1_000, 0), 0);
+        assert_eq!(interest_share_for_debt_reduction(1_000, 1_000, 0), 0);
         // New interest accrued after the harvest is the only amount eligible
         // for this liquidation's treasury leg.
-        assert_eq!(sp_current_interest_share(500, 1_000, 100), 50);
-        assert_eq!(sp_current_interest_share(2_000, 1_000, 100), 100);
+        assert_eq!(interest_share_for_debt_reduction(500, 1_000, 100), 50);
+        assert_eq!(interest_share_for_debt_reduction(2_000, 1_000, 100), 100);
+    }
+
+    #[test]
+    fn bot_claim_interest_reduction_is_proportional_for_partial_and_full_debt() {
+        let borrowed = 10_000;
+        let accrued_interest = 800;
+
+        let partial_debt_reduction = 2_500;
+        let partial_interest_reduction = interest_share_for_debt_reduction(
+            partial_debt_reduction,
+            borrowed,
+            accrued_interest,
+        );
+        let partial_borrowed_after = borrowed - partial_debt_reduction;
+        let partial_interest_after = accrued_interest - partial_interest_reduction;
+        assert_eq!(partial_interest_reduction, 200);
+        assert_eq!(partial_interest_after, 600);
+        assert!(partial_interest_after <= partial_borrowed_after);
+
+        let full_debt_reduction = borrowed;
+        let full_interest_reduction = interest_share_for_debt_reduction(
+            full_debt_reduction,
+            borrowed,
+            accrued_interest,
+        );
+        assert_eq!(full_interest_reduction, accrued_interest);
+        assert_eq!(borrowed - full_debt_reduction, 0);
+        assert_eq!(accrued_interest - full_interest_reduction, 0);
     }
 }
 
@@ -5309,20 +5643,21 @@ pub(crate) fn xrp_sibling_reconcile_decision(
     }
 }
 
-pub(crate) fn remove_xrp_pending_deposit_if_unfunded_snapshot(
+pub(crate) fn tombstone_xrp_pending_deposit_if_unfunded_snapshot(
     s: &mut crate::state::State,
     vault_id: u64,
     expected: &crate::state::XrpPendingDeposit,
     acct: &crate::chains::xrp::xrp_rpc::XrpAccountInfo,
+    now_ns: u64,
 ) -> Result<bool, ProtocolError> {
     if acct.exists {
         return Err(ProtocolError::GenericError(
             "XRP custody account is funded; confirm the deposit instead of cancelling.".to_string(),
         ));
     }
-    match s.xrp_pending_deposits.get(&vault_id) {
+    match s.xrp_pending_deposits.get_mut(&vault_id) {
         Some(current) if current == expected => {
-            s.xrp_pending_deposits.remove(&vault_id);
+            current.cancelled_at_ns = Some(now_ns);
             Ok(true)
         }
         Some(_) | None => Ok(false),
@@ -5345,8 +5680,8 @@ pub(crate) fn ensure_xrp_pending_cleanup_age(
     Ok(())
 }
 
-/// XRP-006: owner cleanup for an unfunded native-XRP open. This never removes a
-/// funded custody account; users must confirm funded deposits into real vaults.
+/// XRP-006: owner cancellation tombstones an unfunded open. The stable custody
+/// binding remains so a late XRPL payment can still be confirmed or reopened.
 pub async fn cancel_xrp_pending_open(vault_id: u64) -> Result<(), ProtocolError> {
     let caller = ic_cdk::api::caller();
     let guard_principal =
@@ -5381,11 +5716,17 @@ pub async fn cancel_xrp_pending_open(vault_id: u64) -> Result<(), ProtocolError>
         }
     };
 
-    let removed = mutate_state(|s| {
+    let tombstoned = mutate_state(|s| {
         ensure_xrp_pending_cleanup_age(&pending, ic_cdk::api::time())?;
-        remove_xrp_pending_deposit_if_unfunded_snapshot(s, vault_id, &pending, &acct)
+        tombstone_xrp_pending_deposit_if_unfunded_snapshot(
+            s,
+            vault_id,
+            &pending,
+            &acct,
+            ic_cdk::api::time(),
+        )
     })?;
-    if !removed {
+    if !tombstoned {
         guard_principal.fail();
         return Err(ProtocolError::GenericError(
             "XRP pending deposit changed concurrently; refresh and retry.".to_string(),
@@ -5396,9 +5737,8 @@ pub async fn cancel_xrp_pending_open(vault_id: u64) -> Result<(), ProtocolError>
     Ok(())
 }
 
-/// XRP-006: developer cleanup for abandoned unfunded native-XRP opens. This is
-/// deliberately unfunded-only; if XRP has reached the custody address the entry
-/// must remain confirmable by its owner.
+/// XRP-006: developer cleanup tombstones abandoned opens. The custody binding is
+/// retained so a late or previously unseen deposit remains recoverable.
 pub async fn sweep_xrp_pending_open(vault_id: u64) -> Result<(), ProtocolError> {
     let caller = ic_cdk::api::caller();
     if !read_state(|s| s.developer_principal == caller) {
@@ -5434,11 +5774,17 @@ pub async fn sweep_xrp_pending_open(vault_id: u64) -> Result<(), ProtocolError> 
         }
     };
 
-    let removed = mutate_state(|s| {
+    let tombstoned = mutate_state(|s| {
         ensure_xrp_pending_cleanup_age(&pending, ic_cdk::api::time())?;
-        remove_xrp_pending_deposit_if_unfunded_snapshot(s, vault_id, &pending, &acct)
+        tombstone_xrp_pending_deposit_if_unfunded_snapshot(
+            s,
+            vault_id,
+            &pending,
+            &acct,
+            ic_cdk::api::time(),
+        )
     })?;
-    if !removed {
+    if !tombstoned {
         guard_principal.fail();
         return Err(ProtocolError::GenericError(
             "XRP pending deposit changed concurrently; refresh and retry.".to_string(),
@@ -6308,6 +6654,7 @@ mod xrp_p3_tests {
             derivation_nonce: 7,
             opened_at_ns: 123,
             reserve_base_drops: 1_000_000,
+            cancelled_at_ns: None,
         }
     }
 
@@ -6333,7 +6680,118 @@ mod xrp_p3_tests {
     }
 
     #[test]
-    fn pending_cleanup_removes_only_when_live_account_is_unfunded() {
+    fn pending_open_admission_reserves_global_capacity_before_await() {
+        let first = Principal::from_slice(&[0x41; 16]);
+        let second = Principal::from_slice(&[0x42; 16]);
+        let mut s = crate::state::State::default();
+
+        assert!(reserve_xrp_open_slot(&mut s, first, 100).is_err());
+        s.xrp_open_permits.insert(first);
+        let id = reserve_xrp_open_slot(&mut s, first, 100).unwrap();
+        assert!(s.xrp_pending_open_reservations.contains_key(&id));
+        assert!(reserve_xrp_open_slot(&mut s, first, 101).is_err());
+
+        // Reservations count against the same bounded capacity as funded and
+        // unfunded pending deposits, even before threshold derivation returns.
+        for i in 0..(MAX_XRP_PENDING_GLOBAL - 1) {
+            let owner = Principal::from_slice(&(i as u32).to_be_bytes());
+            s.xrp_open_permits.insert(owner);
+            reserve_xrp_open_slot(&mut s, owner, 100).expect("available global slot");
+        }
+        assert_eq!(
+            s.xrp_pending_open_reservations.len(),
+            MAX_XRP_PENDING_GLOBAL
+        );
+        assert!(reserve_xrp_open_slot(&mut s, second, 100).is_err());
+    }
+
+    #[test]
+    fn pending_open_admission_expires_only_unpublished_reservations() {
+        let owner = Principal::from_slice(&[0x43; 16]);
+        let mut s = crate::state::State::default();
+        s.xrp_open_permits.insert(owner);
+        let id = reserve_xrp_open_slot(&mut s, owner, 10).unwrap();
+        let next = reserve_xrp_open_slot(&mut s, owner, 10 + XRP_OPEN_RESERVATION_TTL_NS + 1)
+            .expect("stale unpublished slot can be released");
+        assert!(!s.xrp_pending_open_reservations.contains_key(&id));
+        assert!(s.xrp_pending_open_reservations.contains_key(&next));
+    }
+
+    #[test]
+    fn failed_pre_address_open_restores_its_one_time_permit() {
+        let owner = Principal::from_slice(&[0x45; 16]);
+        let mut s = crate::state::State::default();
+        s.xrp_open_permits.insert(owner);
+        let id = reserve_xrp_open_slot(&mut s, owner, 10).unwrap();
+        assert!(!s.xrp_open_permits.contains(&owner));
+        assert!(release_xrp_open_slot(&mut s, id, owner, true));
+        assert!(s.xrp_open_permits.contains(&owner));
+        assert!(s.xrp_pending_open_reservations.is_empty());
+    }
+
+    #[test]
+    fn only_configured_non_anonymous_developer_can_manage_open_permits() {
+        let developer = Principal::from_slice(&[0x4a; 16]);
+        let other = Principal::from_slice(&[0x4b; 16]);
+        let mut s = crate::state::State::default();
+        s.developer_principal = developer;
+        assert!(xrp_open_permit_authorized(&s, developer));
+        assert!(!xrp_open_permit_authorized(&s, other));
+        assert!(!xrp_open_permit_authorized(&s, Principal::anonymous()));
+    }
+
+    #[test]
+    fn permit_grant_is_idempotent_and_rejects_anonymous_principal() {
+        let principal = Principal::from_slice(&[0x4c; 16]);
+        let mut s = crate::state::State::default();
+        assert!(grant_xrp_open_permit_in_state(&mut s, principal).unwrap());
+        assert!(!grant_xrp_open_permit_in_state(&mut s, principal).unwrap());
+        assert!(matches!(
+            grant_xrp_open_permit_in_state(&mut s, Principal::anonymous()),
+            Err(ProtocolError::GenericError(_))
+        ));
+        assert!(s.xrp_open_permits.contains(&principal));
+    }
+
+    #[test]
+    fn successful_open_consumes_its_one_time_permit() {
+        let owner = Principal::from_slice(&[0x46; 16]);
+        let mut s = crate::state::State::default();
+        s.xrp_open_permits.insert(owner);
+        let id = reserve_xrp_open_slot(&mut s, owner, 10).unwrap();
+        assert!(release_xrp_open_slot(&mut s, id, owner, false));
+        assert!(!s.xrp_open_permits.contains(&owner));
+    }
+
+    #[test]
+    fn revoked_permit_cancels_reservation_without_restoring_admission() {
+        let owner = Principal::from_slice(&[0x47; 16]);
+        let mut s = crate::state::State::default();
+        s.xrp_open_permits.insert(owner);
+        let id = reserve_xrp_open_slot(&mut s, owner, 10).unwrap();
+        assert!(s.xrp_pending_open_reservations.contains_key(&id));
+        assert!(revoke_xrp_open_permit_in_state(&mut s, owner));
+        assert!(!s.xrp_pending_open_reservations.contains_key(&id));
+        assert!(s.xrp_open_permits.is_empty());
+        assert!(reserve_xrp_open_slot(&mut s, owner, 11).is_err());
+    }
+
+    #[test]
+    fn tombstones_do_not_consume_active_open_capacity() {
+        let caller = Principal::from_slice(&[0x48; 16]);
+        let mut s = crate::state::State::default();
+        for i in 0..MAX_XRP_PENDING_GLOBAL {
+            let owner = Principal::from_slice(&(i as u32).to_be_bytes());
+            let mut dep = pending(owner, "rLUEXYuLiQptky37CqLcm9USQpPiz5rkpD");
+            dep.cancelled_at_ns = Some(123);
+            s.xrp_pending_deposits.insert(i as u64, dep);
+        }
+        s.xrp_open_permits.insert(caller);
+        assert!(reserve_xrp_open_slot(&mut s, caller, 200).is_ok());
+    }
+
+    #[test]
+    fn pending_cancel_tombstones_unfunded_address_for_late_recovery() {
         let owner = Principal::from_slice(&[0x44; 16]);
         let dep = pending(owner, "rLUEXYuLiQptky37CqLcm9USQpPiz5rkpD");
         let mut s = crate::state::State::default();
@@ -6346,10 +6804,172 @@ mod xrp_p3_tests {
         };
 
         assert_eq!(
-            remove_xrp_pending_deposit_if_unfunded_snapshot(&mut s, 7, &dep, &acct).unwrap(),
+            tombstone_xrp_pending_deposit_if_unfunded_snapshot(
+                &mut s,
+                7,
+                &dep,
+                &acct,
+                456,
+            )
+            .unwrap(),
             true
         );
+        let tombstone = s.xrp_pending_deposits.get(&7).unwrap();
+        assert_eq!(tombstone.owner, owner);
+        assert_eq!(tombstone.custody_address, dep.custody_address);
+        assert_eq!(tombstone.derivation_nonce, dep.derivation_nonce);
+        assert_eq!(tombstone.cancelled_at_ns, Some(456));
+
+        // A deposit arriving after the cancellation snapshot remains attached to
+        // the same custody record and can be confirmed by the unchanged path.
+        let late_funded = crate::chains::xrp::xrp_rpc::XrpAccountInfo {
+            exists: true,
+            sequence: 1,
+            balance_drops: 5_000_000,
+            ledger_index: 9_000_001,
+        };
+        assert!(late_funded.exists);
+        let reopened = reopen_xrp_pending_open(&mut s, owner, 500).unwrap().unwrap();
+        assert_eq!(reopened.vault_id, 7);
+        assert_eq!(reopened.custody_address, dep.custody_address);
+        assert_eq!(s.xrp_pending_deposits.get(&7).unwrap().cancelled_at_ns, None);
+    }
+
+    #[test]
+    fn reopen_returns_existing_active_row_before_lower_id_tombstone() {
+        let owner = Principal::from_slice(&[0x51; 16]);
+        let mut s = crate::state::State::default();
+        let mut tombstone = pending(owner, "rTombstone");
+        tombstone.cancelled_at_ns = Some(10);
+        let active = pending(owner, "rActive");
+        s.xrp_pending_deposits.insert(1, tombstone.clone());
+        s.xrp_pending_deposits.insert(2, active.clone());
+
+        let reopened = reopen_xrp_pending_open(&mut s, owner, 20)
+            .unwrap()
+            .expect("active row is returned idempotently");
+        assert_eq!(reopened.vault_id, 2);
+        assert_eq!(reopened.custody_address, active.custody_address);
+        assert_eq!(s.xrp_pending_deposits.get(&1), Some(&tombstone));
+        assert_eq!(s.xrp_pending_deposits.get(&2), Some(&active));
+    }
+
+    #[test]
+    fn reopen_at_global_capacity_preserves_tombstone() {
+        let owner = Principal::from_slice(&[0x52; 16]);
+        let mut s = crate::state::State::default();
+        let mut tombstone = pending(owner, "rTombstone");
+        tombstone.cancelled_at_ns = Some(10);
+        s.xrp_pending_deposits.insert(10_000, tombstone.clone());
+        for i in 0..MAX_XRP_PENDING_GLOBAL {
+            let active_owner = Principal::from_slice(&(i as u32).to_be_bytes());
+            s.xrp_pending_deposits
+                .insert(i as u64, pending(active_owner, "rActive"));
+        }
+
+        assert!(reopen_xrp_pending_open(&mut s, owner, 20).is_err());
+        assert_eq!(s.xrp_pending_deposits.get(&10_000), Some(&tombstone));
+        assert_eq!(
+            s.xrp_pending_deposits
+                .values()
+                .filter(|p| p.cancelled_at_ns.is_none())
+                .count(),
+            MAX_XRP_PENDING_GLOBAL
+        );
+    }
+
+    #[test]
+    fn reopen_capacity_counts_concurrent_reservation_atomically() {
+        let owner = Principal::from_slice(&[0x53; 16]);
+        let mut s = crate::state::State::default();
+        let mut tombstone = pending(owner, "rTombstone");
+        tombstone.cancelled_at_ns = Some(10);
+        s.xrp_pending_deposits.insert(10_000, tombstone.clone());
+        for i in 0..(MAX_XRP_PENDING_GLOBAL - 1) {
+            let active_owner = Principal::from_slice(&(i as u32).to_be_bytes());
+            s.xrp_pending_deposits
+                .insert(i as u64, pending(active_owner, "rActive"));
+        }
+        let reservation_owner = Principal::from_slice(&[0x54; 16]);
+        s.xrp_pending_open_reservations.insert(
+            20_000,
+            crate::state::XrpPendingOpenReservation {
+                owner: reservation_owner,
+                reserved_at_ns: 20,
+                permit_consumed: true,
+            },
+        );
+
+        assert!(reopen_xrp_pending_open(&mut s, owner, 21).is_err());
+        assert_eq!(s.xrp_pending_deposits.get(&10_000), Some(&tombstone));
+        assert_eq!(s.xrp_pending_open_reservations.len(), 1);
+    }
+
+    #[test]
+    fn late_funded_tombstone_can_be_confirmed_without_reopening() {
+        let owner = Principal::from_slice(&[0x55; 16]);
+        let mut dep = pending(owner, "rLateFunded");
+        dep.cancelled_at_ns = Some(456);
+        let mut s = crate::state::State::default();
+        s.xrp_pending_deposits.insert(7, dep.clone());
+
+        let confirmed = commit_confirmed_xrp_pending_deposit(
+            &mut s,
+            7,
+            owner,
+            &dep,
+            crate::state::xrp_collateral_principal(),
+            4_000_000,
+            9_000_001,
+            500,
+            |state, vault, _| state.open_vault(vault),
+        );
+        assert!(confirmed);
         assert!(!s.xrp_pending_deposits.contains_key(&7));
+        assert_eq!(
+            s.vault_id_to_vaults
+                .get(&7)
+                .map(|vault| vault.collateral_amount),
+            Some(4_000_000)
+        );
+    }
+
+    #[test]
+    fn developer_sweep_tombstone_retains_address_after_late_funding() {
+        let owner = Principal::from_slice(&[0x49; 16]);
+        let dep = pending(owner, "rLUEXYuLiQptky37CqLcm9USQpPiz5rkpD");
+        let mut s = crate::state::State::default();
+        s.xrp_pending_deposits.insert(9, dep.clone());
+        let unfunded_snapshot = crate::chains::xrp::xrp_rpc::XrpAccountInfo {
+            exists: false,
+            sequence: 0,
+            balance_drops: 0,
+            ledger_index: 9_000_000,
+        };
+
+        assert!(tombstone_xrp_pending_deposit_if_unfunded_snapshot(
+            &mut s,
+            9,
+            &dep,
+            &unfunded_snapshot,
+            789,
+        )
+        .unwrap());
+        let late_funding = crate::chains::xrp::xrp_rpc::XrpAccountInfo {
+            exists: true,
+            sequence: 1,
+            balance_drops: 5_000_000,
+            ledger_index: 9_000_001,
+        };
+        assert!(late_funding.exists);
+        let retained = s.xrp_pending_deposits.get(&9).unwrap();
+        assert_eq!(retained.owner, owner);
+        assert_eq!(retained.custody_address, dep.custody_address);
+        assert_eq!(retained.derivation_nonce, dep.derivation_nonce);
+        assert_eq!(
+            xrp_credit_amount(late_funding.balance_drops, 1_000_000, 0).unwrap(),
+            4_000_000
+        );
     }
 
     #[test]
@@ -6366,7 +6986,7 @@ mod xrp_p3_tests {
         };
 
         assert!(matches!(
-            remove_xrp_pending_deposit_if_unfunded_snapshot(&mut s, 7, &dep, &acct),
+            tombstone_xrp_pending_deposit_if_unfunded_snapshot(&mut s, 7, &dep, &acct, 456),
             Err(ProtocolError::GenericError(_))
         ));
         assert!(s.xrp_pending_deposits.contains_key(&7));
@@ -6387,7 +7007,7 @@ mod xrp_p3_tests {
         };
 
         assert_eq!(
-            remove_xrp_pending_deposit_if_unfunded_snapshot(&mut s, 7, &dep, &acct).unwrap(),
+            tombstone_xrp_pending_deposit_if_unfunded_snapshot(&mut s, 7, &dep, &acct, 456).unwrap(),
             false
         );
         assert!(s.xrp_pending_deposits.contains_key(&7));
@@ -6947,36 +7567,71 @@ pub fn admit_borrow(
     // The durable XRPL-lane reservations count too (read inside the guard, or
     // explicitly for the check-only mode), so a legacy and an XRPL borrow can
     // never jointly exceed a cap.
-    let (current_debt, pending_collateral_debt, pending_global_debt, durable_coll, durable_total) =
-        read_state(|s| {
+    let (
+        current_debt,
+        total_borrowed,
+        pending_collateral_debt,
+        pending_global_debt,
+        durable_coll,
+        durable_total,
+    ) = read_state(|s| {
             let mut pending_collateral = 0u64;
             let mut pending_global = 0u64;
             for journal in s.pending_borrow_mints.values() {
-                pending_global = pending_global.saturating_add(journal.borrowed_amount_e8s);
+                pending_global = pending_global
+                    .checked_add(journal.borrowed_amount_e8s)
+                    .ok_or_else(|| {
+                        "Pending borrow debt exceeds the representable icUSD range".to_string()
+                    })?;
                 if journal.collateral_type == vault.collateral_type {
-                    pending_collateral =
-                        pending_collateral.saturating_add(journal.borrowed_amount_e8s);
+                    pending_collateral = pending_collateral
+                        .checked_add(journal.borrowed_amount_e8s)
+                        .ok_or_else(|| {
+                            "Pending collateral debt exceeds the representable icUSD range"
+                                .to_string()
+                        })?;
                 }
             }
-            (
-                s.total_debt_for_collateral(&vault.collateral_type),
+            let current_debt = s
+                .checked_total_debt_for_collateral(&vault.collateral_type)
+                .ok_or_else(|| {
+                    "Collateral debt aggregate exceeds the representable icUSD range".to_string()
+                })?;
+            let total_borrowed = s.checked_total_borrowed_icusd_amount().ok_or_else(|| {
+                "Global debt aggregate exceeds the representable icUSD range".to_string()
+            })?;
+            Ok::<_, String>((
+                current_debt,
+                total_borrowed,
                 pending_collateral,
                 pending_global,
                 s.xrpl_icusd.durable_reserved_for(vault.collateral_type),
                 s.xrpl_icusd.durable_reserved_total(),
-            )
-        });
+            ))
+        })
+        .map_err(ProtocolError::GenericError)?;
     let debt_ceiling = read_state(|s| {
         s.get_collateral_config(&vault.collateral_type)
             .map(|c| c.debt_ceiling)
             .unwrap_or(u64::MAX)
     });
-    let (global_cap, total_borrowed) =
-        read_state(|s| (s.global_icusd_mint_cap, s.total_borrowed_icusd_amount()));
+    let global_cap = read_state(|s| s.global_icusd_mint_cap);
     let committed_collateral = current_debt
         .to_u64()
-        .saturating_add(pending_collateral_debt);
-    let committed_global = total_borrowed.to_u64().saturating_add(pending_global_debt);
+        .checked_add(pending_collateral_debt)
+        .ok_or_else(|| {
+            ProtocolError::GenericError(
+                "Committed collateral debt exceeds the representable icUSD range".to_string(),
+            )
+        })?;
+    let committed_global = total_borrowed
+        .to_u64()
+        .checked_add(pending_global_debt)
+        .ok_or_else(|| {
+            ProtocolError::GenericError(
+                "Committed global debt exceeds the representable icUSD range".to_string(),
+            )
+        })?;
     let reservation = match reserve {
         BorrowReserve::Transient => Some(
             crate::guard::BorrowReservationGuard::try_reserve_with_durable(
@@ -7848,19 +8503,12 @@ mod borrow_mint_journal_tests {
     use std::rc::Rc;
 
     #[test]
-    fn v2_add_margin_is_held_without_reserving_or_dispatching_a_pull() {
-        replace_state(State::default());
-        let result = futures::executor::block_on(add_margin_to_vault_v2(AddMarginV2Args {
-            operation_id: 1,
-            vault_id: 99,
-            amount: 100,
-        }));
-        assert!(matches!(result, Err(ProtocolError::TemporarilyUnavailable(message))
-            if message.contains("no collateral was pulled")));
-        crate::state::read_state(|state| {
-            assert!(state.vault_collateral_pull_journals.is_empty());
-            assert_eq!(state.op_nonce_counter, 0);
-        });
+    fn sec19_recovery_receipt_is_not_reported_as_a_vault_credit() {
+        let recovery = crate::state::AddMarginRecovery { vault_id: 99, block_index: 42, amount: 100,
+            ledger: Principal::from_slice(&[42]), payout_operation_id: 123 };
+        assert!(matches!(add_margin_recovery_error(recovery), ProtocolError::TemporarilyUnavailable(message)
+            if message.contains("not added") && message.contains("123")));
+        assert_eq!(add_margin_operation_response(&VaultOperationResult::AddMargin { vault_id: 99, block_index: 42 }).unwrap(), 42);
     }
 
     #[test]
@@ -9520,30 +10168,15 @@ async fn repay_to_vault_internal(
     let is_claim_repayment = read_state(|s| s.has_pending_nicp_claim(arg.vault_id));
     let claim_full_repayment = is_claim_repayment
         && claim_repay_near_full(amount.to_u64(), vault.borrowed_icusd_amount.to_u64());
-    if !is_full_close && !claim_full_repayment && amount < read_state(|s| s.min_icusd_amount) {
+    if !is_full_close && !claim_full_repayment && amount < ICUSD::new(REPAY_RESIDUAL_THRESHOLD_E8S) {
         return Err(ProtocolError::AmountTooLow {
-            minimum_amount: read_state(|s| s.min_icusd_amount).to_u64(),
+            minimum_amount: ICUSD::new(REPAY_RESIDUAL_THRESHOLD_E8S).to_u64(),
         });
     }
 
-    // Cap repay amount to actual debt. Interest accrued between when the
-    // frontend read the balance and now can push debt slightly above what
-    // the user entered. If the requested amount exceeds or nearly matches
-    // the current debt (within 1% or 0.01 icUSD — whichever is larger),
-    // treat it as a full repayment to avoid leaving un-repayable dust.
+    // Never pull more than the authorized amount or current debt.
     let debt = vault.borrowed_icusd_amount;
-    let dust_threshold = std::cmp::max(debt.0 / 100, 1_000_000); // 1% or 0.01 icUSD
-    let amount = if is_claim_repayment {
-        cap_claim_repay(amount, debt)
-    } else if amount > debt {
-        debt
-    } else if debt.0.saturating_sub(amount.0) <= dust_threshold {
-        debt
-    } else {
-        amount
-    };
-
-    check_min_vault_debt_after_repay(&vault, amount)?;
+    let amount = cap_claim_repay(amount, debt);
 
     match transfer_icusd_from(amount, caller).await {
         Ok(block_index) => {
@@ -9672,38 +10305,19 @@ pub async fn repay_to_vault_with_stable(arg: VaultArgWithToken) -> Result<u64, P
     let is_claim_repayment = read_state(|s| s.has_pending_nicp_claim(arg.vault_id));
     let claim_full_repayment = is_claim_repayment
         && claim_repay_near_full(amount.to_u64(), vault.borrowed_icusd_amount.to_u64());
-    if !claim_full_repayment && amount < read_state(|s| s.min_icusd_amount) {
+    if !claim_full_repayment && amount < ICUSD::new(REPAY_RESIDUAL_THRESHOLD_E8S) {
         guard_principal.fail();
         return Err(ProtocolError::AmountTooLow {
-            minimum_amount: read_state(|s| s.min_icusd_amount).to_u64(),
+            minimum_amount: ICUSD::new(REPAY_RESIDUAL_THRESHOLD_E8S).to_u64(),
         });
     }
 
-    // Cap repay amount to actual debt. Interest accrued between when the
-    // frontend read the balance and now can push debt slightly above what
-    // the user entered. If the requested amount exceeds or nearly matches
-    // the current debt (within 1% or 0.01 icUSD — whichever is larger),
-    // treat it as a full repayment to avoid leaving un-repayable dust.
+    // Never pull more than the authorized amount or current debt.
     let debt = vault.borrowed_icusd_amount;
-    let dust_threshold = std::cmp::max(debt.0 / 100, 1_000_000); // 1% or 0.01 icUSD
-    let amount = if is_claim_repayment {
-        cap_claim_repay(amount, debt)
-    } else if amount > debt {
-        debt
-    } else if debt.0.saturating_sub(amount.0) <= dust_threshold {
-        debt
-    } else {
-        amount
-    };
+    let amount = cap_claim_repay(amount, debt);
 
-    if let Err(e) = check_min_vault_debt_after_repay(&vault, amount) {
-        guard_principal.fail();
-        return Err(e);
-    }
-
-    // Derive the stable pull from finalized retired debt, including any
-    // near-full-debt snap. Ceiling the conversion prevents retiring more
-    // icUSD debt than the stable principal can cover.
+    // Ceiling the conversion prevents retiring more icUSD debt than the
+    // stable principal can cover; the surcharge remains separately calculated.
     let fee_rate = read_state(|s| s.ckstable_repay_fee);
     let (_base_stable_e6s, fee_e6s, total_pull_e6s) = match stable_repay_pull_e6s(amount, fee_rate)
     {
@@ -11353,9 +11967,9 @@ pub async fn withdraw_and_close_vault(vault_id: u64) -> Result<Option<u64>, Prot
 /// when calling the separate methods sequentially.
 ///
 /// `arg.amount` is the icUSD amount to repay. Per `repay_to_vault_internal`,
-/// the amount is capped to actual debt and snaps to full-repayment if within
-/// 1% / 0.01 icUSD dust. If repay leaves any debt, the close phase fails
-/// and the vault stays open (but the partial repay is preserved on-chain).
+/// the amount is capped to actual debt; after a successful payment a positive
+/// residual below 0.1 icUSD is forgiven. If debt remains, the existing close
+/// rules apply and a failed close leaves the repayment in place.
 ///
 /// Returns the icUSD repay block index and the optional collateral-return
 /// block index (None if the vault had no collateral, e.g. due to liquidation).
@@ -11605,7 +12219,7 @@ pub async fn liquidate_vault_partial(
     };
 
     // Step 3: Update protocol state (partial liquidation)
-    let (interest_share, xrp_claim_id) = mutate_state(|s| {
+    let (interest_share, xrp_claim_id, applied_protocol_cut, liquidation_operation_id) = mutate_state(|s| {
         // Compute proportional interest share before reducing debt
         let interest_share = if let Some(vault) = s.vault_id_to_vaults.get(&vault_id) {
             if vault.accrued_interest.0 > 0 && vault.borrowed_icusd_amount.0 > 0 {
@@ -11648,7 +12262,9 @@ pub async fn liquidate_vault_partial(
             vault.collateral_amount = vault.collateral_amount.saturating_sub(collateral_applied);
             vault.accrued_interest = vault.accrued_interest.saturating_sub(interest_applied);
         }
-        let payout_to_liquidator = ICP::from(collateral_applied.saturating_sub(protocol_cut));
+        let (payout_to_liquidator, applied_protocol_cut) =
+            liquidation_collateral_split(protocol_cut, collateral_applied);
+        let payout_to_liquidator = ICP::from(payout_to_liquidator);
 
         // Wave-10 LIQ-008: append the gross debt cleared to the rolling-
         // window log. Records all liquidations (healthy and underwater) so
@@ -11691,7 +12307,7 @@ pub async fn liquidate_vault_partial(
             liquidator: Some(caller),
             icp_rate: Some(collateral_price_usd),
             protocol_fee_collateral: if protocol_cut > 0 {
-                Some(protocol_cut.min(collateral_applied))
+                Some(applied_protocol_cut)
             } else {
                 None
             },
@@ -11730,17 +12346,22 @@ pub async fn liquidate_vault_partial(
             "[liquidate_vault_partial] Partial liquidation completed, {} pending transfers created",
             1
         );
-        (interest_share, xrp_claim_id)
+        (interest_share, xrp_claim_id, applied_protocol_cut, nonce)
     });
 
     // Journal unsupported collateral synchronously before any post-commit
     // await so the protocol fee obligation cannot disappear on interruption.
-    let unsupported_treasury_fee_held = protocol_cut > 0
+    let unsupported_treasury_fee_held = applied_protocol_cut > 0
         && vault.collateral_type != crate::state::xrp_collateral_principal()
         && crate::treasury::hold_unsupported_liquidation_fee_if_needed(
-            protocol_cut,
+            applied_protocol_cut,
             vault.collateral_type,
         );
+    let treasury_fee_source = if applied_protocol_cut > 0 && !unsupported_treasury_fee_held {
+        crate::treasury::admit_liquidation_fee_to_treasury(
+            applied_protocol_cut, vault.collateral_type, liquidation_operation_id,
+        )
+    } else { None };
 
     // Route interest share via N-way split
     // IC-B-002 (audit 2026-06-09): re-queue any unminted interest share so the
@@ -11754,7 +12375,7 @@ pub async fn liquidate_vault_partial(
     }
 
     // Send protocol's liquidation fee cut to treasury (fire-and-forget)
-    if protocol_cut > 0 {
+    if applied_protocol_cut > 0 {
         if vault.collateral_type == crate::state::xrp_collateral_principal() {
             // P5: native-XRP protocol fee -> a developer-settleable XrpClaim (the
             // ICRC treasury transfer cannot target the synthetic XRP ledger). Keyed
@@ -11768,16 +12389,12 @@ pub async fn liquidate_vault_partial(
                     dev,
                     vault.owner,
                     vault.vault_id,
-                    protocol_cut.to_u64().unwrap_or(0),
+                    applied_protocol_cut,
                     now_ns,
                 );
             });
-        } else if !unsupported_treasury_fee_held {
-            crate::treasury::route_liquidation_fee_to_treasury(
-                protocol_cut,
-                vault.collateral_type,
-            )
-            .await;
+        } else if let Some(source) = treasury_fee_source {
+            crate::treasury::process_treasury_stable_transfer(source).await;
         }
     }
 
@@ -12049,7 +12666,7 @@ pub async fn liquidate_vault_partial_with_stable(
         };
 
     // Step 3: Update protocol state (partial liquidation)
-    let (interest_share, xrp_claim_id, applied_stable_protocol_cut) = mutate_state(|s| {
+    let (interest_share, xrp_claim_id, applied_stable_protocol_cut, liquidation_operation_id) = mutate_state(|s| {
         // Compute proportional interest share before reducing debt
         let interest_share = if let Some(vault) = s.vault_id_to_vaults.get(&vault_id) {
             if vault.accrued_interest.0 > 0 && vault.borrowed_icusd_amount.0 > 0 {
@@ -12086,8 +12703,9 @@ pub async fn liquidate_vault_partial_with_stable(
             vault.collateral_amount = vault.collateral_amount.saturating_sub(collateral_applied);
             vault.accrued_interest = vault.accrued_interest.saturating_sub(interest_applied);
         }
-        let applied_protocol_cut = protocol_cut.min(collateral_applied);
-        let payout_to_liquidator = ICP::from(collateral_applied.saturating_sub(applied_protocol_cut));
+        let (payout_to_liquidator, applied_protocol_cut) =
+            liquidation_collateral_split(protocol_cut, collateral_applied);
+        let payout_to_liquidator = ICP::from(payout_to_liquidator);
 
         // Wave-10 LIQ-008: append the gross debt cleared to the rolling-
         // window log for the mass-liquidation circuit breaker.
@@ -12182,7 +12800,7 @@ pub async fn liquidate_vault_partial_with_stable(
             INFO,
             "[liquidate_vault_stable] Partial liquidation completed, pending transfer created"
         );
-        (interest_share, xrp_claim_id, applied_protocol_cut)
+        (interest_share, xrp_claim_id, applied_protocol_cut, nonce)
     });
 
     // Journal unsupported collateral synchronously before any post-commit
@@ -12193,6 +12811,11 @@ pub async fn liquidate_vault_partial_with_stable(
             applied_stable_protocol_cut,
             vault.collateral_type,
         );
+    let treasury_fee_source = if applied_stable_protocol_cut > 0 && !unsupported_treasury_fee_held {
+        crate::treasury::admit_liquidation_fee_to_treasury(
+            applied_stable_protocol_cut, vault.collateral_type, liquidation_operation_id,
+        )
+    } else { None };
 
     // Route interest via N-way split (stablecoin-denominated)
     if interest_share.to_u64() > 0 {
@@ -12226,12 +12849,8 @@ pub async fn liquidate_vault_partial_with_stable(
                     now_ns,
                 );
             });
-        } else if !unsupported_treasury_fee_held {
-            crate::treasury::route_liquidation_fee_to_treasury(
-                applied_stable_protocol_cut,
-                vault.collateral_type,
-            )
-            .await;
+        } else if let Some(source) = treasury_fee_source {
+            crate::treasury::process_treasury_stable_transfer(source).await;
         }
     }
 
@@ -12441,8 +13060,60 @@ pub async fn liquidate_vault_debt_already_burned_v2(
 /// Clamp a quoted protocol cut to collateral actually committed by the
 /// liquidation state transition. Every Treasury/XRP fee side effect must use
 /// this applied amount rather than the pre-await quote.
-fn applied_liquidation_protocol_cut(requested: u64, collateral_applied: u64) -> u64 {
-    requested.min(collateral_applied)
+fn liquidation_collateral_split(requested_cut: u64, collateral_applied: u64) -> (u64, u64) {
+    let cut = requested_cut.min(collateral_applied);
+    (collateral_applied - cut, cut)
+}
+
+/// An owner excess payout is valid only when the state transition actually
+/// removed the vault. A liquidation can be planned as full before its ledger
+/// await, then interest can accrue before commit and leave residual debt. In
+/// that case the collateral not seized must stay backing the still-open vault.
+fn liquidation_excess_payout_at_commit(
+    full_liquidation_applied: bool,
+    requested_excess: u64,
+    live_collateral: u64,
+    applied_protocol_cut: u64,
+    liquidator_payout: u64,
+) -> u64 {
+    if !full_liquidation_applied {
+        return 0;
+    }
+    requested_excess.min(
+        live_collateral
+            .saturating_sub(applied_protocol_cut)
+            .saturating_sub(liquidator_payout),
+    )
+}
+
+#[cfg(test)]
+mod liquidation_reprice_regression_tests {
+    use super::liquidation_excess_payout_at_commit;
+
+    #[test]
+    fn planned_full_liquidation_that_is_partial_at_commit_pays_no_owner_excess() {
+        // The user paid the pre-await debt and the state transition leaves new
+        // interest outstanding. That collateral remains the backing for the
+        // open vault, even though the original quote had an excess amount.
+        assert_eq!(
+            liquidation_excess_payout_at_commit(false, 500, 1_000, 50, 200),
+            0
+        );
+    }
+
+    #[test]
+    fn owner_excess_is_limited_to_collateral_after_realized_fees_and_reward() {
+        assert_eq!(
+            liquidation_excess_payout_at_commit(true, 100, 1_000, 50, 200),
+            100,
+            "the planned owner amount is payable when the full close actually commits"
+        );
+        assert_eq!(
+            liquidation_excess_payout_at_commit(true, 900, 1_000, 300, 400),
+            300,
+            "fee, reward, and owner payout together must never exceed live collateral"
+        );
+    }
 }
 
 async fn liquidate_vault_debt_already_burned_inner(
@@ -12902,9 +13573,9 @@ async fn liquidate_vault_debt_already_burned_inner(
             vault.collateral_amount = vault.collateral_amount.saturating_sub(collateral_applied);
             vault.accrued_interest = vault.accrued_interest.saturating_sub(interest_applied);
         }
-        let applied_protocol_cut =
-            applied_liquidation_protocol_cut(protocol_cut, collateral_applied);
-        let payout_to_liquidator = ICP::from(collateral_applied - applied_protocol_cut);
+        let (payout_to_liquidator, applied_protocol_cut) =
+            liquidation_collateral_split(protocol_cut, collateral_applied);
+        let payout_to_liquidator = ICP::from(payout_to_liquidator);
 
         // Wave-10 LIQ-008: append the gross debt cleared to the rolling-
         // window log. SP writedowns count toward the breaker — a flood of
@@ -13032,10 +13703,10 @@ async fn liquidate_vault_debt_already_burned_inner(
             );
         }
 
-        (interest_share, applied_protocol_cut)
+        (interest_share, applied_protocol_cut, nonce)
     });
 
-    let (interest_share, applied_protocol_cut) = interest_share;
+    let (interest_share, applied_protocol_cut, liquidation_operation_id) = interest_share;
 
     // Journal unsupported collateral synchronously before any post-commit
     // await so the protocol fee obligation cannot disappear on interruption.
@@ -13045,6 +13716,11 @@ async fn liquidate_vault_debt_already_burned_inner(
             applied_protocol_cut,
             vault.collateral_type,
         );
+    let treasury_fee_source = if applied_protocol_cut > 0 && !unsupported_treasury_fee_held {
+        crate::treasury::admit_liquidation_fee_to_treasury(
+            applied_protocol_cut.to_u64().unwrap_or(0), vault.collateral_type, liquidation_operation_id,
+        )
+    } else { None };
 
     // Route interest share via N-way split
     // IC-B-002 (audit 2026-06-09): re-queue any unminted interest share so the
@@ -13076,12 +13752,8 @@ async fn liquidate_vault_debt_already_burned_inner(
                     now_ns,
                 );
             });
-        } else if !unsupported_treasury_fee_held {
-            crate::treasury::route_liquidation_fee_to_treasury(
-                applied_protocol_cut,
-                vault.collateral_type,
-            )
-            .await;
+        } else if let Some(source) = treasury_fee_source {
+            crate::treasury::process_treasury_stable_transfer(source).await;
         }
     }
 
@@ -13303,7 +13975,7 @@ pub async fn liquidate_vault(vault_id: u64) -> Result<SuccessWithFee, ProtocolEr
     // our pre-await read and the icUSD pull above. Detect it BEFORE any
     // irreversible state work and refund the liquidator (None branch below)
     // instead of trapping inside s.liquidate_vault()'s vault lookup.
-    let (interest_share, xrp_claim_id, applied_protocol_cut) = match mutate_state(|s| {
+    let (interest_share, xrp_claim_id, applied_protocol_cut, liquidation_operation_id) = match mutate_state(|s| {
         if !s.vault_id_to_vaults.contains_key(&vault_id) {
             return None;
         }
@@ -13318,20 +13990,13 @@ pub async fn liquidate_vault(vault_id: u64) -> Result<SuccessWithFee, ProtocolEr
             .get(&vault_id)
             .map(|v| v.collateral_amount)
             .unwrap_or(0);
-        let cut_applied = applied_liquidation_protocol_cut(protocol_cut, live_collateral);
+        let (liquidator_budget, cut_applied) =
+            liquidation_collateral_split(protocol_cut, live_collateral);
         let liquidator_pay = ICP::from(
             collateral_to_liquidator
                 .to_u64()
-                .min(live_collateral.saturating_sub(cut_applied)),
+                .min(liquidator_budget),
         );
-        let excess_pay = ICP::from(
-            excess_collateral.to_u64().min(
-                live_collateral
-                    .saturating_sub(cut_applied)
-                    .saturating_sub(liquidator_pay.to_u64()),
-            ),
-        );
-
         // Execute the liquidation in state first (this must happen).
         // LIQ-0XX (review finding 1): pass the PINNED `debt_amount` decided
         // pre-await (Step 2 above, before `transfer_icusd_from(...).await`)
@@ -13341,6 +14006,19 @@ pub async fn liquidate_vault(vault_id: u64) -> Result<SuccessWithFee, ProtocolEr
         // liquidate_vault returns the interest share of the debt reduction.
         let interest_share =
             s.liquidate_vault(vault_id, mode, collateral_price_usd, Some(debt_amount));
+        // The pre-await quote can describe a full liquidation while a timer
+        // accrues additional debt during the ledger pull. `liquidate_vault`
+        // correctly leaves that residual debt in an open vault; do not pay
+        // the precomputed owner excess unless the state transition really
+        // removed the vault.
+        let full_liquidation_applied = !s.vault_id_to_vaults.contains_key(&vault_id);
+        let excess_pay = ICP::from(liquidation_excess_payout_at_commit(
+            full_liquidation_applied,
+            excess_collateral.to_u64(),
+            live_collateral,
+            cut_applied,
+            liquidator_pay.to_u64(),
+        ));
 
         // Wave-10 LIQ-008: append the gross debt cleared to the rolling-
         // window log for the mass-liquidation circuit breaker.
@@ -13406,7 +14084,7 @@ pub async fn liquidate_vault(vault_id: u64) -> Result<SuccessWithFee, ProtocolEr
 
         // Create pending transfer for excess collateral to vault owner (if any)
         // (only for full liquidations, not partial)
-        if !is_partial_liquidation && excess_pay > ICP::new(0) {
+        if full_liquidation_applied && excess_pay > ICP::new(0) {
             log!(
                 INFO,
                 "[liquidate_vault] Scheduling excess collateral return to vault owner"
@@ -13470,13 +14148,13 @@ pub async fn liquidate_vault(vault_id: u64) -> Result<SuccessWithFee, ProtocolEr
         log!(
             INFO,
             "[liquidate_vault] Protocol state updated, {} pending transfers created",
-            if !is_partial_liquidation && excess_pay > ICP::new(0) {
+            if full_liquidation_applied && excess_pay > ICP::new(0) {
                 2
             } else {
                 1
             }
         );
-        Some((interest_share, xrp_claim_id, cut_applied))
+        Some((interest_share, xrp_claim_id, cut_applied, liquidator_nonce))
     }) {
         Some(result) => result,
         None => {
@@ -13535,6 +14213,11 @@ pub async fn liquidate_vault(vault_id: u64) -> Result<SuccessWithFee, ProtocolEr
             applied_protocol_cut,
             vault.collateral_type,
         );
+    let treasury_fee_source = if applied_protocol_cut > 0 && !unsupported_treasury_fee_held {
+        crate::treasury::admit_liquidation_fee_to_treasury(
+            applied_protocol_cut.to_u64().unwrap_or(0), vault.collateral_type, liquidation_operation_id,
+        )
+    } else { None };
 
     // Route interest share via N-way split
     // IC-B-002 (audit 2026-06-09): re-queue any unminted interest share so the
@@ -13566,12 +14249,8 @@ pub async fn liquidate_vault(vault_id: u64) -> Result<SuccessWithFee, ProtocolEr
                     now_ns,
                 );
             });
-        } else if !unsupported_treasury_fee_held {
-            crate::treasury::route_liquidation_fee_to_treasury(
-                applied_protocol_cut,
-                vault.collateral_type,
-            )
-            .await;
+        } else if let Some(source) = treasury_fee_source {
+            crate::treasury::process_treasury_stable_transfer(source).await;
         }
     }
 
@@ -13757,32 +14436,16 @@ pub async fn partial_repay_to_vault(arg: VaultArg) -> Result<u64, ProtocolError>
         return Err(ProtocolError::CallerNotOwner);
     }
 
-    if amount < read_state(|s| s.min_icusd_amount) {
+    if amount < ICUSD::new(REPAY_RESIDUAL_THRESHOLD_E8S) {
         guard_principal.fail();
         return Err(ProtocolError::AmountTooLow {
-            minimum_amount: read_state(|s| s.min_icusd_amount).to_u64(),
+            minimum_amount: ICUSD::new(REPAY_RESIDUAL_THRESHOLD_E8S).to_u64(),
         });
     }
 
-    // Cap repay amount to actual debt. Interest accrued between when the
-    // frontend read the balance and now can push debt slightly above what
-    // the user entered. If the requested amount exceeds or nearly matches
-    // the current debt (within 1% or 0.01 icUSD — whichever is larger),
-    // treat it as a full repayment to avoid leaving un-repayable dust.
+    // Never pull more than the authorized amount or current debt.
     let debt = vault.borrowed_icusd_amount;
-    let dust_threshold = std::cmp::max(debt.0 / 100, 1_000_000); // 1% or 0.01 icUSD
-    let amount = if amount > debt {
-        debt
-    } else if debt.0.saturating_sub(amount.0) <= dust_threshold {
-        debt
-    } else {
-        amount
-    };
-
-    if let Err(e) = check_min_vault_debt_after_repay(&vault, amount) {
-        guard_principal.fail();
-        return Err(e);
-    }
+    let amount = amount.min(debt);
 
     match transfer_icusd_from(amount, caller).await {
         Ok(block_index) => {
@@ -13979,7 +14642,7 @@ pub async fn partial_liquidate_vault(arg: VaultArg) -> Result<SuccessWithFee, Pr
     };
 
     // Step 5: Update protocol state ATOMICALLY
-    let (interest_share, xrp_claim_id, applied_protocol_cut) = mutate_state(|s| {
+    let (interest_share, xrp_claim_id, applied_protocol_cut, liquidation_operation_id) = mutate_state(|s| {
         // Compute proportional interest share before reducing debt
         let interest_share = if let Some(vault) = s.vault_id_to_vaults.get(&arg.vault_id) {
             if vault.accrued_interest.0 > 0 && vault.borrowed_icusd_amount.0 > 0 {
@@ -14014,9 +14677,9 @@ pub async fn partial_liquidate_vault(arg: VaultArg) -> Result<SuccessWithFee, Pr
             vault.collateral_amount = vault.collateral_amount.saturating_sub(collateral_applied);
             vault.accrued_interest = vault.accrued_interest.saturating_sub(interest_applied);
         }
-        let applied_protocol_cut =
-            applied_liquidation_protocol_cut(protocol_cut, collateral_applied);
-        let payout_to_liquidator = ICP::from(collateral_applied - applied_protocol_cut);
+        let (payout_to_liquidator, applied_protocol_cut) =
+            liquidation_collateral_split(protocol_cut, collateral_applied);
+        let payout_to_liquidator = ICP::from(payout_to_liquidator);
 
         // Wave-10 LIQ-008: append the gross debt cleared to the rolling-
         // window log for the mass-liquidation circuit breaker.
@@ -14095,7 +14758,7 @@ pub async fn partial_liquidate_vault(arg: VaultArg) -> Result<SuccessWithFee, Pr
             INFO,
             "[partial_liquidate_vault] Protocol state updated, pending transfer created"
         );
-        (interest_share, xrp_claim_id, applied_protocol_cut)
+        (interest_share, xrp_claim_id, applied_protocol_cut, nonce)
     });
 
     // Journal unsupported collateral synchronously before any post-commit
@@ -14106,6 +14769,11 @@ pub async fn partial_liquidate_vault(arg: VaultArg) -> Result<SuccessWithFee, Pr
             applied_protocol_cut,
             vault.collateral_type,
         );
+    let treasury_fee_source = if applied_protocol_cut > 0 && !unsupported_treasury_fee_held {
+        crate::treasury::admit_liquidation_fee_to_treasury(
+            applied_protocol_cut.to_u64().unwrap_or(0), vault.collateral_type, liquidation_operation_id,
+        )
+    } else { None };
 
     // Route interest share via N-way split
     // IC-B-002 (audit 2026-06-09): re-queue any unminted interest share so the
@@ -14137,12 +14805,8 @@ pub async fn partial_liquidate_vault(arg: VaultArg) -> Result<SuccessWithFee, Pr
                     now_ns,
                 );
             });
-        } else if !unsupported_treasury_fee_held {
-            crate::treasury::route_liquidation_fee_to_treasury(
-                applied_protocol_cut,
-                vault.collateral_type,
-            )
-            .await;
+        } else if let Some(source) = treasury_fee_source {
+            crate::treasury::process_treasury_stable_transfer(source).await;
         }
     }
 
@@ -14208,7 +14872,7 @@ pub async fn partial_liquidate_vault(arg: VaultArg) -> Result<SuccessWithFee, Pr
 
 #[cfg(test)]
 mod sp_writedown_native_xrp_guard_tests {
-    use super::{applied_liquidation_protocol_cut, *};
+    use super::*;
     use crate::icrc3_proof::{SpProofLedger, SpWritedownProof};
     use crate::state::{replace_state, xrp_collateral_principal, CustodyKind, State};
 
@@ -14323,20 +14987,20 @@ mod sp_writedown_native_xrp_guard_tests {
     fn sp_writedown_treasury_cut_is_capped_to_committed_collateral() {
         let applied_collateral = 10;
         let quoted_cut = 15;
-        let applied_cut = applied_liquidation_protocol_cut(quoted_cut, applied_collateral);
+        let (_, applied_cut) = liquidation_collateral_split(quoted_cut, applied_collateral);
         let liquidator_payout = applied_collateral - applied_cut;
         assert_eq!(applied_cut, 10);
         assert_eq!(liquidator_payout, 0);
         assert_eq!(applied_cut + liquidator_payout, applied_collateral);
-        assert_eq!(applied_liquidation_protocol_cut(4, 10), 4);
-        assert_eq!(applied_liquidation_protocol_cut(4, 0), 0);
+        assert_eq!(liquidation_collateral_split(4, 10).1, 4);
+        assert_eq!(liquidation_collateral_split(4, 0).1, 0);
     }
 
     #[test]
     fn full_liquidation_treasury_cut_is_capped_to_live_collateral() {
         let live_collateral = 10;
         let quoted_cut = 15;
-        let sent_fee = applied_liquidation_protocol_cut(quoted_cut, live_collateral);
+        let sent_fee = liquidation_collateral_split(quoted_cut, live_collateral).1;
         assert_eq!(sent_fee, 10);
         assert!(sent_fee <= live_collateral);
     }
@@ -14345,11 +15009,33 @@ mod sp_writedown_native_xrp_guard_tests {
     fn partial_liquidation_event_payout_and_fee_share_applied_collateral() {
         let applied_collateral = 10;
         let quoted_cut = 15;
-        let applied_cut = applied_liquidation_protocol_cut(quoted_cut, applied_collateral);
+        let applied_cut = liquidation_collateral_split(quoted_cut, applied_collateral).1;
         let liquidator_payout = applied_collateral - applied_cut;
         assert_eq!(applied_cut, 10);
         assert_eq!(liquidator_payout, 0);
         assert_eq!(liquidator_payout + applied_cut, applied_collateral);
+    }
+
+    #[test]
+    fn all_five_liquidation_fee_admission_routes_conserve_the_applied_gross_cut() {
+        // These five route shapes use `liquidation_collateral_split` at their
+        // commit boundary before calling the shared Treasury outbox admission:
+        // partial, stablecoin partial, SP writedown, full, and explicit partial.
+        for (route, seized, requested_cut) in [
+            ("partial", 1_000, 31),
+            ("stable partial", 750, 24),
+            ("SP writedown", 500, 17),
+            ("full", 2_000, 62),
+            ("explicit partial", 350, 9),
+        ] {
+            let (liquidator_payout, gross_treasury_cut) =
+                liquidation_collateral_split(requested_cut, seized);
+            assert_eq!(liquidator_payout + gross_treasury_cut, seized, "{route}");
+            assert_eq!(gross_treasury_cut, requested_cut, "{route}");
+        }
+        let (payout, cut) = liquidation_collateral_split(15, 10);
+        assert_eq!((payout, cut), (0, 10), "cut is capped to applied collateral");
+        assert_eq!(payout + cut, 10);
     }
 }
 

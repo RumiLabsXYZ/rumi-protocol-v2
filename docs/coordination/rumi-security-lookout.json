@@ -1,11 +1,24 @@
 {
   "cards": [
     {
+      "id": "SEC-20",
+      "state": "In progress",
+      "owner": "Ellis source/integration/independent verification; Dorian coordinated publisher",
+      "scope": "Restore recovery menu and manual-queue availability after canonical frontend regression",
+      "evidenceText": "Currentpublic1794779370215 root0.CKx57ZA5.js hash99bf0829 contains old genericOISYcard/button and no menu label; canonicalPR666f72/main9b omitted priorSEC20/21 lineage. Restoring3frontendcomponents/currentcanonicalbase, retaining entirePR666 Banner script and all session-bound refreshguards. Wallet andmanualqueuecomponents matchpreviouslyapprovede7; publicclaimquery only, no backend/funds. Redreproduction;39tests/7suites, twofinalcombinedreviews, connectedmockdesktop/mobilePASS. ExistingfrontendCI now includesrecovery/queue regressions. CanonicalPR/CI/merge then one coordinatedasset-onlypublication and independentservedreadback next. Broadersecurityclosure/holds remainclosed/preserved.",
+      "evidenceLinks": [
+        {
+          "title": "Source diagnosis, restoration and publication boundary",
+          "url": "https://github.com/RumiLabsXYZ/rumi-protocol-v2/blob/codex/recovery-menu-regression-20261115/docs/operations/recovery-menu-regression-20261115.md"
+        }
+      ]
+    },
+    {
       "id": "SEC-06",
-      "state": "Review",
+      "state": "Done",
       "owner": "Bram",
-      "scope": "Prepare vault 158 liquidation recovery without executing it",
-      "evidenceText": "The exact candidate pinned by merged PR #618 is installed: module SHA-256 db8931273a83bb3dfbd8c516b85808b24ad5bd9daed0df9f7265b440658fe098. Readback confirmed the bot is running but processing remains paused, its recovery configuration is readable, vault 158 is still a generation-1 PaymentShortfall claim, and no recovery, payment journal, or treasury intent was created. The upgrade-only step is complete. Recovery preparation, execution, reconciliation, unpause, and funds remain held for separate authority.",
+      "scope": "Verify vault 158 liquidation recovery settlement",
+      "evidenceText": "The upgraded bot reports vault 158 recovery as TreasurySettled with durable swap, payment, and Treasury receipts. Its backend, Treasury, ICP-ledger, and ckUSDC-ledger configuration was read back; claim and payment journals and backend active claims are empty. Normal processing resumed only after those checks.",
       "evidenceLinks": [
         {
           "title": "Vault 158 recovery PR",
@@ -19,10 +32,10 @@
     },
     {
       "id": "SEC-01",
-      "state": "Review",
+      "state": "Done",
       "owner": "Bram",
       "scope": "Verify Stability Pool recovery and current rails",
-      "evidenceText": "Public read-only production checks show the pool open and consistent, accepting interest receipts, with no public pending refund, unallocated-interest, chain-absorb, or active 3USD-conversion queue. Authorized readback shows recovery at 237 of 237 packets and an empty backend Treasury recovery page. Management status reports the pool running with module SHA-256 a2a042ecff6f934cf25f797fa08d0984d84ab8e28f954e50f3582f54a331298f, superseding the stale October hash in the public dashboard. No examined retained release artifact binds that current hash to source, so PR #623 deployment is unproved either way. Preserve that limitation; do not build or install merely to attribute it.",
+      "evidenceText": "The PR #666 dependency-refresh candidate SHA-256 d8385398e5b92ca26b029b6b76ab78d634f40ced65d1f0af5b991591332329e9 is installed and running. The pool remained open and internally consistent with 13 depositors, preserved deposit and interest totals, all 237 staged interest packets credited, and empty queried recovery queues.",
       "evidenceLinks": [
         {
           "title": "Stability Pool rails PR",
@@ -36,11 +49,16 @@
     },
     {
       "id": "SEC-02",
-      "state": "In progress",
+      "state": "Done",
       "owner": "Bram",
       "scope": "Reconcile accepted security findings",
-      "evidenceText": "Compare the prior audits and later fixes with current main and live modules. Track source, deployment, and historical obligations separately.",
-      "evidenceLinks": []
+      "evidenceText": "A private row-level matrix covers CL-01 through CL-17 and all 25 September IDs. PRs #652 through #662 and #666 are merged. Backend, bot, Stability Pool, AMM and Analytics run the PR #666 dependency-refresh candidates with preserved state readbacks. The wallet-session frontend is published after 1,740 tests and the production build. Remaining limitations are explicitly classified rather than treated as active-path blockers: partial Points source-to-build provenance, one held legacy archive-proof case, 60 preserved Treasury tombstones, and unexecuted real-provider wallet assurance.",
+      "evidenceLinks": [
+        {
+          "title": "Public security closure status",
+          "url": "https://rumiprotocol.com/security/remediation-closure-2026-11-15"
+        }
+      ]
     },
     {
       "id": "SEC-03",
@@ -57,22 +75,34 @@
     },
     {
       "id": "SEC-04",
-      "state": "Review",
+      "state": "Done",
       "owner": "Bram",
       "scope": "Check 3pool payout and archive recovery",
-      "evidenceText": "Verify exact receipt proof and pending payout identities. Keep ambiguous outcomes held until positive evidence or a safe recovery route is shown.",
+      "evidenceText": "A November 15 readback shows the source-bound October 23 3pool release running with zero pending claims and 561 retained donation receipts. No unprivileged path chooses the configured ledger or its advertised archive; the generic helper's residual assumption is trusted-ledger/archive hardening, not an active remote exploit. The safe disposition is to keep the separate legacy ambiguity held until positive authenticated evidence or a reviewed recovery route exists.",
       "evidenceLinks": []
     },
     {
       "id": "SEC-05",
-      "state": "Blocked",
+      "state": "Done",
       "owner": "Bram",
       "scope": "Refresh release and public security status",
-      "evidenceText": "Waiting for current live readback and finding closure evidence. Any public update must state verified production status without private exploit detail.",
+      "evidenceText": "PR #669 merged and the asset-only homepage sync published the final all-five-installed closure update. The served version token and the security index, closure page, and static report hashes exactly match the reviewed build. The asset-canister Wasm and controllers were preserved.",
       "evidenceLinks": [
         {
-          "title": "Public security status",
-          "url": "https://rumiprotocol.com/security/october-2026"
+          "title": "Public security closure status",
+          "url": "https://rumiprotocol.com/security/remediation-closure-2026-11-15"
+        },
+        {
+          "title": "Security closure status PR #663",
+          "url": "https://github.com/RumiLabsXYZ/rumi-protocol-v2/pull/663"
+        },
+        {
+          "title": "Current rollout status PR #667",
+          "url": "https://github.com/RumiLabsXYZ/rumi-protocol-v2/pull/667"
+        },
+        {
+          "title": "Final closure status PR #669",
+          "url": "https://github.com/RumiLabsXYZ/rumi-protocol-v2/pull/669"
         }
       ]
     },

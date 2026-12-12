@@ -23,8 +23,14 @@ export interface VaultOperationResult {
   error?: string;
   blockIndex?: number;
   feePaid?: number;
+  /** Exact native XRP claim ID from the collateral-return leg of a withdrawal or liquidation. */
   xrpClaimId?: string;
   message?: string;
+  /** Confirmed top-up retained as a recovery liability; never a credited deposit or refund delivery. */
+  collateralRecovery?: {
+    vaultId: string; blockIndex: string; amountRaw: string;
+    ledger: string; payoutOperationId: string;
+  };
   /**
    * The icUSD debt the backend actually cleared (human icUSD), when the
    * backend populates `debt_liquidated_e8s` on this result. Authoritative —
@@ -44,6 +50,12 @@ export interface VaultOperationResult {
   redemption?: QueuedRedemptionReceipt;
   /** The signer returned no result even though the icUSD debit was observed. */
   ambiguous?: boolean;
+  /**
+   * A bound repayment reached the ledger approval dispatch before failing or
+   * noticing a stale wallet session. The allowance may have changed even when
+   * the backend repayment itself was never dispatched.
+   */
+  approvalMayHaveMutated?: boolean;
 }
 
 export interface QueuedRedemptionReceipt {

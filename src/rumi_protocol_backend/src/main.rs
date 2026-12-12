@@ -798,6 +798,7 @@ fn register_conflux_hot_wallet_refresh_timer() {
 }
 
 fn setup_timers() {
+    rumi_protocol_backend::nicp_redemption::adoption::register_timer();
     // ── Immediate price fetch (fire on the very next execution round) ───────
     // Prices are ephemeral and not stored as events, so after an upgrade
     // the collateral configs have stale or missing prices.  An immediate
@@ -6895,10 +6896,36 @@ fn ack_vault_operation(arg: rumi_protocol_backend::vault::VaultOperationIdArg) -
     if caller == Principal::anonymous() {
         return Err(ProtocolError::GenericError("anonymous caller cannot ACK a vault operation".into()));
     }
-    mutate_state(|s| s.acknowledge_vault_operation(caller, arg.operation_id))
-        .map_err(ProtocolError::GenericError)
+    mutate_state(|s| {
+        let add_margin = s.vault_collateral_pull_journals.get(&caller).is_some_and(|j|
+            j.operation_id == arg.operation_id && matches!(j.request,
+                rumi_protocol_backend::state::VaultCollateralPullRequest::AddMargin { .. }));
+        if add_margin {
+            rumi_protocol_backend::event::record_vault_add_margin_acknowledged(s, caller, arg.operation_id)
+        } else { s.acknowledge_vault_operation(caller, arg.operation_id) }
+    }).map_err(ProtocolError::GenericError)
 }
 
+/// Cancellation is a synchronous caller-owned sequence fence. Do not acquire
+/// GuardPrincipal: the delayed original request can hold it during preflight.
+#[candid_method(update)]
+#[update]
+fn cancel_vault_operation(
+    arg: rumi_protocol_backend::vault::VaultOperationCancelArg,
+) -> Result<u64, ProtocolError> {
+    let caller = ic_cdk::caller();
+    if caller == Principal::anonymous() {
+        return Err(ProtocolError::AnonymousCallerNotAllowed);
+    }
+    check_postcondition(mutate_state(|state| {
+        rumi_protocol_backend::event::record_vault_operation_cancelled(
+            state,
+            caller,
+            arg.operation_id,
+            arg.request,
+        )
+    }))
+}
 /// Positive-only recovery for an ambiguous collateral transfer_from. The
 /// ledger-global block index is a candidate; the backend fetches and checks
 /// the direct block against the authenticated caller's pinned journal.
@@ -6966,24 +6993,13 @@ async fn add_margin_to_vault(arg: VaultArg) -> Result<u64, ProtocolError> {
 #[candid_method(update)]
 #[update]
 async fn add_margin_to_vault_v2(args: rumi_protocol_backend::vault::AddMarginV2Args) -> Result<u64, ProtocolError> {
-    let _ = args;
-    Err(ProtocolError::TemporarilyUnavailable(
-        "operation-ID add-margin is held pending a safe recovery path; no collateral was pulled".into(),
-    ))
-}
-
-#[cfg(test)]
-#[test]
-fn add_margin_v2_wrapper_fails_before_canister_validation() {
-    let result = futures::executor::block_on(add_margin_to_vault_v2(
-        rumi_protocol_backend::vault::AddMarginV2Args {
-            operation_id: 1,
-            vault_id: 99,
-            amount: 100,
-        },
-    ));
-    assert!(matches!(result, Err(ProtocolError::TemporarilyUnavailable(message))
-        if message.contains("no collateral was pulled")));
+    let caller = ic_cdk::api::caller();
+    if has_recoverable_vault_operation(caller, args.operation_id) {
+        validate_authenticated_not_frozen()?;
+    } else {
+        validate_call().await?;
+    }
+    check_postcondition(rumi_protocol_backend::vault::add_margin_to_vault_v2(args).await)
 }
 
 // ─── Push-deposit endpoints (Oisy wallet integration) ───
@@ -7713,6 +7729,26 @@ async fn refund_stability_pool_burn(
 ) -> Result<rumi_protocol_backend::sp_burn_refund::SpBurnRefundReceipt, ProtocolError> {
     rumi_protocol_backend::sp_burn_refund::refund_stability_pool_burn(vault_id, amount_e8s, proof)
         .await
+}
+
+/// Persist the exact protocol-funded compensation identity for one eligible
+/// legacy SP intent. The configured pool and its saved intent determine the
+/// ledger, destination, and amount; callers cannot select a funding tuple.
+#[update]
+#[candid_method(update)]
+async fn prepare_legacy_sp_burn_compensation(
+    vault_id: u64,
+) -> Result<rumi_protocol_backend::state::LegacySpBurnCompensationIdentity, ProtocolError> {
+    rumi_protocol_backend::sp_legacy_burn_compensation::prepare(vault_id).await
+}
+
+/// Make the one exact protocol mint attempt saved by
+/// `prepare_legacy_sp_burn_compensation`. Unresolved outcomes remain held and
+/// are never resent under a new identity.
+#[update]
+#[candid_method(update)]
+async fn execute_legacy_sp_burn_compensation(vault_id: u64) -> Result<u64, ProtocolError> {
+    rumi_protocol_backend::sp_legacy_burn_compensation::execute(vault_id).await
 }
 
 /// Read the exact persisted result for a native-XRP absorb recovery attempt.
@@ -10468,16 +10504,48 @@ async fn stability_pool_settle_xrp_claim(
     )
 }
 
-/// XRP-006: owner cleanup for an abandoned native-XRP open. The vault layer
-/// verifies live XRPL state and removes the pending entry only if it is unfunded.
+/// XRP-006: owner cancellation verifies live XRPL state and marks the open as a
+/// recoverable tombstone; the original owner/address binding is never deleted.
 #[update]
 async fn cancel_xrp_pending_open(vault_id: u64) -> Result<(), ProtocolError> {
     validate_call().await?;
     check_postcondition(rumi_protocol_backend::vault::cancel_xrp_pending_open(vault_id).await)
 }
 
-/// XRP-006: developer cleanup for abandoned native-XRP opens. This is also
-/// unfunded-only; funded custody addresses remain confirmable by their owners.
+/// Grant a one-time permit for a principal to open one new native-XRP vault.
+/// Public permissionless XRP opens remain disabled until a scarce-cost admission
+/// design exists.
+#[candid_method(update)]
+#[update]
+async fn grant_xrp_open_permit(principal: Principal) -> Result<bool, ProtocolError> {
+    validate_call().await?;
+    check_postcondition(rumi_protocol_backend::vault::grant_xrp_open_permit(principal))
+}
+
+/// Revoke a principal's unused XRP open permit and any in-flight reservation.
+#[candid_method(update)]
+#[update]
+async fn revoke_xrp_open_permit(principal: Principal) -> Result<bool, ProtocolError> {
+    validate_call().await?;
+    check_postcondition(rumi_protocol_backend::vault::revoke_xrp_open_permit(principal))
+}
+
+/// Developer readback for the current XRP open permit allowlist.
+#[candid_method(query)]
+#[query]
+fn get_xrp_open_permits() -> Result<Vec<Principal>, ProtocolError> {
+    rumi_protocol_backend::vault::get_xrp_open_permits()
+}
+
+/// Caller readback for their own one-time XRP open permit.
+#[candid_method(query)]
+#[query]
+fn get_my_xrp_open_permit() -> bool {
+    rumi_protocol_backend::vault::get_my_xrp_open_permit()
+}
+
+/// XRP-006: developer cleanup marks an abandoned native-XRP open as a durable
+/// tombstone. The original custody binding remains confirmable by its owner.
 #[update]
 async fn sweep_xrp_pending_open(vault_id: u64) -> Result<(), ProtocolError> {
     validate_call().await?;
@@ -10893,6 +10961,187 @@ struct PendingPayoutPage {
     next_cursor: Option<u128>,
 }
 
+#[derive(CandidType, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+enum OperatorPayoutRecoveryStatus {
+    HistoryScanInProgress,
+    RearmedAndAttempted,
+    Settled,
+    HeldAmbiguous,
+    HeldForManualReview,
+    HeldWithoutAbsenceProof,
+    HeldUnsupportedOrLegacy,
+    NotHeld,
+}
+
+#[cfg(test)]
+mod operator_payout_recovery_status_tests {
+    use super::{
+        is_configured_payout_recovery_operator, operator_payout_recovery_status,
+        OperatorPayoutRecoveryStatus,
+    };
+    use candid::Principal;
+    use rumi_protocol_backend::numeric::ICP;
+    use rumi_protocol_backend::state::{PendingMarginTransfer, PendingPayoutKind};
+
+    fn row() -> PendingMarginTransfer {
+        PendingMarginTransfer {
+            vault_id: 1,
+            operation_id: 2,
+            payout_kind: PendingPayoutKind::Margin,
+            owner: Principal::from_slice(&[3]),
+            margin: ICP::new(100),
+            collateral_type: Principal::from_slice(&[4]),
+            retry_count: rumi_protocol_backend::MAX_PENDING_RETRIES,
+            op_nonce: 5,
+            ledger: Some(Principal::from_slice(&[4])),
+            transfer_amount_raw: Some(90),
+            held_for_manual_retry: true,
+            reconciliation_required: false,
+            in_flight: false,
+            too_old_confirmed: false,
+            history_start_index: Some(10),
+            rearm_schema_version: 1,
+            history_scan: None,
+            history_candidate_seen: false,
+            no_effect_proof: None,
+            history_log_length: None,
+            history_cursor: 0,
+            min_net_collateral_raw: None,
+        }
+    }
+
+    #[test]
+    fn capped_typed_no_effect_is_explicitly_held_without_resend_or_payment_claim() {
+        assert_eq!(
+            operator_payout_recovery_status(&row()),
+            OperatorPayoutRecoveryStatus::HeldWithoutAbsenceProof,
+        );
+    }
+
+    #[test]
+    fn ambiguous_outcome_stays_held_and_is_not_misreported_as_no_effect() {
+        let mut row = row();
+        row.reconciliation_required = true;
+        assert_eq!(
+            operator_payout_recovery_status(&row),
+            OperatorPayoutRecoveryStatus::HeldAmbiguous,
+        );
+    }
+
+    #[test]
+    fn operator_endpoint_rejects_non_developer_and_anonymous_callers() {
+        let developer = Principal::from_slice(&[9]);
+        let pool = Principal::from_slice(&[2]);
+        let bot = Principal::from_slice(&[3]);
+        let user = Principal::from_slice(&[5]);
+        assert!(is_configured_payout_recovery_operator(
+            developer, pool, developer, Some(pool), Some(bot),
+        ));
+        assert!(is_configured_payout_recovery_operator(
+            developer, bot, developer, Some(pool), Some(bot),
+        ));
+        assert!(!is_configured_payout_recovery_operator(
+            developer, user, developer, Some(pool), Some(bot),
+        ));
+        assert!(
+            rumi_protocol_backend::payout_history::recovery_actor_authorized(
+                user, user, developer, Some(pool), Some(bot),
+            ),
+            "ordinary owner self-recovery remains available through the owner path"
+        );
+        assert!(!is_configured_payout_recovery_operator(
+            pool, pool, developer, Some(pool), Some(bot),
+        ), "the operator endpoint never inherits owner-self authorization");
+        assert!(!is_configured_payout_recovery_operator(
+            developer, developer, developer, Some(pool), Some(bot),
+        ), "developer identity is insufficient when it is not a registered payout owner");
+        assert!(!is_configured_payout_recovery_operator(
+            Principal::from_slice(&[10]),
+            pool,
+            developer,
+            Some(pool),
+            Some(bot),
+        ));
+        assert!(!is_configured_payout_recovery_operator(
+            Principal::anonymous(),
+            pool,
+            developer,
+            Some(pool),
+            Some(bot),
+        ));
+    }
+
+    #[test]
+    fn operator_authorization_uses_current_canister_and_developer_configuration() {
+        let developer = Principal::from_slice(&[9]);
+        let pool = Principal::from_slice(&[2]);
+        let bot = Principal::from_slice(&[3]);
+        assert!(is_configured_payout_recovery_operator(
+            developer, pool, developer, Some(pool), Some(bot),
+        ));
+        assert!(is_configured_payout_recovery_operator(
+            developer, bot, developer, Some(pool), Some(bot),
+        ));
+        assert!(!is_configured_payout_recovery_operator(
+            developer,
+            pool,
+            developer,
+            Some(Principal::from_slice(&[6])),
+            Some(bot),
+        ), "a changed Stability Pool registration revokes recovery");
+        assert!(!is_configured_payout_recovery_operator(
+            developer,
+            bot,
+            developer,
+            Some(pool),
+            Some(Principal::from_slice(&[6])),
+        ), "a changed bot registration revokes recovery");
+        assert!(!is_configured_payout_recovery_operator(
+            developer,
+            pool,
+            Principal::from_slice(&[8]),
+            Some(pool),
+            Some(bot),
+        ), "a changed developer registration revokes recovery");
+    }
+}
+
+fn operator_payout_recovery_status(
+    transfer: &rumi_protocol_backend::state::PendingMarginTransfer,
+) -> OperatorPayoutRecoveryStatus {
+    if transfer.too_old_confirmed {
+        OperatorPayoutRecoveryStatus::HistoryScanInProgress
+    } else if transfer.reconciliation_required {
+        OperatorPayoutRecoveryStatus::HeldAmbiguous
+    } else if transfer.held_for_manual_retry
+        && transfer.retry_count >= rumi_protocol_backend::MAX_PENDING_RETRIES
+    {
+        // A retry cap is not proof the ledger did nothing. Keep this liability
+        // held and do not assign a new nonce or dispatch another transfer.
+        OperatorPayoutRecoveryStatus::HeldWithoutAbsenceProof
+    } else if transfer.held_for_manual_retry {
+        OperatorPayoutRecoveryStatus::HeldUnsupportedOrLegacy
+    } else {
+        OperatorPayoutRecoveryStatus::NotHeld
+    }
+}
+
+fn is_configured_payout_recovery_operator(
+    caller: Principal,
+    owner: Principal,
+    developer: Principal,
+    stability_pool: Option<Principal>,
+    liquidation_bot: Option<Principal>,
+) -> bool {
+    rumi_protocol_backend::payout_history::recovery_operator_authorized(
+        owner,
+        caller,
+        developer,
+        stability_pool,
+        liquidation_bot,
+    )
+}
+
 #[derive(CandidType, Deserialize, Clone, Debug, PartialEq, Eq)]
 struct PendingPayoutView {
     operation_id: u128,
@@ -10950,7 +11199,7 @@ fn get_pending_payouts(cursor: Option<u128>, limit: Option<u16>) -> PendingPayou
                             "Attempt exceeded the ledger replay window; complete ledger-history proof is required before any rearm".to_string()
                         })
                     } else if transfer.reconciliation_required {
-                        Some("Legacy or upgrade-interrupted receipt lacks a safe automatic reconciliation proof".to_string())
+                        Some("Payout is held for manual reconciliation and will not be sent automatically".to_string())
                     } else if transfer.ledger.is_none() || transfer.transfer_amount_raw.is_none() {
                         Some("Exact ledger or net amount is not pinned; payout remains held".to_string())
                     } else if transfer.retry_count >= rumi_protocol_backend::MAX_PENDING_RETRIES {
@@ -10989,6 +11238,7 @@ async fn recover_pending_payout(operation_id: u128) -> Result<bool, ProtocolErro
     if let Some(recovered) = rumi_protocol_backend::recover_three_usd_reserve_payout_candidate(
         operation_id,
         caller,
+        false,
     )
     .await
     {
@@ -11000,7 +11250,11 @@ async fn recover_pending_payout(operation_id: u128) -> Result<bool, ProtocolErro
                 "Payout is held for manual reconciliation; it was not resent".to_string(),
             ));
         }
-        match rumi_protocol_backend::payout_history::advance_owner_rearm(operation_id, caller)
+        match rumi_protocol_backend::payout_history::advance_owner_rearm(
+            operation_id,
+            caller,
+            false,
+        )
             .await
             .map_err(ProtocolError::GenericError)?
         {
@@ -11017,6 +11271,89 @@ async fn recover_pending_payout(operation_id: u128) -> Result<bool, ProtocolErro
     }
     rumi_protocol_backend::process_one_pending_payout(operation_id).await;
     Ok(read_state(|s| s.get_pending_payout(operation_id).is_none()))
+}
+
+/// Developer-operated recovery for held payouts whose owner is a canister
+/// (such as the Stability Pool) and therefore cannot call the owner endpoint.
+/// This does not waive evidence requirements: only a typed TooOld can enter
+/// the exact ICRC-3 no-effect scan/rearm flow. Other held rows return an
+/// explicit disposition and remain untouched.
+#[candid_method(update)]
+#[update]
+async fn operator_recover_pending_payout(
+    operation_id: u128,
+) -> Result<OperatorPayoutRecoveryStatus, ProtocolError> {
+    let caller = ic_cdk::caller();
+    let transfer = read_state(|state| {
+        state
+            .get_pending_payout(operation_id)
+            .map(|(_, transfer)| transfer)
+    })
+    .ok_or_else(|| {
+        ProtocolError::GenericError("No pending payout with this operation ID".into())
+    })?;
+    let (developer, stability_pool, liquidation_bot) = read_state(|state| {
+        (
+            state.developer_principal,
+            state.stability_pool_canister,
+            state.liquidation_bot_principal,
+        )
+    });
+    if !is_configured_payout_recovery_operator(
+        caller, transfer.owner, developer, stability_pool, liquidation_bot,
+    ) {
+        return Err(ProtocolError::GenericError(
+            "Only the configured developer may recover a payout owned by the registered Stability Pool or liquidation bot; user-owned rows must use the owner endpoint"
+                .into(),
+        ));
+    }
+    if !transfer.held_for_manual_retry && !transfer.reconciliation_required {
+        return Ok(OperatorPayoutRecoveryStatus::NotHeld);
+    }
+
+    if let Some(recovered) = rumi_protocol_backend::recover_three_usd_reserve_payout_candidate(
+        operation_id,
+        caller,
+        true,
+    )
+    .await
+    {
+        return Ok(if recovered {
+            OperatorPayoutRecoveryStatus::Settled
+        } else {
+            OperatorPayoutRecoveryStatus::HeldForManualReview
+        });
+    }
+
+    if !transfer.too_old_confirmed {
+        return Ok(operator_payout_recovery_status(&transfer));
+    }
+    match rumi_protocol_backend::payout_history::advance_owner_rearm(
+        operation_id,
+        caller,
+        true,
+    )
+        .await
+        .map_err(ProtocolError::GenericError)?
+    {
+        rumi_protocol_backend::payout_history::PayoutRearmProgress::Rearmed => {
+            rumi_protocol_backend::process_one_pending_payout(operation_id).await;
+            Ok(if read_state(|state| state.get_pending_payout(operation_id).is_none()) {
+                OperatorPayoutRecoveryStatus::Settled
+            } else {
+                OperatorPayoutRecoveryStatus::RearmedAndAttempted
+            })
+        }
+        rumi_protocol_backend::payout_history::PayoutRearmProgress::Scanning => {
+            Ok(OperatorPayoutRecoveryStatus::HistoryScanInProgress)
+        }
+        rumi_protocol_backend::payout_history::PayoutRearmProgress::CandidateHeld => {
+            Ok(OperatorPayoutRecoveryStatus::HeldAmbiguous)
+        }
+        rumi_protocol_backend::payout_history::PayoutRearmProgress::UnsupportedHeld => {
+            Ok(OperatorPayoutRecoveryStatus::HeldUnsupportedOrLegacy)
+        }
+    }
 }
 
 #[candid_method(update)]
@@ -13158,6 +13495,16 @@ async fn bot_confirm_liquidation_with_proof(
         else {
             return Err("Claim debt changed during payment proof verification".to_string());
         };
+        let interest_reduction_e8s =
+            rumi_protocol_backend::vault::interest_share_for_debt_reduction(
+                claim.debt_amount,
+                vault.borrowed_icusd_amount.to_u64(),
+                vault.accrued_interest.to_u64(),
+            );
+        let new_accrued_interest_e8s = vault
+            .accrued_interest
+            .to_u64()
+            .saturating_sub(interest_reduction_e8s);
         let Some(new_collateral) = vault.collateral_amount.checked_sub(claim.collateral_amount)
         else {
             return Err("Claim collateral changed during payment proof verification".to_string());
@@ -13171,6 +13518,7 @@ async fn bot_confirm_liquidation_with_proof(
         );
         let vault = s.vault_id_to_vaults.get_mut(&proof.vault_id).unwrap();
         vault.borrowed_icusd_amount = ICUSD::new(new_debt_e8s);
+        vault.accrued_interest = ICUSD::new(new_accrued_interest_e8s);
         vault.collateral_amount = new_collateral;
         vault.bot_processing = false;
         let event = rumi_protocol_backend::event::Event::PartialLiquidateVault {
@@ -13340,6 +13688,16 @@ async fn bot_confirm_liquidation_with_proofs(
         else {
             return Err("Claim debt changed during payment proof verification".into());
         };
+        let interest_reduction_e8s =
+            rumi_protocol_backend::vault::interest_share_for_debt_reduction(
+                claim.debt_amount,
+                vault.borrowed_icusd_amount.to_u64(),
+                vault.accrued_interest.to_u64(),
+            );
+        let new_accrued_interest_e8s = vault
+            .accrued_interest
+            .to_u64()
+            .saturating_sub(interest_reduction_e8s);
         let Some(new_collateral) = vault.collateral_amount.checked_sub(claim.collateral_amount)
         else {
             return Err("Claim collateral changed during payment proof verification".into());
@@ -13355,6 +13713,7 @@ async fn bot_confirm_liquidation_with_proofs(
         }
         let vault = s.vault_id_to_vaults.get_mut(&first.vault_id).unwrap();
         vault.borrowed_icusd_amount = ICUSD::new(new_debt_e8s);
+        vault.accrued_interest = ICUSD::new(new_accrued_interest_e8s);
         vault.collateral_amount = new_collateral;
         vault.bot_processing = false;
         let event = rumi_protocol_backend::event::Event::PartialLiquidateVault {
@@ -20933,6 +21292,12 @@ fn get_unsupported_icrc_receipts(
             .cloned()
             .collect()
     }))
+}
+
+#[candid_method(update)]
+#[update]
+async fn reconcile_vault51_collateral_adoption(block_index: u64) -> Result<rumi_protocol_backend::nicp_redemption::NicpRedemptionClaim, String> {
+    rumi_protocol_backend::nicp_redemption::adoption::reconcile(block_index).await
 }
 
 // Keep last: export_service! only collects #[candid_method]s declared above it.

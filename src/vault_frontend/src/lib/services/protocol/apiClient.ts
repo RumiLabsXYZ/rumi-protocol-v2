@@ -1,3 +1,4 @@
+import { MIN_REPAY_E8S } from '../../utils/repayLimits';
 import { decodeNicpClaim } from '../../utils/nicpClaim';
 import { Actor, HttpAgent } from '@dfinity/agent';
 import { Principal } from '@dfinity/principal';
@@ -30,6 +31,13 @@ import {
   type ActionBoundContext,
 } from './walletOperations';
 import { pnp } from '../pnp';
+import { createOisyActor } from '../oisySigner';
+import { getRepaymentOisySignerAgent } from '../repaymentOisySigner';
+import {
+  readThreeUsdRepayment, saveThreeUsdRepayment, clearThreeUsdRepayment,
+  prepareThreeUsdRepayment, validateThreeUsdQuote, isThreeUsdReceiptFinal,
+  type SavedThreeUsdRepayment, type ThreeUsdRepaymentQuote, type ThreeUsdRepaymentReceipt,
+} from '../threeUsdRepayment';
 import { get } from 'svelte/store';
 import { QueryOperations } from './queryOperations';
 import { currentWalletType, walletSessionGeneration, WALLET_TYPES } from '../auth';
@@ -67,12 +75,20 @@ import {
   clearRawSnapshots,
 } from './rawSnapshotCache';
 import { TokenService } from '../tokenService';
-import { mapLiquidationSuccessWithFee } from '../xrpPayoutHelpers';
+import { rememberXrpWithdrawal } from '$lib/services/xrpWithdrawalReceipts';
+import { isNativeXrpPrincipal, mapLiquidationSuccessWithFee } from '../xrpPayoutHelpers';
 import {
   runVaultPullOperation,
   recoverSubmittedVaultPullFromBlock,
   hasCompatibleVaultPullIntent,
   normalizeVaultPullStatus,
+  heldVaultPullRecovery,
+  acknowledgeHeldVaultPullRecovery,
+  inspectVaultPullRecovery,
+  cancelSavedVaultPullOperation,
+  resumeSavedVaultPullOperation,
+  type VaultPullRecoverySnapshot,
+  type VaultPullIntent,
   type VaultPullRequest,
   type VaultPullView,
   type VaultPullAdapter,
@@ -82,9 +98,8 @@ import {
 
 // Constants from backend
 export const E8S = 100_000_000;
-// Backend retains the V2 endpoint but rejects AddMargin until its in-flight
-// collateral recovery path can safely handle concurrent vault liquidation.
-const isVaultAddMarginV2Enabled = (): boolean => false;
+// Paired with backend exact-receipt credit or held collateral recovery.
+const isVaultAddMarginV2Enabled = (): boolean => true;
 const NAT64_MAX = 18_446_744_073_709_551_615n;
 
 /** Parse an icUSD decimal string into exact e8s without passing through Number. */
@@ -123,6 +138,22 @@ export const publicActor = Actor.createActor<_SERVICE>(rumi_backendIDL as any, {
   agent: anonymousAgent,
   canisterId: CONFIG.currentCanisterId
 });
+
+// The same Candid nat64 is an ICRC transfer block or a native XRP claim ID,
+// depending on the vault's collateral. Only the collateral-return leg identifies a claim.
+function recordWithdrawalClaim(
+  ctx: ActionBoundContext,
+  vaultId: number | bigint,
+  collateralType: string | undefined,
+  returnId: bigint | undefined,
+  drops?: bigint,
+): string | undefined {
+  if (!isNativeXrpPrincipal(collateralType) || returnId === undefined || !ctx.assertCurrent()) return;
+  const xrpClaimId = returnId.toString();
+  const id = Number(vaultId);
+  if (Number.isSafeInteger(id)) rememberXrpWithdrawal(ctx.expectedPrincipalText, id, xrpClaimId, drops);
+  return xrpClaimId;
+}
 
 // Re-exported so callers can import the action-bound primitives from apiClient
 // without also reaching into walletOperations directly.
@@ -376,6 +407,7 @@ private static async refreshVaultData(): Promise<void> {
       ctx?: ActionBoundContext,
       lifecycle?: { onApprovalMayHaveMutated?: () => void; onDispatch?: () => void },
       recoveryBlockIndex?: bigint,
+      reviewedIntent?: VaultPullIntent,
     ): Promise<VaultOperationResult> {
       const owner = ApiClient.currentPrincipalText();
       if (!owner || !get(walletStore).isConnected) {
@@ -423,6 +455,16 @@ private static async refreshVaultData(): Promise<void> {
       };
 
       const completed = (view: VaultPullView): VaultOperationResult => {
+        const held = heldVaultPullRecovery(view);
+        if (held) return {
+          success: false,
+          error: `Your collateral transfer was confirmed at ledger block ${held.block_index}, but it was not added to the vault. ${held.amount} base units on ledger ${held.ledger} are recorded for recovery under reference ${held.payout_operation_id}. Do not send again. Review the collateral recovery notice or contact Rumi support with this reference.`,
+          collateralRecovery: {
+            vaultId: held.vault_id.toString(), blockIndex: held.block_index.toString(),
+            amountRaw: held.amount.toString(), ledger: held.ledger,
+            payoutOperationId: held.payout_operation_id.toString(),
+          },
+        };
         const result = ('Completed' in view.phase ? view.phase.Completed.result : {}) as any;
         if (result.OpenVault) {
           return {
@@ -545,12 +587,115 @@ private static async refreshVaultData(): Promise<void> {
             if ('Err' in response) throw new Error(ApiClient.formatProtocolError(response.Err));
           },
         };
+      if (reviewedIntent) {
+        return resumeSavedVaultPullOperation({ owner, intent: reviewedIntent, adapter });
+      }
       if (recoveryBlockIndex !== undefined) {
         return recoverSubmittedVaultPullFromBlock<VaultOperationResult>({
           owner, blockIndex: recoveryBlockIndex, adapter,
         });
       }
       return runVaultPullOperation<VaultOperationResult>({ owner, request, adapter });
+    }
+
+    /** Pin recovery to the actual caller, wallet transport and signer session. */
+    private static vaultPullRecoveryContext(expectedOwner?: string): { owner: string; ctx: ActionBoundContext } {
+      const wallet = get(walletStore);
+      const owner = wallet.principal?.toText();
+      const walletType = get(currentWalletType);
+      const generation = get(walletSessionGeneration);
+      if (!wallet.isConnected || wallet.loading || !owner || !walletType || (expectedOwner && owner !== expectedOwner)) {
+        throw new Error('Connect the wallet that owns the saved request.');
+      }
+      const ctx: ActionBoundContext = {
+        expectedPrincipalText: owner,
+        assertCurrent: () => get(walletStore).isConnected && !get(walletStore).loading
+          && get(currentWalletType) === walletType && get(walletSessionGeneration) === generation,
+      };
+      assertActionBoundContextCurrent(ctx);
+      return { owner, ctx };
+    }
+
+    /** Caller-scoped backend status plus this wallet's exact browser intent. */
+    static async getVaultPullRecovery(): Promise<VaultPullRecoverySnapshot | null> {
+      if (USE_MOCK_DATA || !get(walletStore).isConnected || get(walletStore).loading) return null;
+      const { owner, ctx } = ApiClient.vaultPullRecoveryContext();
+      const actor = await ApiClient.getBoundAuthenticatedActor(ctx);
+      assertActionBoundContextCurrent(ctx);
+      return inspectVaultPullRecovery({ owner, adapter: {
+        currentOwner: () => ApiClient.currentPrincipalText(),
+        assertCurrent: () => assertActionBoundContextCurrent(ctx),
+        getStatus: async () => {
+          assertActionBoundContextCurrent(ctx);
+          const response = await actor.get_vault_operation_status();
+          assertActionBoundContextCurrent(ctx);
+          if ('Err' in response) throw new Error(ApiClient.formatProtocolError(response.Err));
+          return normalizeVaultPullStatus(response.Ok as any);
+        },
+      } });
+    }
+
+    /** Explicit continuation of reviewed raw values; never reconstruct a new loan from rounded UI numbers. */
+    static async resumeSavedVaultCollateralPull(intent: VaultPullIntent): Promise<VaultOperationResult> {
+      // Bind the click before the queue can yield, including same-owner reconnects.
+      const { ctx } = ApiClient.vaultPullRecoveryContext(intent.owner);
+      return ApiClient.executeSequentialOperation(async () => {
+        assertActionBoundContextCurrent(ctx);
+        return ApiClient.runVaultCollateralPull(intent.request, ctx, undefined, undefined, intent);
+      }, undefined, { refreshBefore: false, refreshAfter: false });
+    }
+
+    /** Receipt ACK only; the separate held collateral liability remains recorded. */
+    static async acknowledgeCollateralRecovery(view: VaultPullView): Promise<bigint> {
+      const { owner, ctx } = ApiClient.vaultPullRecoveryContext();
+      const actor = await ApiClient.getBoundAuthenticatedActor(ctx);
+      assertActionBoundContextCurrent(ctx);
+      return acknowledgeHeldVaultPullRecovery({ owner, view, adapter: {
+        currentOwner: () => ApiClient.currentPrincipalText(),
+        assertCurrent: () => assertActionBoundContextCurrent(ctx),
+        getStatus: async () => {
+          const response = await actor.get_vault_operation_status();
+          assertActionBoundContextCurrent(ctx);
+          if ('Err' in response) throw new Error(ApiClient.formatProtocolError(response.Err));
+          return normalizeVaultPullStatus(response.Ok as any);
+        },
+        acknowledge: async (operation_id) => {
+          const response = await actor.ack_vault_operation({ operation_id });
+          assertActionBoundContextCurrent(ctx);
+          if ('Err' in response) throw new Error(ApiClient.formatProtocolError(response.Err));
+          return response.Ok;
+        },
+      } });
+    }
+
+    /** Retire only an authoritative no-dispatch/no-effect operation; never an approval or transfer. */
+    static async cancelSavedVaultCollateralPull(intent: VaultPullIntent): Promise<bigint> {
+      const { owner, ctx } = ApiClient.vaultPullRecoveryContext(intent.owner);
+      const actor = await ApiClient.getBoundAuthenticatedActor(ctx);
+      assertActionBoundContextCurrent(ctx);
+      return cancelSavedVaultPullOperation({ owner, intent, adapter: {
+        currentOwner: () => ApiClient.currentPrincipalText(),
+        assertCurrent: () => assertActionBoundContextCurrent(ctx),
+        getStatus: async () => {
+          assertActionBoundContextCurrent(ctx);
+          const response = await actor.get_vault_operation_status();
+          assertActionBoundContextCurrent(ctx);
+          if ('Err' in response) throw new Error(ApiClient.formatProtocolError(response.Err));
+          return normalizeVaultPullStatus(response.Ok as any);
+        },
+        cancel: async (operationId, exact) => {
+          assertActionBoundContextCurrent(ctx);
+          const request = 'OpenVault' in exact
+            ? { OpenVault: { ...exact.OpenVault, collateral_type: Principal.fromText(exact.OpenVault.collateral_type) } }
+            : 'OpenVaultAndBorrow' in exact
+              ? { OpenVaultAndBorrow: { ...exact.OpenVaultAndBorrow, collateral_type: Principal.fromText(exact.OpenVaultAndBorrow.collateral_type) } }
+              : { AddMargin: exact.AddMargin };
+          const response = await actor.cancel_vault_operation({ operation_id: operationId, request });
+          assertActionBoundContextCurrent(ctx);
+          if ('Err' in response) throw new Error(ApiClient.formatProtocolError(response.Err));
+          return response.Ok;
+        },
+      } });
     }
 
     /** Return the authenticated active Submitted operation for the active wallet. */
@@ -1138,6 +1283,72 @@ static async borrowFromVaultBound(
   return ApiClient.borrowFromVaultBoundInternal(ctx, vaultId, icusdAmountRaw, false);
 }
 
+  /** Bound legacy partial-withdraw call. The wallet context is checked after actor
+   * creation and immediately before dispatch, so a stale UI cannot submit under a
+   * newly selected session. */
+  static async withdrawPartialCollateralBound(
+    ctx: ActionBoundContext,
+    vaultId: number | bigint,
+    collateralAmountRaw: bigint,
+    collateralType?: string,
+  ): Promise<VaultOperationResult> {
+    let dispatchAttempted = false;
+    try {
+      if (collateralAmountRaw <= 0n) throw new Error('Withdrawal amount must be positive.');
+      assertActionBoundContextCurrent(ctx);
+      const actor = await ApiClient.getBoundAuthenticatedActor(ctx);
+      assertActionBoundContextCurrent(ctx);
+      dispatchAttempted = true;
+      const result = await actor.withdraw_partial_collateral({ vault_id: BigInt(vaultId), amount: collateralAmountRaw });
+      if ('Err' in result) return { success: false, error: ApiClient.formatProtocolError(result.Err) };
+      return {
+        success: true,
+        vaultId: Number(vaultId),
+        blockIndex: isNativeXrpPrincipal(collateralType) ? undefined : Number(result.Ok),
+        xrpClaimId: recordWithdrawalClaim(ctx, vaultId, collateralType, result.Ok, collateralAmountRaw),
+        ...(ctx.assertCurrent() ? {} : { message: 'Withdrawal confirmed for the previous wallet session. Reconnect that wallet to refresh its vault.' }),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: dispatchAttempted
+          ? 'Withdrawal submission outcome is uncertain. Refresh this vault under the initiating wallet before retrying.'
+          : error instanceof Error ? error.message : 'Withdrawal failed.',
+      };
+    }
+  }
+
+  /** Bound legacy withdraw-and-close call, pinned to the vault owner's session. */
+  static async withdrawCollateralAndCloseVaultBound(
+    ctx: ActionBoundContext,
+    vaultId: number | bigint,
+    collateralType?: string,
+  ): Promise<VaultOperationResult> {
+    let dispatchAttempted = false;
+    try {
+      assertActionBoundContextCurrent(ctx);
+      const actor = await ApiClient.getBoundAuthenticatedActor(ctx);
+      assertActionBoundContextCurrent(ctx);
+      dispatchAttempted = true;
+      const result = await actor.withdraw_and_close_vault(BigInt(vaultId));
+      if ('Err' in result) return { success: false, error: ApiClient.formatProtocolError(result.Err) };
+      return {
+        success: true,
+        vaultId: Number(vaultId),
+        blockIndex: !isNativeXrpPrincipal(collateralType) && result.Ok.length > 0 ? Number(result.Ok[0]) : undefined,
+        xrpClaimId: recordWithdrawalClaim(ctx, vaultId, collateralType, result.Ok[0]),
+        ...(ctx.assertCurrent() ? {} : { message: 'Vault closure confirmed for the previous wallet session. Reconnect that wallet to refresh its vault.' }),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: dispatchAttempted
+          ? 'Vault close submission outcome is uncertain. Refresh this vault under the initiating wallet before retrying.'
+          : error instanceof Error ? error.message : 'Vault closure failed.',
+      };
+    }
+  }
+
 /** Exact-journal retry: backend owner/amount checks are authoritative, so
  * changed client-side minimums or CR calculations cannot strand a reservation. */
 static async retryPendingBorrowMintBound(
@@ -1236,8 +1447,12 @@ static async addMarginToVault(vaultId: number, collateralAmount: number, collate
     };
   }
 
+  let ctx: ActionBoundContext;
+  try { ctx = ApiClient.vaultPullRecoveryContext().ctx; }
+  catch (error) { return { success: false, error: error instanceof Error ? error.message : 'Connect the vault owner wallet.' }; }
   return ApiClient.executeSequentialOperation(async () => {
     try {
+      assertActionBoundContextCurrent(ctx);
       if (!Number.isSafeInteger(vaultId) || vaultId < 0 ||
           !Number.isFinite(collateralAmount) || collateralAmount <= 0) {
         return { success: false, error: 'Vault ID and collateral amount must be valid positive values.' };
@@ -1248,10 +1463,14 @@ static async addMarginToVault(vaultId: number, collateralAmount: number, collate
         ctPrincipal = vault?.collateralType || CANISTER_IDS.ICP_LEDGER;
       }
       const collateralInfo = collateralStore.getCollateralInfo(ctPrincipal);
-      const factor = Math.pow(10, collateralInfo?.decimals ?? 8);
-      const symbol = collateralInfo?.symbol ?? 'ICP';
+      if (!collateralInfo || !Number.isInteger(collateralInfo.decimals)
+          || collateralInfo.decimals < 0 || collateralInfo.decimals > 255) {
+        return { success: false, error: 'Collateral details could not be verified. Refresh and try again. No approval or transfer was started.' };
+      }
+      const factor = Math.pow(10, collateralInfo.decimals);
+      const symbol = collateralInfo.symbol;
       const amountRaw = BigInt(Math.floor(collateralAmount * factor));
-      const minimum = BigInt(collateralInfo?.minCollateralDeposit ?? 0);
+      const minimum = BigInt(collateralInfo.minCollateralDeposit ?? 0);
       if (minimum > 0n && amountRaw < minimum) {
         return { success: false, error: 'Amount too low. Minimum required: ' + Number(minimum) / factor + ' ' + symbol };
       }
@@ -1262,12 +1481,413 @@ static async addMarginToVault(vaultId: number, collateralAmount: number, collate
       const request: VaultPullRequest = {
         AddMargin: { vault_id: BigInt(vaultId), amount_e8s: amountRaw },
       };
-      return await ApiClient.runVaultCollateralPull(request);
+      assertActionBoundContextCurrent(ctx);
+      return await ApiClient.runVaultCollateralPull(request, ctx);
     } catch (error) {
       console.error('Error adding margin to vault:', error);
       return { success: false, error: error instanceof Error ? error.message : 'Unknown error adding margin' };
     }
   }, vaultId, { refreshBefore: false, refreshAfter: true });
+}
+
+/**
+ * Exact, session-bound Add Margin path for UI callers. `amountRaw` is already
+ * parsed from the user's original decimal string using the verified token
+ * precision; it must never make a round trip through Number or floor().
+ */
+static async addMarginToVaultBound(
+  ctx: ActionBoundContext,
+  vaultId: number,
+  amountRaw: bigint,
+  collateralTypePrincipal: string,
+): Promise<VaultOperationResult> {
+  if (!isVaultAddMarginV2Enabled()) {
+    return { success: false, error: 'Adding collateral is temporarily paused. No approval or transfer was started.' };
+  }
+
+  return ApiClient.executeSequentialOperation(async () => {
+    try {
+      assertActionBoundContextCurrent(ctx);
+      if (!Number.isSafeInteger(vaultId) || vaultId < 0 || amountRaw <= 0n) {
+        return { success: false, error: 'Vault ID and collateral amount must be valid positive values.' };
+      }
+      if (!collateralTypePrincipal) {
+        return { success: false, error: 'Collateral type could not be verified. No approval or transfer was started.' };
+      }
+      const collateralInfo = collateralStore.getCollateralInfo(collateralTypePrincipal);
+      if (!collateralInfo || collateralInfo.ledgerCanisterId !== collateralTypePrincipal ||
+          !Number.isInteger(collateralInfo.decimals) || collateralInfo.decimals < 0 || collateralInfo.decimals > 255) {
+        return { success: false, error: 'Collateral details could not be verified. Refresh and try again. No approval or transfer was started.' };
+      }
+      const minimum = BigInt(collateralInfo.minCollateralDeposit ?? 0);
+      if (amountRaw < minimum) {
+        return { success: false, error: `Amount too low. Minimum required: ${minimum.toString()} base units.` };
+      }
+
+      if (collateralTypePrincipal === CANISTER_IDS.ICP_LEDGER && !isOisyWallet()) {
+        const rawBalance = get(walletStore).tokenBalances?.ICP?.raw;
+        const required = amountRaw + BigInt(collateralInfo.ledgerFee ?? 0) * 2n;
+        if (typeof rawBalance !== 'bigint' || rawBalance < required) {
+          return { success: false, error: `Insufficient ${collateralInfo.symbol} balance.` };
+        }
+      }
+
+      const request: VaultPullRequest = {
+        AddMargin: { vault_id: BigInt(vaultId), amount_e8s: amountRaw },
+      };
+      assertActionBoundContextCurrent(ctx);
+      return await ApiClient.runVaultCollateralPull(request, ctx);
+    } catch (error) {
+      console.error('Error adding exact margin to vault:', error);
+      return { success: false, error: error instanceof Error ? error.message : 'Unknown error adding margin' };
+    }
+  }, vaultId, { refreshBefore: false, refreshAfter: false });
+}
+
+private static async executeBoundRepayment(
+  vaultId: number,
+  operation: () => Promise<VaultOperationResult>,
+): Promise<VaultOperationResult> {
+  // Bound financial actions fail closed instead of waiting through another
+  // mutation. Waiting here can consume Oisy's transient user activation and
+  // can also outlive the wallet session captured by the click handler.
+  if (ApiClient.operationInProgress) {
+    return { success: false, error: 'Another transaction is still processing. Wait for it to finish, then refresh before trying again.' };
+  }
+  ApiClient.operationInProgress = true;
+  ApiClient.operationTimestamps.set(vaultId, Date.now());
+  try {
+    return await operation();
+  } finally {
+    ApiClient.operationInProgress = false;
+    ApiClient.operationTimestamps.delete(vaultId);
+  }
+}
+
+/** Route both repayment substeps through the same click-owned Oisy agent. */
+private static async getBoundRepaymentActor(ctx: ActionBoundContext): Promise<_SERVICE> {
+  assertActionBoundContextCurrent(ctx);
+  if (!isOisyWallet()) return ApiClient.getBoundAuthenticatedActor(ctx);
+  const signerAgent = getRepaymentOisySignerAgent(Principal.fromText(ctx.expectedPrincipalText));
+  assertActionBoundContextCurrent(ctx);
+  return createOisyActor(CONFIG.currentCanisterId, rumi_backendIDL, signerAgent) as _SERVICE;
+}
+
+private static async ensureBoundRepaymentAllowance(
+  ctx: ActionBoundContext,
+  ledgerId: string,
+  approvalAmount: bigint,
+  onApprovalDispatch: () => void,
+): Promise<void> {
+  assertActionBoundContextCurrent(ctx);
+  if (isOisyWallet()) {
+    // Reuse the action-owned signer opened by this repayment click. PNP's
+    // independent legacy signer must not replace or close this channel.
+    const signerAgent = getRepaymentOisySignerAgent(Principal.fromText(ctx.expectedPrincipalText));
+    const ledgerActor = createOisyActor(ledgerId, CONFIG.icusd_ledgerIDL, signerAgent);
+    assertActionBoundContextCurrent(ctx);
+    onApprovalDispatch();
+    const approval = await ledgerActor.icrc2_approve({
+      amount: approvalAmount,
+      spender: { owner: Principal.fromText(CONFIG.currentCanisterId), subaccount: [] },
+      expires_at: largeApprovalExpiry(), expected_allowance: [], memo: [], fee: [],
+      from_subaccount: [], created_at_time: [],
+    });
+    assertActionBoundContextCurrent(ctx);
+    if (!('Ok' in approval)) {
+      const detail = approval.Err && typeof approval.Err === 'object' ? Object.keys(approval.Err)[0] : String(approval.Err);
+      throw new Error(`Repayment approval failed: ${detail}`);
+    }
+    return;
+  }
+
+  // Oisy must reach its signer without an intervening allowance query. Other
+  // wallets can avoid a redundant approval when the exact large allowance is
+  // already present. Both paths keep that allowance time-bounded.
+  if (!isOisyWallet()) {
+    const current = await walletOperations.checkCollateralAllowanceBound(
+      ctx, CONFIG.currentCanisterId, ledgerId,
+    );
+    assertActionBoundContextCurrent(ctx);
+    if (current >= approvalAmount) return;
+  }
+
+  onApprovalDispatch();
+  const approval = await walletOperations.approveCollateralTransferBound(
+    ctx, approvalAmount, CONFIG.currentCanisterId, ledgerId,
+  );
+  assertActionBoundContextCurrent(ctx);
+  if (!approval.success) throw new Error(approval.error || 'Repayment approval failed');
+}
+
+/** Read-only replicated valuation: intentionally anonymous, despite being an update. */
+static async getThreeUsdRepaymentQuote(vaultId: number, maximum: bigint): Promise<ThreeUsdRepaymentQuote> {
+  if (!Number.isSafeInteger(vaultId) || vaultId < 0 || maximum <= 0n || maximum > NAT64_MAX) {
+    throw new Error('Enter a valid vault and positive 3USD maximum.');
+  }
+  const result = await publicActor.get_three_usd_repayment_quote(BigInt(vaultId), maximum);
+  if ('Err' in result) throw new Error(ApiClient.formatProtocolError(result.Err));
+  return result.Ok;
+}
+
+static async getMyThreeUsdRepaymentBound(ctx: ActionBoundContext): Promise<ThreeUsdRepaymentReceipt | null> {
+  const actor = await ApiClient.getBoundRepaymentActor(ctx);
+  assertActionBoundContextCurrent(ctx);
+  const result = await actor.get_my_three_usd_repayment();
+  assertActionBoundContextCurrent(ctx);
+  const receipt = result[0] ?? null;
+  if (receipt && isThreeUsdReceiptFinal(receipt)) clearThreeUsdRepayment(ctx.expectedPrincipalText, receipt.operation_id);
+  return receipt;
+}
+
+/** Retain exact arguments before any approval, including across reloads and lost replies. */
+static async repayToVaultWithThreeUsdBound(
+  ctx: ActionBoundContext,
+  quote: ThreeUsdRepaymentQuote | null,
+  resume?: SavedThreeUsdRepayment,
+): Promise<VaultOperationResult & { receipt?: ThreeUsdRepaymentReceipt }> {
+  const vaultId = Number(resume?.vaultId ?? quote?.vault_id);
+  let receipt: ThreeUsdRepaymentReceipt | undefined;
+  const result = await ApiClient.executeBoundRepayment(vaultId, async () => {
+    let approvalMayHaveMutated = false;
+    let repaymentDispatched = false;
+    try {
+      assertActionBoundContextCurrent(ctx);
+      const saved = readThreeUsdRepayment(ctx.expectedPrincipalText);
+      if (resume ? JSON.stringify(saved) !== JSON.stringify(resume) : saved !== null) {
+        throw new Error('A saved 3USD repayment must be checked or resumed with its exact original arguments.');
+      }
+      if (resume && (resume.owner !== ctx.expectedPrincipalText || resume.backend !== CONFIG.currentCanisterId)) {
+        throw new Error('The saved repayment belongs to another wallet or deployment.');
+      }
+      if (!resume) {
+        if (!quote) throw new Error('Refresh the 3USD quote before repayment.');
+        validateThreeUsdQuote(quote, ctx.expectedPrincipalText, vaultId, quote.max_three_usd_e8s);
+      }
+      const actor = await ApiClient.getBoundRepaymentActor(ctx);
+      assertActionBoundContextCurrent(ctx);
+      const latest = (await actor.get_my_three_usd_repayment())[0];
+      assertActionBoundContextCurrent(ctx);
+      if (latest && resume && latest.operation_id === BigInt(resume.operationId)) {
+        if (latest.vault_id !== BigInt(resume.vaultId) || latest.ledger.toText() !== resume.ledger) throw new Error('The retained receipt does not match the saved repayment. Contact support.');
+        if (isThreeUsdReceiptFinal(latest)) {
+          receipt = latest;
+          clearThreeUsdRepayment(ctx.expectedPrincipalText, latest.operation_id);
+          return { success: 'Completed' in latest.phase, error: latest.error[0] };
+        }
+      } else if (latest && !isThreeUsdReceiptFinal(latest)) {
+        // A different browser may have submitted it. Surface its recovery
+        // controls immediately instead of leaving an apparently usable Pay button.
+        receipt = latest;
+        return { success: false, ambiguous: true, error: 'A retained repayment must be resolved before another payment.' };
+      } else if (latest && resume && latest.operation_id >= BigInt(resume.operationId)) {
+        throw new Error('A different retained repayment must be resolved before a new payment. Check the saved repayment.');
+      }
+      if (!resume) validateThreeUsdQuote(quote!, ctx.expectedPrincipalText, vaultId, quote!.max_three_usd_e8s);
+      const request = resume ?? prepareThreeUsdRepayment(quote!, latest?.operation_id ?? 0n);
+      saveThreeUsdRepayment(request);
+      await ApiClient.ensureBoundRepaymentAllowance(ctx, request.ledger, BigInt(request.maxThreeUsdE8s), () => { approvalMayHaveMutated = true; });
+      assertActionBoundContextCurrent(ctx);
+      if (JSON.stringify(readThreeUsdRepayment(ctx.expectedPrincipalText)) !== JSON.stringify(request)) {
+        throw new Error('The saved request changed or was cancelled during approval. No repayment was submitted.');
+      }
+      if (!resume) validateThreeUsdQuote(quote!, ctx.expectedPrincipalText, vaultId, BigInt(request.maxThreeUsdE8s));
+      saveThreeUsdRepayment({ ...request, stage: 'submitted' });
+      repaymentDispatched = true;
+      const reply = await actor.repay_to_vault_with_three_usd({
+        vault_id: BigInt(request.vaultId), operation_id: BigInt(request.operationId),
+        ledger: Principal.fromText(request.ledger),
+        max_three_usd_e8s: BigInt(request.maxThreeUsdE8s), min_debt_reduction_e8s: BigInt(request.minDebtReductionE8s),
+      });
+      repaymentDispatched = false;
+      if ('Err' in reply) return { success: false, approvalMayHaveMutated, error: ApiClient.formatProtocolError(reply.Err) };
+      const returned = reply.Ok;
+      if (returned.operation_id !== BigInt(request.operationId) || returned.vault_id !== BigInt(request.vaultId) ||
+          returned.ledger.toText() !== request.ledger || returned.three_usd_amount_e8s > BigInt(request.maxThreeUsdE8s)) {
+        throw new Error('The returned receipt does not match the saved payment. Check its status before taking another action.');
+      }
+      receipt = returned;
+      if (isThreeUsdReceiptFinal(receipt)) clearThreeUsdRepayment(ctx.expectedPrincipalText, receipt.operation_id);
+      return {
+        success: 'Completed' in receipt.phase,
+        ambiguous: !isThreeUsdReceiptFinal(receipt), approvalMayHaveMutated,
+        error: receipt.error[0],
+      };
+    } catch (error) {
+      return { success: false, ambiguous: repaymentDispatched, approvalMayHaveMutated,
+        error: error instanceof Error ? error.message : 'The repayment outcome could not be confirmed. Check its saved status.' };
+    }
+  });
+  return { ...result, receipt };
+}
+
+/** Verify a ledger block for the retained operation; this never starts a fresh payment. */
+static async reconcileThreeUsdRepaymentBound(ctx: ActionBoundContext, operationId: bigint, blockIndex: bigint): Promise<ThreeUsdRepaymentReceipt> {
+  const actor = await ApiClient.getBoundRepaymentActor(ctx);
+  assertActionBoundContextCurrent(ctx);
+  const reply = await actor.reconcile_three_usd_repayment(operationId, blockIndex);
+  assertActionBoundContextCurrent(ctx);
+  if ('Err' in reply) throw new Error(ApiClient.formatProtocolError(reply.Err));
+  if (reply.Ok.operation_id !== operationId) throw new Error('The reconciliation returned a different operation.');
+  if (isThreeUsdReceiptFinal(reply.Ok)) clearThreeUsdRepayment(ctx.expectedPrincipalText, operationId);
+  return reply.Ok;
+}
+
+/** Exact, wallet-session-bound icUSD repayment. */
+static async repayToVaultBound(
+  ctx: ActionBoundContext,
+  vaultId: number,
+  amountE8s: bigint,
+): Promise<VaultOperationResult> {
+  return ApiClient.executeBoundRepayment(vaultId, async () => {
+    let approvalMayHaveMutated = false;
+    let repaymentDispatched = false;
+    try {
+      assertActionBoundContextCurrent(ctx);
+      if (!Number.isSafeInteger(vaultId) || vaultId < 0 || amountE8s <= 0n || amountE8s > NAT64_MAX) {
+        return { success: false, error: 'Vault ID and repayment amount must be valid positive values.' };
+      }
+      if (vaultId !== 51 && amountE8s < MIN_REPAY_E8S) {
+        return { success: false, error: `Amount too low. Minimum repayment amount: ${Number(MIN_REPAY_E8S) / E8S} icUSD` };
+      }
+
+      const actor = await ApiClient.getBoundRepaymentActor(ctx);
+      assertActionBoundContextCurrent(ctx);
+      await ApiClient.ensureBoundRepaymentAllowance(
+        ctx,
+        CONFIG.currentIcusdLedgerId,
+        100_000_000_000_000_000n,
+        () => { approvalMayHaveMutated = true; },
+      );
+      assertActionBoundContextCurrent(ctx);
+      repaymentDispatched = true;
+      const result = await actor.repay_to_vault({ vault_id: BigInt(vaultId), amount: amountE8s });
+      // A decoded Candid result proves the transport outcome is no longer
+      // ambiguous. Keep later local formatting failures out of the
+      // "submitted but unknown" recovery path.
+      repaymentDispatched = false;
+      if ('Ok' in result) return { success: true, vaultId, blockIndex: Number(result.Ok) };
+      return { success: false, error: ApiClient.formatProtocolError(result.Err), approvalMayHaveMutated };
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : 'Unknown repayment error';
+      if (repaymentDispatched) {
+        return {
+          success: false,
+          ambiguous: true,
+          approvalMayHaveMutated,
+          error: `The repayment was submitted but no typed result was received. Check the vault and ledger before retrying. ${detail}`,
+        };
+      }
+      return { success: false, approvalMayHaveMutated, error: detail };
+    }
+  });
+}
+
+/** Exact, wallet-session-bound compound repayment and close. */
+static async repayAndCloseVaultBound(
+  ctx: ActionBoundContext,
+  vaultId: number,
+  amountE8s: bigint,
+  collateralType?: string,
+): Promise<VaultOperationResult> {
+  return ApiClient.executeBoundRepayment(vaultId, async () => {
+    let approvalMayHaveMutated = false;
+    let repaymentDispatched = false;
+    try {
+      assertActionBoundContextCurrent(ctx);
+      if (!Number.isSafeInteger(vaultId) || vaultId < 0 || amountE8s <= 0n || amountE8s > NAT64_MAX) {
+        return { success: false, error: 'Vault ID and repayment amount must be valid positive values.' };
+      }
+      const actor = await ApiClient.getBoundRepaymentActor(ctx);
+      assertActionBoundContextCurrent(ctx);
+      await ApiClient.ensureBoundRepaymentAllowance(
+        ctx,
+        CONFIG.currentIcusdLedgerId,
+        100_000_000_000_000_000n,
+        () => { approvalMayHaveMutated = true; },
+      );
+      assertActionBoundContextCurrent(ctx);
+      repaymentDispatched = true;
+      const result = await actor.repay_and_close_vault({ vault_id: BigInt(vaultId), amount: amountE8s });
+      repaymentDispatched = false;
+      if ('Ok' in result) {
+        return {
+          success: true,
+          vaultId,
+          blockIndex: Number(result.Ok.repay_block_index),
+          xrpClaimId: recordWithdrawalClaim(ctx, vaultId, collateralType, result.Ok.collateral_return_block_index[0]),
+          message: `Vault #${vaultId} closed.`,
+        };
+      }
+      return { success: false, error: ApiClient.formatProtocolError(result.Err), approvalMayHaveMutated };
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : 'Unknown repay-and-close error';
+      if (repaymentDispatched) {
+        return {
+          success: false,
+          ambiguous: true,
+          approvalMayHaveMutated,
+          error: `The repay-and-close call was submitted but no typed result was received. Check the vault and ledger before retrying. ${detail}`,
+        };
+      }
+      return { success: false, approvalMayHaveMutated, error: detail };
+    }
+  });
+}
+
+/** Exact, wallet-session-bound ckUSDC/ckUSDT repayment. */
+static async repayToVaultWithStableBound(
+  ctx: ActionBoundContext,
+  vaultId: number,
+  amountE8s: bigint,
+  tokenType: 'CKUSDT' | 'CKUSDC',
+): Promise<VaultOperationResult> {
+  return ApiClient.executeBoundRepayment(vaultId, async () => {
+    let approvalMayHaveMutated = false;
+    let repaymentDispatched = false;
+    try {
+      assertActionBoundContextCurrent(ctx);
+      if (!Number.isSafeInteger(vaultId) || vaultId < 0 || amountE8s <= 0n || amountE8s > NAT64_MAX) {
+        return { success: false, error: 'Vault ID and repayment amount must be valid positive values.' };
+      }
+      if (amountE8s % 100n !== 0n) {
+        return { success: false, error: 'Stablecoin repayment supports at most 6 decimal places.' };
+      }
+      if (vaultId !== 51 && amountE8s < MIN_REPAY_E8S) {
+        return { success: false, error: `Amount too low. Minimum repayment amount: ${Number(MIN_REPAY_E8S) / E8S}` };
+      }
+
+      const actor = await ApiClient.getBoundRepaymentActor(ctx);
+      assertActionBoundContextCurrent(ctx);
+      const ledgerId = CONFIG.getStableLedgerId(tokenType);
+      await ApiClient.ensureBoundRepaymentAllowance(
+        ctx,
+        ledgerId,
+        1_000_000_000_000_000n,
+        () => { approvalMayHaveMutated = true; },
+      );
+      assertActionBoundContextCurrent(ctx);
+      repaymentDispatched = true;
+      const token_type = tokenType === 'CKUSDT' ? { CKUSDT: null } as const : { CKUSDC: null } as const;
+      const result = await actor.repay_to_vault_with_stable({
+        vault_id: BigInt(vaultId), amount: amountE8s, token_type,
+      });
+      repaymentDispatched = false;
+      if ('Ok' in result) return { success: true, vaultId, blockIndex: Number(result.Ok) };
+      return { success: false, error: ApiClient.formatProtocolError(result.Err), approvalMayHaveMutated };
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : 'Unknown stablecoin repayment error';
+      if (repaymentDispatched) {
+        return {
+          success: false,
+          ambiguous: true,
+          approvalMayHaveMutated,
+          error: `The stablecoin repayment was submitted but no typed result was received. Check the vault and ledger before retrying. ${detail}`,
+        };
+      }
+      return { success: false, approvalMayHaveMutated, error: detail };
+    }
+  });
 }
 
 
@@ -1290,10 +1910,10 @@ static async repayToVault(vaultId: number, icusdAmount: number): Promise<VaultOp
         };
       }
 
-      if (vaultId !== 51 && icusdAmount * E8S < MIN_ICUSD_AMOUNT) {
+      if (vaultId !== 51 && Math.floor(icusdAmount * E8S) < Number(MIN_REPAY_E8S)) {
         return {
           success: false,
-          error: `Amount too low. Minimum repayment amount: ${MIN_ICUSD_AMOUNT / E8S} icUSD`
+          error: `Amount too low. Minimum repayment amount: ${Number(MIN_REPAY_E8S) / E8S} icUSD`
         };
       }
 
@@ -1425,11 +2045,9 @@ static async repayAndCloseVault(vaultId: number, icusdAmount: number): Promise<V
         };
       }
 
-      if (icusdAmount * E8S < MIN_ICUSD_AMOUNT) {
-        return {
-          success: false,
-          error: `Amount too low. Minimum repayment amount: ${MIN_ICUSD_AMOUNT / E8S} icUSD`
-        };
+      // Explicit close retains the backend's subminimum-debt recovery path.
+      if (Math.floor(icusdAmount * E8S) < 1) {
+        return { success: false, error: 'Repayment must be at least one icUSD e8.' };
       }
 
       const amountE8s = BigInt(Math.floor(icusdAmount * E8S));
@@ -1555,10 +2173,10 @@ static async repayToVaultWithStable(
         };
       }
 
-      if (vaultId !== 51 && amount * E8S < MIN_ICUSD_AMOUNT) {
+      if (vaultId !== 51 && Math.floor(amount * E8S) < Number(MIN_REPAY_E8S)) {
         return {
           success: false,
-          error: `Amount too low. Minimum repayment amount: ${MIN_ICUSD_AMOUNT / E8S}`
+          error: `Amount too low. Minimum repayment amount: ${Number(MIN_REPAY_E8S) / E8S}`
         };
       }
 

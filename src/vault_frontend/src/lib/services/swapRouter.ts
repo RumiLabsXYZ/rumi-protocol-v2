@@ -207,6 +207,9 @@ export interface SwapRoute {
    * amountOutMinimum, which the pool checks against the GROSS in-pool output.
    */
   grossOutput: bigint;
+  /** Exact swap fee in final-output raw units, when returned by the venue.
+   * Display math only; grossOutput remains after swap fees and before ledger payout fees. */
+  swapFeeOutput?: bigint;
   /** Combined fee display (percentage) */
   feeDisplay: string;
   /** For multi-hop routes: intermediate output (e.g. 3USD amount between hops) */
@@ -387,6 +390,7 @@ export async function resolveRoute(
       hops: 1,
       estimatedOutput: await netOfOutputLedgerFee(threePoolQuote!.amount_out, to),
       grossOutput: threePoolQuote!.amount_out,
+      ...(typeof threePoolQuote!.fee_native === 'bigint' ? { swapFeeOutput: threePoolQuote!.fee_native } : {}),
       feeDisplay: threePoolFeeDisplay(threePoolQuote!.fee_bps, threePoolQuote!.is_rebalancing),
       alternatives,
       selectedVenue: 'three_pool',

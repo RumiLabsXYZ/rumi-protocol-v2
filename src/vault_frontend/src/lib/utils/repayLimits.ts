@@ -1,37 +1,67 @@
+/** Fixed ordinary repayment minimum and strict post-payment forgiveness boundary. */
+export const MIN_REPAY_E8S = 10_000_000n;
+
 /**
- * Return the largest icUSD amount that can be pulled without the backend's
- * near-full repayment rule upgrading it to the entire debt.
+ * Debt-denominated e8 capacity of a six-decimal ckStable wallet. Reserve an
+ * approval and an incoming transfer fee, even when an allowance might exist:
+ * OISY always approves on the click-owned signer path. Use raw units throughout.
  *
- * `repay_to_vault` and `repay_and_close_vault` snap a repayment to the full
- * debt when the remaining debt is at most max(1% of debt, 0.01 icUSD). A
- * wallet that cannot cover full debt plus the ledger fee must therefore leave
- * at least the configured minimum vault debt, and strictly more than that
- * snap threshold when the threshold is larger.
+ * Divide by the decimal surcharge using integer arithmetic. This covers a
+ * ceiling-rounded surcharge (the backend truncates it), leaving at most one
+ * extra raw unit rather than promising funds that rounding could overspend.
+ * A missing/invalid status is not a zero surcharge.
  */
+export function computeSafeCkStableRepayCapacity(
+  balanceE6s: bigint,
+  feeRate: number | null,
+  ledgerFeeE6s = 10_000n,
+): bigint {
+  if (feeRate === null || !Number.isFinite(feeRate) || feeRate < 0 || ledgerFeeE6s < 0n) return 0n;
+  const spendable = balanceE6s - 2n * ledgerFeeE6s;
+  if (spendable <= 0n) return 0n;
+  // Number#toString can use exponent notation for small configured rates.
+  const [mantissa, exponent = '0'] = feeRate.toString().split('e');
+  const [whole, fraction = ''] = mantissa.split('.');
+  const scale = fraction.length - Number(exponent);
+  const coefficient = BigInt(whole + fraction);
+  const numerator = scale < 0 ? coefficient * 10n ** BigInt(-scale) : coefficient;
+  const denominator = scale > 0 ? 10n ** BigInt(scale) : 1n;
+  return spendable * denominator / (denominator + numerator) * 100n;
+}
+
+/** Format an already quantized stable authorization without a float roundtrip. */
+export function formatStableRepayMax(amountE8s: bigint): string | undefined {
+  const raw = amountE8s / 100n;
+  if (raw <= 0n) return undefined;
+  const fraction = (raw % 1_000_000n).toString().padStart(6, '0').replace(/0+$/, '');
+  return `${raw / 1_000_000n}.${fraction || '0'}`;
+}
+
+/** Largest authorized icUSD payment after reserving the approval fee. */
 export function computeSafeIcusdRepayMax(
   balanceE8s: bigint,
   debtE8s: bigint,
-  ledgerFeeE8s: bigint,
-  minVaultDebtE8s: bigint,
+  approvalFeeE8s: bigint,
 ): bigint {
-  if (balanceE8s <= ledgerFeeE8s || debtE8s <= 0n) return 0n;
+  if (balanceE8s <= approvalFeeE8s || debtE8s <= 0n) return 0n;
+  const spendableE8s = balanceE8s - approvalFeeE8s;
+  return spendableE8s < debtE8s ? spendableE8s : debtE8s;
+}
 
-  const spendableE8s = balanceE8s - ledgerFeeE8s;
-  if (spendableE8s >= debtE8s) return debtE8s;
+/** Match the backend's stable-token authorization precision before debt capping. */
+export function normalizedRepaymentE8s(authorizedE8s: bigint, stable = false): bigint {
+  const amount = authorizedE8s > 0n ? authorizedE8s : 0n;
+  return stable ? amount - amount % 100n : amount;
+}
 
-  const snapThresholdE8s = debtE8s / 100n > 1_000_000n
-    ? debtE8s / 100n
-    : 1_000_000n;
-  // A partial repayment must also leave at least the collateral's configured
-  // minimum vault debt. The strict +1 only applies to the backend's <= dust
-  // snap rule; equality with min_vault_debt is accepted.
-  const requiredResidualE8s = snapThresholdE8s + 1n > minVaultDebtE8s
-    ? snapThresholdE8s + 1n
-    : minVaultDebtE8s;
-  if (debtE8s <= requiredResidualE8s) return 0n;
-
-  const largestSafePartialE8s = debtE8s - requiredResidualE8s;
-  return spendableE8s < largestSafePartialE8s ? spendableE8s : largestSafePartialE8s;
+/** Estimate settlement after a successful payment; accrued interest can change it. */
+export function repaymentPreview(debtE8s: bigint, authorizedE8s: bigint) {
+  const debt = debtE8s > 0n ? debtE8s : 0n;
+  const authorized = authorizedE8s > 0n ? authorizedE8s : 0n;
+  const paidE8s = authorized < debt ? authorized : debt;
+  const residual = debt - paidE8s;
+  const forgivenE8s = paidE8s > 0n && residual < MIN_REPAY_E8S ? residual : 0n;
+  return { paidE8s, forgivenE8s, remainingE8s: residual - forgivenE8s };
 }
 
 /** Maximum signed amount for a full claim repayment, bounded by spendable balance. */
@@ -39,4 +69,11 @@ export function claimRepayMaximum(debt: number, spendable: number, safePartial: 
   if (!Number.isFinite(debt) || !Number.isFinite(spendable) || debt <= 0 || spendable <= 0) return 0;
   if (spendable < debt) return Math.min(safePartial, spendable);
   return Math.min(spendable, debt + Math.max(0.01, debt * 0.001));
+}
+
+/** Round a full-debt authorization up to 0.00001 icUSD, capped by funds. */
+export function quoteFullIcusdRepayment(debtE8s: bigint, spendableE8s: bigint): bigint {
+  if (debtE8s <= 0n || spendableE8s <= 0n) return 0n;
+  const rounded = ((debtE8s + 999n) / 1000n) * 1000n;
+  return rounded < spendableE8s ? rounded : spendableE8s;
 }

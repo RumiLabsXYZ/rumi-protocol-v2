@@ -4,22 +4,29 @@
   import type { Vault } from '../../services/types';
   import { protocolService } from '../../services/protocol';
   import { vaultStore } from '../../stores/vaultStore';
-  import { protocolManager } from '../../services/ProtocolManager';
   import { CANISTER_IDS } from '../../config';
   import { createEventDispatcher, onDestroy, onMount } from 'svelte';
   import { interpolateMultiplier, computeProjectedRate } from '../../utils/interpolate';
   import { walletStore } from '../../stores/wallet';
+  import { currentWalletType, walletSessionGeneration, WALLET_TYPES } from '$lib/services/auth';
+  import { openOisySignerChannel } from '$lib/services/oisySigner';
+  import { beginRepaymentOisyAction, type RepaymentOisyAction } from '$lib/services/repaymentOisySigner';
   import { MINIMUM_CR, LIQUIDATION_CR, E8S, getMinimumCR, getLiquidationCR } from '$lib/protocol';
   import { collateralStore } from '../../stores/collateralStore';
   import { TokenService } from '../../services/tokenService';
   import { toastStore } from '../../stores/toast';
-  import { ApiClient } from '../../services/protocol/apiClient';
+  import { captureActionBoundContext } from '../../services/protocol/walletOperations';
+  import type { ActionBoundContext } from '../../services/protocol/walletOperations';
+  import { parseExactTokenAmount } from '../../services/stabilityPoolConversion';
+  import { ApiClient, parseIcusdAmountToE8s } from '../../services/protocol/apiClient';
+  import { runConfirmedActionRefresh } from '../../services/protocol/postActionRefresh';
   import MultiplierBadge from '../points/MultiplierBadge.svelte';
   import XrpExistingDeposit from './XrpExistingDeposit.svelte';
+  import ThreeUsdRepayment from './ThreeUsdRepayment.svelte';
   import { seasonStore, earningActive } from '$lib/stores/seasonStore';
-  import { nativeXrpKeepOpenCloseCopy } from '$lib/utils/nativeXrpBorrowFlow';
+  import { isNativeXrpPrincipal } from '$lib/services/xrpPayoutHelpers';
   import { computeBorrowMax } from '$lib/utils/borrowLimits';
-  import { computeSafeIcusdRepayMax, claimRepayMaximum } from '$lib/utils/repayLimits';
+  import { computeSafeCkStableRepayCapacity, formatStableRepayMax, computeSafeIcusdRepayMax, quoteFullIcusdRepayment, claimRepayMaximum, MIN_REPAY_E8S, repaymentPreview, normalizedRepaymentE8s } from '$lib/utils/repayLimits';
   import { getVaultCrTextColor, VAULT_CR_DANGER } from '$lib/utils/vaultHealth';
   import { appDataStore, protocolStatus, collateralTotals } from '$lib/stores/appDataStore';
 
@@ -28,9 +35,8 @@
   export let expandedVaultId: number | null = null;
   export let bitcoinOnly: boolean = false;
 
-  // The backend keeps AddMargin V2 as an explicit rejecting method until its
-  // journal can safely compensate a pull if liquidation removes the vault.
-  const ADD_MARGIN_V2_ENABLED: boolean = false;
+  // Paired with the backend's exact-receipt credit or held-recovery journal.
+  const ADD_MARGIN_V2_ENABLED: boolean = true;
 
   $: redemptionClaim = vault.nicpRedemptionClaim;
   $: isRedemptionClaim = !!redemptionClaim;
@@ -44,7 +50,7 @@
   // top up from (XRP uses verified Payment receipts) and withdraw/close produce a
   // settle-able XrpClaim rather than a wallet transfer — so the deposit/withdraw UX
   // differs from an ICRC vault. (Borrow/repay are pure icUSD and unchanged.)
-  $: isNativeXrp = vaultCollateralInfo?.custodyKind === 'NativeXrp';
+  $: isNativeXrp = isNativeXrpPrincipal(vaultCollateralType) || vaultCollateralInfo?.custodyKind === 'NativeXrp';
   // Easter egg themes for specific tokens (user can toggle off via localStorage)
   import { writable } from 'svelte/store';
   const easterEggsEnabled = writable(
@@ -78,6 +84,7 @@
     if (!expanded) {
       activeAction = 'repay';
       addCollateralAmount = ''; borrowAmount = ''; repayAmount = ''; withdrawAmount = '';
+      repayMaxSelected = false; repayQuote = null;
       // Fetch per-vault dynamic interest rate (CR-dependent)
       ApiClient.getVaultInterestRate(vault.vaultId).then(rate => {
         if (rate !== null) dynamicInterestRate = rate;
@@ -119,17 +126,11 @@
         : null;
 
   // Token type for repayment
-  let repayTokenType: 'icUSD' | 'CKUSDT' | 'CKUSDC' = 'icUSD';
+  let repayTokenType: 'icUSD' | 'CKUSDT' | 'CKUSDC' | 'THREEUSD' = 'icUSD';
 
   // Wallet balances for input caps
   $: walletIcp = $walletStore.tokenBalances?.ICP
     ? parseFloat($walletStore.tokenBalances.ICP.formatted) : 0;
-  $: walletIcusd = $walletStore.tokenBalances?.ICUSD
-    ? parseFloat($walletStore.tokenBalances.ICUSD.formatted) : 0;
-  $: walletCkusdt = $walletStore.tokenBalances?.CKUSDT
-    ? parseFloat($walletStore.tokenBalances.CKUSDT.formatted) : 0;
-  $: walletCkusdc = $walletStore.tokenBalances?.CKUSDC
-    ? parseFloat($walletStore.tokenBalances.CKUSDC.formatted) : 0;
   // Per-collateral wallet balance for "Add Collateral" cap
   let nonIcpCollateralBalance = 0;
   let _lastFetchedCt = '';
@@ -153,27 +154,35 @@
     const raw = vaultCollateralType === CANISTER_IDS.ICP_LEDGER ? walletIcp : nonIcpCollateralBalance;
     return Math.max(0, raw - 2 * collateralLedgerFeeHuman);
   })();
-  $: activeRepayBalance = repayTokenType === 'CKUSDT' ? walletCkusdt
-    : repayTokenType === 'CKUSDC' ? walletCkusdc : walletIcusd;
   $: walletIcusdRaw = $walletStore.tokenBalances?.ICUSD?.raw ?? 0n;
-  // Deduct the repay token's ledger fee: icUSD = 0.001, ckUSDT/ckUSDC = 0.01
-  $: repayLedgerFee = (repayTokenType === 'CKUSDT' || repayTokenType === 'CKUSDC') ? 0.01 : 0.001;
-  $: effectiveRepayBalance = Math.max(0, activeRepayBalance - repayLedgerFee);
-  // For ckStables, the backend tacks on a protocol fee (e.g. 1%) on top of the base amount.
-  // Divide by (1 + feeRate) so user's wallet can cover base + fee.
+  // icUSD burns to the minting account; reserve only its approval fee.
+  const ICUSD_REPAY_APPROVAL_RESERVE_E8S = 100_000n;
+  $: stableRepayBalanceE6s = (repayTokenType === 'CKUSDT'
+    ? $walletStore.tokenBalances?.CKUSDT?.raw
+    : $walletStore.tokenBalances?.CKUSDC?.raw) ?? 0n;
+  $: stableRepayCapacityE8s = computeSafeCkStableRepayCapacity(stableRepayBalanceE6s, ckstableRepayFee);
   $: isCkStableRepay = repayTokenType === 'CKUSDT' || repayTokenType === 'CKUSDC';
-  $: maxRepayBase = isCkStableRepay && ckstableRepayFee > 0
-    ? effectiveRepayBalance / (1 + ckstableRepayFee)
+  $: quoteDebtE8s = BigInt(Math.max(0, Math.round(tickingDebt * E8S)));
+  $: maxRepayBase = isCkStableRepay
+    ? Number(stableRepayCapacityE8s) / E8S
     : Number(computeSafeIcusdRepayMax(
         walletIcusdRaw,
-        BigInt(Math.max(0, Math.ceil(tickingDebt * E8S))),
-        100_000n,
-        BigInt(Math.max(0, Math.round(vaultCollateralInfo?.minVaultDebt ?? 10_000_000))),
+        quoteDebtE8s,
+        ICUSD_REPAY_APPROVAL_RESERVE_E8S,
       )) / E8S;
   $: claimSpendable = isCkStableRepay
-    ? effectiveRepayBalance / (1 + ckstableRepayFee)
-    : Number(walletIcusdRaw > 100_000n ? walletIcusdRaw - 100_000n : 0n) / E8S;
-  $: maxRepayable = isRedemptionClaim ? claimRepayMaximum(tickingDebt, claimSpendable, maxRepayBase) : Math.min(maxRepayBase, tickingDebt);
+    ? Number(stableRepayCapacityE8s) / E8S
+    : Number(walletIcusdRaw > ICUSD_REPAY_APPROVAL_RESERVE_E8S ? walletIcusdRaw - ICUSD_REPAY_APPROVAL_RESERVE_E8S : 0n) / E8S;
+  // Preserve the bounded full-claim interest cushion, quantized to the selected
+  // token, while keeping the wallet cap exact before display/signing.
+  $: claimCushionE8s = quoteDebtE8s / 1000n > 1_000_000n ? quoteDebtE8s / 1000n : 1_000_000n;
+  $: stableDebtCapE8s = isRedemptionClaim && stableRepayCapacityE8s >= quoteDebtE8s
+    ? quoteDebtE8s + claimCushionE8s : quoteDebtE8s;
+  $: stableRepayMaxE8s = normalizedRepaymentE8s(
+    stableRepayCapacityE8s < stableDebtCapE8s ? stableRepayCapacityE8s : stableDebtCapE8s, true,
+  );
+  $: maxRepayable = isCkStableRepay ? Number(stableRepayMaxE8s) / E8S
+    : isRedemptionClaim ? claimRepayMaximum(tickingDebt, claimSpendable, maxRepayBase) : Math.min(maxRepayBase, tickingDebt);
 
   // ── Withdraw max: keeps CR at minimum for this collateral ──
   // 0.5% haircut when debt exists so Max never overshoots backend oracle price
@@ -271,7 +280,13 @@
       tickingDebt = vault.borrowedIcusd * (1 + vaultInterestRate * elapsed / SECONDS_PER_YEAR);
     }
   }, 1000);
-  onDestroy(() => clearInterval(tickInterval));
+  let repaymentViewActive = true;
+  let activeRepaymentAction: RepaymentOisyAction | null = null;
+  onDestroy(() => {
+    clearInterval(tickInterval);
+    repaymentViewActive = false;
+    void activeRepaymentAction?.close().catch(() => {});
+  });
 
   // ── Borrowing fee curve for dynamic multiplier ──
   let borrowingFeeCurve: [number, number][] = [];
@@ -279,7 +294,7 @@
   let rateCurveMarkers: [number, number][] = [];
   let rateCurveBaseRate: number = 0;
   let recoveryMultiplier: number = 1;
-  let ckstableRepayFee = 0; // Protocol repay fee rate for ckStables (e.g., 0.01 = 1%)
+  let ckstableRepayFee: number | null = null; // Protocol repay fee rate for ckStables (e.g., 0.01 = 1%)
   onMount(async () => {
     seasonStore.ensureLoaded();
     // Populate the stores the borrow-cap math reads from ($protocolStatus for the
@@ -307,7 +322,7 @@
       if (m && typeof m === 'object' && 'Recovery' in m) {
         recoveryMultiplier = status.recoveryCrMultiplier ?? 1;
       }
-      ckstableRepayFee = status.ckstableRepayFee || 0;
+      ckstableRepayFee = status.ckstableRepayFee ?? null;
       MIN_ICUSD = (status.minIcusdAmount || 10_000_000) / 1e8;
     } catch (e) {
       console.error('Failed to fetch protocol status for fee curve:', e);
@@ -366,8 +381,8 @@
     }
     if (activeAction === 'repay') {
       const amt = parseFloat(repayAmount);
-      if (!amt || amt <= 0) return null;
-      const newDebt = tickingDebt - amt;
+      if (!amt || amt <= 0 || !repayPreviewEligible) return null;
+      const newDebt = Number(repaySettlementEstimate.remainingE8s) / E8S;
       return newDebt > 0 && vaultCollateralAmount > 0
         ? (newDebt * vaultLiqCR) / vaultCollateralAmount : 0;
     }
@@ -407,10 +422,11 @@
   let withdrawAmount = '';
   let borrowAmount = '';
   let repayAmount = '';
+  let repayMaxSelected = false;
+  let repayQuote: { amount: string; fullDebt: boolean } | null = null;
   let isProcessing = false;
   let isWithdrawingAndClosing = false;
   let showTokenDropdown = false;
-  let hasChangedToken = false;
   // On a full icUSD repay with collateral still in the vault, the user chooses
   // whether to also withdraw collateral + close (true) or leave the vault open
   // with zero debt (false). Defaults to close — that's what most people want.
@@ -421,19 +437,19 @@
     if (activeAction === action) return; // already selected — do nothing
     clearMessages();
     addCollateralAmount = ''; withdrawAmount = ''; borrowAmount = ''; repayAmount = '';
+    repayMaxSelected = false; repayQuote = null;
     closeOnFullRepay = true; // reset full-repay choice to the default (close)
     activeAction = action;
   }
 
-  function onTokenChange() { repayAmount = ''; clearMessages(); }
+  function onTokenChange() { repayAmount = ''; repayMaxSelected = false; repayQuote = null; clearMessages(); }
 
   $: repayTokenLabel = repayTokenType === 'icUSD' ? 'icUSD'
-    : repayTokenType === 'CKUSDT' ? 'ckUSDT' : 'ckUSDC';
+    : repayTokenType === 'CKUSDT' ? 'ckUSDT' : repayTokenType === 'THREEUSD' ? '3USD' : 'ckUSDC';
 
-  function selectToken(token: 'icUSD' | 'CKUSDT' | 'CKUSDC') {
+  function selectToken(token: 'icUSD' | 'CKUSDT' | 'CKUSDC' | 'THREEUSD') {
     if (bitcoinOnly && token !== 'icUSD') return;
     repayTokenType = token;
-    hasChangedToken = true;
     showTokenDropdown = false;
     onTokenChange();
   }
@@ -441,6 +457,8 @@
   $: if (bitcoinOnly && repayTokenType !== 'icUSD') {
     repayTokenType = 'icUSD';
     repayAmount = '';
+    repayMaxSelected = false;
+    repayQuote = null;
     showTokenDropdown = false;
   }
 
@@ -468,8 +486,8 @@
 
   $: projectedCrRepay = (() => {
     const amt = parseFloat(repayAmount);
-    if (!amt || amt <= 0) return null;
-    const newDebt = tickingDebt - amt;
+    if (!amt || amt <= 0 || !repayPreviewEligible) return null;
+    const newDebt = Number(repaySettlementEstimate.remainingE8s) / E8S;
     return newDebt > 0 ? collateralValueUsd / newDebt : Infinity;
   })();
 
@@ -531,53 +549,62 @@
   $: showProjectedRate = projectedActiveRate !== null && Math.abs(projectedActiveRate - computedRate) > 0.0001;
 
   $: repayOverMax = (() => {
+    if (isCkStableRepay) {
+      try {
+        return parseExactTokenAmount(repayAmount || '0', 6) * 100n > stableRepayMaxE8s;
+      } catch {
+        return true;
+      }
+    }
     const v = parseFloat(repayAmount);
-    return v > 0 && maxRepayable > 0 && v > maxRepayable;
+    return v > 0 && (v > Number(repayInputMax ?? 0) || v > claimSpendable
+      || (repayMaxSelected && repayQuote?.fullDebt === true && tickingDebt - v >= MIN_REPAY));
   })();
 
   $: canWithdraw = !isRedemptionClaim && tickingDebt < DUST_THRESHOLD && vaultCollateralAmount > 0;
   $: canClose = !isRedemptionClaim && tickingDebt < DUST_THRESHOLD;
 
-  // Detect if withdraw amount is the full collateral (max)
-  $: isMaxWithdraw = (() => {
-    const amt = parseFloat(withdrawAmount);
-    return amt > 0 && maxWithdrawable > 0 && Math.abs(amt - maxWithdrawable) < 0.0001;
-  })();
-  // When no debt + max withdraw → this becomes a "Withdraw & Close" action
-  $: isWithdrawAndClose = canClose && isMaxWithdraw;
+  // Only the displayed Max can select close. A nearby typed amount is partial.
+  $: withdrawInputMax = maxWithdrawable > 0 ? floorTo(maxWithdrawable, collateralDecimals) : '';
+  $: isWithdrawAndClose = canClose && Number(withdrawInputMax) > 0 && withdrawAmount === withdrawInputMax;
+
+  const MIN_REPAY = Number(MIN_REPAY_E8S) / E8S;
+  $: repayAuthorizedE8s = normalizedRepaymentE8s(
+    BigInt(Math.max(0, Math.floor((Number(repayAmount) || 0) * E8S))), isCkStableRepay,
+  );
+  $: claimFullRepaySelected = isRedemptionClaim && repayAuthorizedE8s >= BigInt(Math.max(0, Math.ceil(tickingDebt * E8S)));
+  $: repaySettlementEstimate = repaymentPreview(
+    BigInt(Math.max(0, Math.ceil(tickingDebt * E8S))),
+    repayAuthorizedE8s,
+  );
 
   // Detect if repay amount is the full debt (max). Only icUSD-denominated
   // repays can be merged with close — the compound backend method takes icUSD.
-  $: isMaxRepay = (() => {
-    const amt = parseFloat(repayAmount);
-    const selectedMax = amt > 0 && maxRepayable > 0 && Math.abs(amt - maxRepayable) < 0.00000001;
-    // A wallet-limited icUSD max is a safe partial repayment. Only route it
-    // through repay_and_close when the wallet can cover the full live debt.
-    const fullIcusdDebtAffordable = repayTokenType !== 'icUSD' || maxRepayable >= tickingDebt;
-    return selectedMax && fullIcusdDebtAffordable;
-  })();
+  $: isMaxRepay = quoteDebtE8s > 0n && repayMaxSelected && repayQuote?.fullDebt === true
+    && Number(repayAmount) === Number(repayQuote.amount);
   // A full icUSD repay on a vault that still holds collateral can route through
   // the backend repay_and_close_vault compound method (repay full debt +
   // withdraw all collateral + close, in one call — one Oisy consent screen
-  // instead of three). `isMaxRepay` guarantees `repayAmount == maxRepayable`
-  // (the live debt), so the compound method always receives a full-debt amount.
+  // instead of three). `isMaxRepay` preserves the full-debt choice made from the quoted amount.
   $: fullIcusdRepayWithCollateral =
       !isRedemptionClaim && repayTokenType === 'icUSD'
       && isMaxRepay
       && vaultCollateralAmount > 0;
   // The "keep vault open" alternative routes through plain repay_to_vault, which
   // zeroes the debt and leaves the collateral deposited. The backend rejects a
-  // plain repay below MIN_ICUSD (vault.rs ~L1222), so this path is only viable
+  // plain repay below the fixed 0.1 icUSD minimum, so this path is only viable
   // when the full debt is at least the minimum. Stuck-zone vaults (debt in the
-  // (DUST, MIN_ICUSD) band) can ONLY clear via repay_and_close, which bypasses
+  // (DUST, 0.1) band) can ONLY clear via repay_and_close, which bypasses
   // the floor — so we don't offer them the choice; they always close.
-  $: canKeepVaultOpenOnFullRepay = fullIcusdRepayWithCollateral && maxRepayable >= MIN_ICUSD;
+  $: canKeepVaultOpenOnFullRepay = fullIcusdRepayWithCollateral && Number(repayQuote?.amount ?? 0) >= MIN_REPAY;
   // Native XRP releases withdrawable collateral into a settlement claim, but the
   // vault stays open because the XRPL reserve remains locked at its address.
   // Other collateral can still honor the user's keep-open choice.
   $: isRepayAndClose =
       fullIcusdRepayWithCollateral
       && (isNativeXrp || closeOnFullRepay || !canKeepVaultOpenOnFullRepay);
+
+  $: repayPreviewEligible = repayTokenType !== 'THREEUSD' && !repayOverMax && (Number(repayAmount) >= MIN_REPAY || isRepayAndClose || claimFullRepaySelected);
 
   function clearMessages() { /* toasts auto-dismiss */ }
 
@@ -596,19 +623,36 @@
     if (maxAddCollateral > 0) addCollateralAmount = floorTo(maxAddCollateral, collateralFloorDigits);
   }
   function setMaxWithdraw() {
-    if (maxWithdrawable > 0) withdrawAmount = floorTo(maxWithdrawable, collateralFloorDigits);
+    if (withdrawInputMax) withdrawAmount = withdrawInputMax;
   }
   function setMaxBorrow() {
     if (maxBorrowable > 0) borrowAmount = floorTo(maxBorrowable, 4);
   }
-  function setMaxRepay() {
-    if (maxRepayable > 0) repayAmount = floorTo(maxRepayable, 8);
+  // Freeze the ordinary icUSD quote. Claim payments and ckStable payments
+  // still use live limits for claim admission and the selected token's fee.
+  $: if (expanded && activeAction === 'repay' && repayQuote === null
+    && !isRedemptionClaim && repayTokenType === 'icUSD' && maxRepayBase > 0) {
+    const spendableE8s = walletIcusdRaw - ICUSD_REPAY_APPROVAL_RESERVE_E8S;
+    const fullDebt = spendableE8s >= quoteDebtE8s;
+    const amountE8s = fullDebt
+      ? quoteFullIcusdRepayment(quoteDebtE8s, spendableE8s)
+      : spendableE8s;
+    const whole = amountE8s / 100_000_000n;
+    const fraction = (amountE8s % 100_000_000n).toString().padStart(8, '0').replace(/0+$/, '');
+    repayQuote = { amount: fraction ? whole + '.' + fraction : whole.toString(), fullDebt };
   }
 
-  // icUSD is an 8-decimal token. Keep the native number input's constraint at
-  // token precision so a Max value such as 1.995 remains a valid entry, while
-  // the max attribute reflects the same floored amount passed to the API.
-  $: repayInputMax = maxRepayable > 0 ? floorTo(maxRepayable, 8) : undefined;
+  function setMaxRepay() {
+    if (isProcessing || !repayInputMax) return;
+    repayAmount = repayInputMax;
+    repayMaxSelected = true;
+  }
+
+  $: repayInputStep = isCkStableRepay ? '0.000001' : '0.00000001';
+  $: repayInputMax = quoteDebtE8s > 0n
+    ? isCkStableRepay ? formatStableRepayMax(stableRepayMaxE8s)
+      : repayQuote?.amount ?? (maxRepayable > 0 ? floorTo(maxRepayable, 8) : undefined)
+    : undefined;
 
   function clampInput(field: 'add' | 'withdraw' | 'borrow' | 'repay') {
     if (field === 'add') {
@@ -652,20 +696,43 @@
       toastStore.error('Adding collateral is temporarily paused while safe recovery for an in-flight vault pull is finalized. No approval or transfer was started.', 8000);
       return;
     }
-    const amount = parseFloat(addCollateralAmount);
-    if (!amount || amount <= 0) { toastStore.error(`Enter a valid ${collateralSymbol} amount`, 8000); return; }
+    const amountText = addCollateralAmount.trim();
+    let amountRaw: bigint;
+    try {
+      amountRaw = parseExactTokenAmount(addCollateralAmount, collateralDecimals);
+    } catch {
+      toastStore.error(`Enter a valid ${collateralSymbol} amount with at most ${collateralDecimals} decimal places`, 8000);
+      return;
+    }
+    if (amountRaw <= 0n) { toastStore.error(`Enter a valid ${collateralSymbol} amount`, 8000); return; }
     if (addOverMax) { toastStore.error(`Exceeds wallet balance (${formatNumber(maxAddCollateral, 4)} ${collateralSymbol})`, 8000); return; }
     clearMessages(); isProcessing = true;
+    const principalAtClick = $walletStore.principal;
+    const ownerAtClick = principalAtClick?.toText();
+    const walletAtClick = $currentWalletType, sessionAtClick = $walletSessionGeneration;
+    const current = () => $walletStore.isConnected && !$walletStore.loading
+      && $walletStore.principal?.toText() === ownerAtClick
+      && $currentWalletType === walletAtClick && $walletSessionGeneration === sessionAtClick;
     try {
-      const result = await protocolService.addMarginToVault(vault.vaultId, amount, vaultCollateralType);
+      const actionContext = captureActionBoundContext(ownerAtClick);
+      // Open the existing signer channel in the click before any query/queue wait.
+      if (walletAtClick === WALLET_TYPES.OISY && principalAtClick) await openOisySignerChannel(principalAtClick);
+      if (!current()) throw new Error('Wallet session changed. No new top-up was submitted.');
+      const result = await protocolService.addMarginToVaultBound(actionContext, vault.vaultId, amountRaw, vaultCollateralType);
       if (result.success) {
         const msg = result.oisyResilient
-          ? `Added ${amount} ${collateralSymbol} (wallet glitch ignored — operation confirmed on-chain).`
-          : `Added ${amount} ${collateralSymbol}`;
+          ? `Added ${amountText} ${collateralSymbol} (wallet glitch ignored — operation confirmed on-chain).`
+          : `Added ${amountText} ${collateralSymbol}`;
         toastStore.success(msg, 8000); addCollateralAmount = '';
-        await vaultStore.refreshVault(vault.vaultId);
-        walletStore.refreshBalance({ skipCache: true });
+        await runConfirmedActionRefresh('Collateral deposit', actionContext,
+          async () => {
+            await vaultStore.refreshVault(vault.vaultId, actionContext);
+            if (actionContext.assertCurrent()) await walletStore.refreshBalance({ skipCache: true }, actionContext);
+          },
+          (message) => toastStore.info(message, 12000));
         dispatch('updated');
+      } else if (!current()) {
+        toastStore.info('The top-up did not report success and the wallet session changed. Reconnect the submitting wallet and check vault status before considering another submission.', 12000);
       } else { toastStore.error(result.error || 'Failed', 8000); }
     } catch (err) { toastStore.error(err instanceof Error ? err.message : 'Unknown error', 8000);
     } finally { isProcessing = false; }
@@ -680,25 +747,45 @@
     }
   }
 
+  function xrpWithdrawalMessage(claimId?: string): string {
+    return claimId !== undefined
+      ? `Claim #${claimId} is ready. Choose your XRP receiving address to collect it.`
+      : 'Check XRP withdrawal claims in My Vaults for the receiving-address step.';
+  }
+
   async function handleWithdrawPartial() {
-    const amount = parseFloat(withdrawAmount);
-    if (!amount || amount <= 0) { toastStore.error(`Enter a valid ${collateralSymbol} amount`, 8000); return; }
+    let amountRaw: bigint;
+    try {
+      amountRaw = parseExactTokenAmount(withdrawAmount, collateralDecimals);
+    } catch {
+      toastStore.error(`Enter a valid ${collateralSymbol} amount with at most ${collateralDecimals} decimal places`, 8000);
+      return;
+    }
+    if (amountRaw <= 0n) { toastStore.error(`Enter a valid ${collateralSymbol} amount`, 8000); return; }
+    const amount = withdrawAmount.trim();
     if (withdrawOverMax) { toastStore.error(`Max withdrawable: ${formatNumber(maxWithdrawable, 4)} ${collateralSymbol}`, 8000); return; }
     clearMessages(); isProcessing = true;
     try {
-      const result = await protocolService.withdrawPartialCollateral(vault.vaultId, amount, collateralDecimals);
+      const ctx = captureActionBoundContext(vault.owner);
+      const result = await protocolService.withdrawPartialCollateralBound(ctx, vault.vaultId, amountRaw, vaultCollateralType);
       if (result.success) {
         // Native-XRP withdraw creates a settle-able XrpClaim (the XRP does NOT land in
         // an IC wallet) — say so and don't refresh an IC-side balance that won't change.
         const msg = isNativeXrp
-          ? `Withdrawal queued. A claim for ${amount} XRP was created for XRPL settlement.`
+          ? xrpWithdrawalMessage(result.xrpClaimId)
           : result.oisyResilient
             ? `Withdrew ${amount} ${collateralSymbol} (wallet glitch ignored — operation confirmed on-chain).`
             : `Withdrew ${amount} ${collateralSymbol}`;
         toastStore.success(msg, 8000); withdrawAmount = '';
-        await vaultStore.refreshVault(vault.vaultId);
-        if (!isNativeXrp) walletStore.refreshBalance({ skipCache: true });
+        await runConfirmedActionRefresh('Withdrawal', ctx,
+          async () => {
+            await vaultStore.refreshVault(vault.vaultId, ctx);
+            if (!isNativeXrp && ctx.assertCurrent()) await walletStore.refreshBalance({ skipCache: true }, ctx);
+          },
+          (message) => toastStore.info(message, 12000));
         dispatch('updated');
+      } else if (!ctx.assertCurrent()) {
+        toastStore.info(`The withdrawal did not report success and the wallet session changed. Reconnect the submitting wallet and check vault status before considering another submission. ${result.error || ''}`, 12000);
       } else { toastStore.error(result.error || 'Failed', 8000); }
     } catch (err) { toastStore.error(err instanceof Error ? err.message : 'Unknown error', 8000);
     } finally { isProcessing = false; }
@@ -713,19 +800,24 @@
     if (borrowOverMax || borrowCrInvalid) { toastStore.error(`Max: ${formatStableDisplay(maxBorrowable)} icUSD`, 8000); return; }
     clearMessages(); isProcessing = true;
     try {
-      const result = await protocolService.borrowFromVault(vault.vaultId, amount);
-      if (result.success) {
-        const msg = result.oisyResilient
-          ? `Borrowed ${amount} icUSD (wallet glitch ignored — operation confirmed on-chain).`
-          : `Borrowed ${amount} icUSD`;
+      const ctx = captureActionBoundContext(vault.owner);
+      const result = await protocolService.borrowFromVaultBound(ctx, vault.vaultId, parseIcusdAmountToE8s(borrowAmount));
+      if (result.kind === 'dispatched_ok') {
+        const msg = `Borrowed ${amount} icUSD`;
         toastStore.success(msg, 8000); borrowAmount = '';
-        await vaultStore.refreshVault(vault.vaultId);
+        await runConfirmedActionRefresh('Borrow', ctx,
+          async () => {
+            await vaultStore.refreshVault(vault.vaultId, ctx);
+            if (ctx.assertCurrent()) await walletStore.refreshBalance({ skipCache: true }, ctx);
+          },
+          (message) => toastStore.info(message, 12000));
         // This vault's borrow changed the collateral's aggregate debt: refresh the
         // ceiling headroom so the Max reflects the new protocol-wide total.
         appDataStore.fetchCollateralTotals(true).catch(() => {});
-        walletStore.refreshBalance({ skipCache: true });
         dispatch('updated');
-      } else { toastStore.error(result.error || 'Failed', 8000); }
+      } else if (result.kind === 'ambiguous_transport' || !ctx.assertCurrent()) {
+        toastStore.info(`The borrow outcome needs a status check before another submission. Reconnect the submitting wallet and refresh its vault.${result.errorMessage ? ` ${result.errorMessage}` : ''}`, 12000);
+      } else { toastStore.error(result.errorMessage || 'Borrow did not complete.', 10000); }
     } catch (err) { toastStore.error(err instanceof Error ? err.message : 'Unknown error', 8000);
     } finally { isProcessing = false; }
   }
@@ -733,61 +825,130 @@
   let claimPayoutBlock = '';
   async function handleClaimAction(action: 'refresh' | 'withdraw' | 'reconcile') {
     clearMessages(); isProcessing = true;
+    let ctx: ActionBoundContext | null = null;
     try {
+      const actionContext = captureActionBoundContext(vault.owner);
+      ctx = actionContext;
       if (action === 'reconcile' && !/^[0-9]+$/.test(claimPayoutBlock)) throw new Error('Enter a valid ICP ledger block number.');
       await ApiClient.vault51ClaimAction(action, vault.owner, action === 'reconcile' ? BigInt(claimPayoutBlock) : undefined);
-      await vaultStore.refreshVaults();
-      await walletStore.refreshBalance({ skipCache: true });
+      await runConfirmedActionRefresh('Claim action', actionContext, async () => {
+        await vaultStore.refreshVaults(actionContext);
+        if (actionContext.assertCurrent()) await walletStore.refreshBalance({ skipCache: true }, actionContext);
+      },
+        (message) => toastStore.info(message, 12000));
       dispatch('updated');
       toastStore.success(action === 'refresh' ? 'Redemption status refreshed.' : 'ICP withdrawal recorded.', 8000);
     } catch (err) {
-      toastStore.error(`Action not confirmed: ${err instanceof Error ? err.message : 'Unknown error'}. Refresh claim status before retrying.`, 12000);
-      await vaultStore.refreshVaults().catch(() => {});
+      toastStore.error(`Claim action was not confirmed: ${err instanceof Error ? err.message : 'Unknown error'}. Check claim status before submitting it again.`, 12000);
+      if (ctx?.assertCurrent()) await vaultStore.refreshVaults(ctx).catch(() => {});
     } finally { isProcessing = false; }
   }
 
   async function handleRepay() {
-    const amount = parseFloat(repayAmount);
-    if (!amount || amount <= 0) { toastStore.error('Enter a valid amount', 8000); return; }
-    // MIN_ICUSD floor still applies to partial repays (anti-spam guarantee on
+    let amountRaw: bigint;
+    try {
+      amountRaw = repayTokenType === 'icUSD'
+        ? parseIcusdAmountToE8s(repayAmount)
+        : parseExactTokenAmount(repayAmount, 6) * 100n;
+    } catch (error) {
+      toastStore.error(error instanceof Error ? error.message : 'Enter a valid amount', 8000);
+      return;
+    }
+    if (amountRaw <= 0n) { toastStore.error('Enter a valid amount', 8000); return; }
+    const closeAtClick = isRepayAndClose;
+    const vaultIdAtClick = vault.vaultId;
+    const collateralAtClick = vaultCollateralType;
+    const tokenAtClick = repayTokenType;
+    // The fixed 0.1 icUSD floor still applies to partial repays (anti-spam guarantee on
     // the backend). The compound `repay_and_close_vault` path bypasses it so
     // stuck-zone vaults can be cleared — match that here.
-    if (!isRepayAndClose && !(isRedemptionClaim && amount >= tickingDebt) && amount < MIN_ICUSD) { toastStore.error(`Minimum repay amount is ${MIN_ICUSD} icUSD`, 8000); return; }
-    if (repayOverMax) { toastStore.error(`Max: ${formatNumber(maxRepayable, 2)} ${repayTokenType === 'icUSD' ? 'icUSD' : repayTokenType}`, 8000); return; }
+    if (!closeAtClick && !claimFullRepaySelected && amountRaw < MIN_REPAY_E8S) { toastStore.error(`Minimum repay amount is ${MIN_REPAY} icUSD`, 8000); return; }
+    if (repayOverMax || (isCkStableRepay && amountRaw > stableRepayMaxE8s)) { toastStore.error('Enter a lower amount or reopen Repay for a new quote.', 8000); return; }
     clearMessages(); isProcessing = true;
+    const principalAtClick = $walletStore.principal;
+    const ownerAtClick = principalAtClick?.toText();
+    const walletAtClick = $currentWalletType, sessionAtClick = $walletSessionGeneration;
+    const current = () => $walletStore.isConnected && !$walletStore.loading
+      && $walletStore.principal?.toText() === ownerAtClick
+      && $currentWalletType === walletAtClick && $walletSessionGeneration === sessionAtClick;
+    let oisyAction: RepaymentOisyAction | null = null;
     try {
+      const capturedContext = captureActionBoundContext(ownerAtClick);
+      const ctx = {
+        ...capturedContext,
+        assertCurrent: () => repaymentViewActive && capturedContext.assertCurrent(),
+      };
+      // Preserve Oisy's click-bound signer channel before any internal actor or
+      // allowance work, then fail closed if that session changed while opening.
+      if (walletAtClick === WALLET_TYPES.OISY && principalAtClick) {
+        oisyAction = beginRepaymentOisyAction(principalAtClick, () => {
+          if (!repaymentViewActive || !current()) throw new Error('Wallet session changed or vault view closed. No further repayment step was submitted.');
+        });
+        activeRepaymentAction = oisyAction;
+        await oisyAction.ready;
+      }
+      if (!repaymentViewActive || !current()) throw new Error('Wallet session changed. No new repayment was submitted.');
       let result;
-      if (isRepayAndClose) {
+      if (closeAtClick) {
         // Compound: repay full debt + withdraw all collateral + close vault in
         // one backend call (one Oisy consent screen instead of three).
-        result = await protocolManager.repayAndCloseVault(vault.vaultId, amount);
-      } else if (repayTokenType === 'icUSD') {
-        result = await protocolManager.repayToVault(vault.vaultId, amount);
+        result = await protocolService.repayAndCloseVaultBound(ctx, vaultIdAtClick, amountRaw, collateralAtClick);
+      } else if (tokenAtClick === 'icUSD') {
+        result = await protocolService.repayToVaultBound(ctx, vault.vaultId, amountRaw);
+      } else if (tokenAtClick === 'CKUSDT' || tokenAtClick === 'CKUSDC') {
+        result = await protocolService.repayToVaultWithStableBound(ctx, vault.vaultId, amountRaw, tokenAtClick);
       } else {
-        result = await protocolManager.repayToVaultWithStable(vault.vaultId, amount, repayTokenType);
+        throw new Error('Use the 3USD repayment preview.');
       }
       if (result.success) {
-        const actionLabel = isRepayAndClose
+        const actionLabel = closeAtClick
           ? (isNativeXrp
-              ? `Repaid all debt and queued your withdrawable XRP for settlement. ${nativeXrpKeepOpenCloseCopy()}`
+              ? `Debt repaid. ${xrpWithdrawalMessage(result.xrpClaimId)}`
               : 'Repaid and closed vault')
-          : `Repaid ${amount} ${repayTokenType === 'icUSD' ? 'icUSD' : repayTokenType}`;
+          : 'Repayment confirmed.';
         const msg = result.oisyResilient
           ? `${actionLabel} (wallet glitch ignored — operation confirmed on-chain).`
           : actionLabel;
         toastStore.success(msg, 8000); repayAmount = '';
+        repayMaxSelected = false;
         await new Promise(r => setTimeout(r, 1000));
         // For non-XRP repay-and-close, refresh the full vault list because the
         // vault is gone. Native-XRP vaults remain open.
-        if (isRepayAndClose && !isNativeXrp) {
-          await vaultStore.refreshVaults();
-        } else {
-          await vaultStore.refreshVault(vault.vaultId);
-        }
+        await runConfirmedActionRefresh(closeAtClick ? 'Repay and close' : 'Repayment', ctx,
+          async () => {
+            await (closeAtClick && !isNativeXrp
+              ? vaultStore.refreshVaults(ctx)
+              : vaultStore.refreshVault(vault.vaultId, ctx));
+            if (ctx.assertCurrent()) await walletStore.refreshBalance({ skipCache: true }, ctx);
+          },
+          (message) => toastStore.info(message, 12000));
         // Repaying lowers this collateral's aggregate debt: refresh ceiling headroom.
         appDataStore.fetchCollateralTotals(true).catch(() => {});
-        walletStore.refreshBalance({ skipCache: true });
+        repayQuote = null;
         dispatch('updated');
+      } else if (result.ambiguous) {
+        toastStore.info(result.error || 'The repayment outcome is unknown. Check the vault and ledger before retrying.', 12000);
+      } else if (closeAtClick && ctx.assertCurrent()) {
+        // The compound backend commits repayment before returning collateral.
+        // A typed close error can therefore leave a debt-free, still-open
+        // vault. Refresh before guiding the user so a retry cannot be based on
+        // the stale pre-repayment card.
+        try {
+          await vaultStore.refreshVaults(ctx);
+          await walletStore.refreshBalance({ skipCache: true }, ctx);
+          appDataStore.fetchCollateralTotals(true).catch(() => {});
+          dispatch('updated');
+        } catch {
+          // Keep the recovery guidance visible even if the best-effort refresh
+          // itself fails; reconnecting and refreshing remains safe.
+        }
+        if (!ctx.assertCurrent()) {
+          toastStore.info('Wallet session changed while checking the repay-and-close result. Reconnect the submitting wallet and refresh its vault before retrying.', 12000);
+          return;
+        }
+        toastStore.info(`${result.error || 'Repay and close did not complete.'} Refresh the vault. If its debt is now zero, use Withdraw & Close to recover the collateral.`, 12000);
+      } else if (result.approvalMayHaveMutated && !ctx.assertCurrent()) {
+        toastStore.info(`${result.error || 'The repayment was not confirmed.'} The allowance may have changed; reconnect the submitting wallet and check status before retrying.`, 12000);
       } else { toastStore.error(result.error || 'Failed', 8000); }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unknown error';
@@ -797,33 +958,78 @@
       } else {
         toastStore.error(msg, 8000);
       }
-    } finally { isProcessing = false; }
+    } finally {
+      await oisyAction?.close().catch(() => {});
+      if (activeRepaymentAction === oisyAction) activeRepaymentAction = null;
+      isProcessing = false;
+    }
   }
 
   async function handleWithdrawAndClose() {
     if (!canWithdraw) { toastStore.error('Repay all debt first', 8000); return; }
     clearMessages(); isWithdrawingAndClosing = true;
     try {
-      const result = await protocolService.withdrawCollateralAndCloseVault(vault.vaultId);
+      const ctx = captureActionBoundContext(vault.owner);
+      const result = await protocolService.withdrawCollateralAndCloseVaultBound(ctx, vault.vaultId, vaultCollateralType);
       if (result.success) {
         const msg = isNativeXrp
-          ? `Withdrawable XRP queued for settlement. ${nativeXrpKeepOpenCloseCopy()}`
+          ? xrpWithdrawalMessage(result.xrpClaimId)
           : result.oisyResilient
             ? 'Vault closed. Collateral returned. (Wallet glitch ignored — confirmed on-chain.)'
             : 'Vault closed. Collateral returned.';
         toastStore.success(msg, 8000);
-        if (isNativeXrp) {
-          await vaultStore.refreshVault(vault.vaultId);
-        } else {
-          await vaultStore.refreshVaults();
-        }
-        if (!isNativeXrp) walletStore.refreshBalance({ skipCache: true });
+        await runConfirmedActionRefresh('Vault close', ctx,
+          async () => {
+            await (isNativeXrp ? vaultStore.refreshVault(vault.vaultId, ctx) : vaultStore.refreshVaults(ctx));
+            if (!isNativeXrp && ctx.assertCurrent()) await walletStore.refreshBalance({ skipCache: true }, ctx);
+          },
+          (message) => toastStore.info(message, 12000));
         dispatch('updated');
+      } else if (!ctx.assertCurrent()) {
+        toastStore.info(`The close did not report success and the wallet session changed. Reconnect the submitting wallet and check vault status before considering another submission. ${result.error || ''}`, 12000);
       } else { toastStore.error(result.error || 'Failed', 8000); }
     } catch (err) { toastStore.error(err instanceof Error ? err.message : 'Unknown error', 8000);
     } finally { isWithdrawingAndClosing = false; }
   }
 </script>
+{#snippet repaymentSelector()}
+                {#if bitcoinOnly}
+                  <span class="token-selector" aria-label="Repayment token: icUSD">
+                    <span class="token-dot token-dot-icusd"></span> icUSD
+                  </span>
+                {:else}
+                  <button class="token-selector" aria-expanded={showTokenDropdown} aria-label={`Repayment token: ${repayTokenLabel}`}
+                    on:click={() => { showTokenDropdown = !showTokenDropdown; }}
+                    disabled={isProcessing}>
+                    <span class="token-dot" class:token-dot-icusd={repayTokenType === 'icUSD'}
+                      class:token-dot-ckusdt={repayTokenType === 'CKUSDT'}
+                      class:token-dot-ckusdc={repayTokenType === 'CKUSDC'}></span>
+                    {repayTokenLabel}
+                    <span class="token-chevron">▾</span>
+                  </button>
+                  {#if showTokenDropdown}
+                    <div class="token-dropdown">
+                      <button class="token-option" class:token-option-active={repayTokenType === 'icUSD'}
+                        on:click={() => selectToken('icUSD')}>
+                        <span class="token-dot token-dot-icusd"></span> icUSD
+                      </button>
+                      <button class="token-option" class:token-option-active={repayTokenType === 'CKUSDT'}
+                        on:click={() => selectToken('CKUSDT')}>
+                        <span class="token-dot token-dot-ckusdt"></span> ckUSDT
+                      </button>
+                      <button class="token-option" class:token-option-active={repayTokenType === 'CKUSDC'}
+                        on:click={() => selectToken('CKUSDC')}>
+                        <span class="token-dot token-dot-ckusdc"></span> ckUSDC
+                      </button>
+                      <button class="token-option" class:token-option-active={repayTokenType === 'THREEUSD'}
+                        on:click={() => selectToken('THREEUSD')}>
+                        <span class="token-dot token-dot-icusd"></span> 3USD
+                      </button>
+                    </div>
+                  {/if}
+                {/if}
+{/snippet}
+
 
 <!-- ── Collapsed row ── -->
 <div class="vault-card {themeClass}"
@@ -896,7 +1102,7 @@
   {#if expanded}
     <div class="vault-actions">
       {#if redemptionClaim}
-        <p class="cell-sub">Protocol-controlled ICP redemption claim · {redemptionClaim.stage}. Liquidation and borrowing are suspended. Debt continues under the existing nICP interest rules; repayment remains available. Once ICP arrives and debt is fully repaid, withdraw it to this vault owner’s wallet.</p>
+        <p class="cell-sub">Protocol-controlled ICP redemption claim · {redemptionClaim.stage}. Rumi will automatically verify the payout and make the net ICP ordinary collateral in this same vault. Your debt and accrued interest stay in vault 51; repayment is not required for this switch. The existing nICP rules apply until conversion completes, then normal ICP interest and liquidation rules apply.</p>
         {#if redemptionClaim.releaseBlock}
           <p class="cell-sub">ICP withdrawal confirmed in ledger block #{redemptionClaim.releaseBlock}.</p>
         {:else if redemptionClaim.releasePending}
@@ -906,10 +1112,8 @@
           <button class="btn-submit" on:click={() => handleClaimAction('reconcile')} disabled={isProcessing || !claimPayoutBlock}>Verify payout block</button>
         {/if}
         <button class="btn-submit" on:click={() => handleClaimAction('refresh')} disabled={isProcessing}>Check redemption status</button>
-        {#if redemptionClaim.stage === 'Settled' && tickingDebt <= 0 && !redemptionClaim.releaseBlock}
-          <button class="btn-submit" on:click={() => handleClaimAction('withdraw')} disabled={isProcessing}>
-            {redemptionClaim.releasePending ? 'Reconcile ICP withdrawal' : 'Withdraw ICP to owner wallet'}
-          </button>
+        {#if !redemptionClaim.releasePending && !redemptionClaim.releaseBlock}
+          <p class="cell-sub">Settlement checks run automatically, usually within an hour of the payout. No wallet withdrawal or approval is needed when it arrives. Borrowing, collateral withdrawal and liquidation remain suspended until the custody transition completes.</p>
         {/if}
       {/if}
       <!-- Action layout: pills top-right, stats left, input right -->
@@ -919,17 +1123,17 @@
           {#if !isRedemptionClaim}
           <div class="pill-group pill-group-collateral">
             <button class="pill pill-collateral" class:pill-active-collateral={activeAction === 'add'}
-              on:click={() => selectAction('add')} disabled={isProcessing}>Deposit</button>
+              aria-pressed={activeAction === 'add'} on:click={() => selectAction('add')} disabled={isProcessing}>Deposit</button>
             <button class="pill pill-collateral" class:pill-active-collateral={activeAction === 'withdraw'}
               class:pill-disabled={maxWithdrawable <= 0 && tickingDebt > 0}
-              on:click={() => selectAction('withdraw')} disabled={isProcessing || (maxWithdrawable <= 0 && tickingDebt > 0)}>Withdraw</button>
+              aria-pressed={activeAction === 'withdraw'} on:click={() => selectAction('withdraw')} disabled={isProcessing || (maxWithdrawable <= 0 && tickingDebt > 0)}>Withdraw</button>
           </div>
           {/if}
           <div class="pill-group pill-group-debt">
             {#if !isRedemptionClaim}<button class="pill pill-debt" class:pill-active-debt={activeAction === 'borrow'}
-              on:click={() => selectAction('borrow')} disabled={isProcessing}>Borrow</button>{/if}
+              aria-pressed={activeAction === 'borrow'} on:click={() => selectAction('borrow')} disabled={isProcessing}>Borrow</button>{/if}
             <button class="pill pill-debt" class:pill-active-debt={activeAction === 'repay'}
-              on:click={() => selectAction('repay')} disabled={isProcessing}>Repay</button>
+              aria-pressed={activeAction === 'repay'} on:click={() => selectAction('repay')} disabled={isProcessing}>Repay</button>
           </div>
         </div>
 
@@ -1012,92 +1216,7 @@
                 </div>
               {/if}
             {/if}
-            <!-- Safety delta is now inline with CR row -->
-          </div>
-
-          <!-- Right: input panel -->
-          <div class="input-panel" class:input-panel-collateral={activeAction === 'add' || activeAction === 'withdraw'}
-            class:input-panel-debt={activeAction === 'borrow' || activeAction === 'repay'}>
-
-            {#if activeAction === 'add'}
-              {#if isNativeXrp}
-                <XrpExistingDeposit vaultId={vault.vaultId} on:credited={() => {
-                  vaultStore.refreshVault(vault.vaultId).catch(() => {
-                    toastStore.info('Deposit verified. Refresh your vault to see its latest collateral.');
-                  });
-                  dispatch('updated');
-                }} />
-              {:else}
-              <div class="input-header">
-                <span class="input-label">Deposit Collateral</span>
-                {#if maxAddCollateral > 0}
-                  <button class="max-text" on:click={setMaxAddCollateral}>Max: {floorTo(maxAddCollateral, collateralFloorDigits)}</button>
-                {/if}
-              </div>
-              <div class="action-input-row">
-                <input type="number" class="action-input" bind:value={addCollateralAmount}
-                  on:blur={() => clampInput('add')}
-                  placeholder="0.00" min="0.001" step="0.01" disabled={isProcessing || !ADD_MARGIN_V2_ENABLED} />
-                <span class="input-suffix">{collateralSymbol}</span>
-              </div>
-              {#if !ADD_MARGIN_V2_ENABLED}
-                <p class="muted" role="status">Depositing collateral is temporarily paused. No approval or transfer will be requested.</p>
-              {/if}
-              <div class="input-submit-row">
-                {#if addCollateralAmount && parseFloat(addCollateralAmount) > 0}
-                  <span class="input-usd-hint">≈ ${formatNumber(parseFloat(addCollateralAmount) * vaultCollateralPrice, 2)}</span>
-                {/if}
-                <button class="btn-submit btn-submit-collateral" on:click={handleAddCollateral}
-                  disabled={!ADD_MARGIN_V2_ENABLED || isProcessing || !addCollateralAmount || addOverMax}>
-                  {isProcessing ? '...' : ADD_MARGIN_V2_ENABLED ? 'Deposit' : 'Temporarily paused'}
-                </button>
-              </div>
-
-              {/if}
-            {:else if activeAction === 'withdraw'}
-              <div class="input-header">
-                <span class="input-label">Withdraw Collateral</span>
-                {#if maxWithdrawable > 0}
-                  <button class="max-text" on:click={setMaxWithdraw}>Max: {floorTo(maxWithdrawable, collateralFloorDigits)}</button>
-                {/if}
-              </div>
-              <div class="action-input-row">
-                <input type="number" class="action-input" bind:value={withdrawAmount}
-                  on:blur={() => clampInput('withdraw')}
-                  placeholder="0.00" min="0.001" step="0.01" disabled={isProcessing} />
-                <span class="input-suffix">{collateralSymbol}</span>
-              </div>
-              <div class="input-submit-row">
-                {#if withdrawAmount && parseFloat(withdrawAmount) > 0}
-                  <span class="input-usd-hint">≈ ${formatNumber(parseFloat(withdrawAmount) * vaultCollateralPrice, 2)}</span>
-                {/if}
-                <button class="btn-submit btn-submit-collateral" on:click={handleWithdraw}
-                  disabled={isProcessing || isWithdrawingAndClosing || !withdrawAmount || withdrawOverMax}>
-                  {#if isProcessing || isWithdrawingAndClosing}
-                    ...
-                  {:else if isNativeXrp && isWithdrawAndClose}
-                    Withdraw &amp; Keep Open
-                  {:else if isWithdrawAndClose}
-                    Withdraw & Close
-                  {:else}
-                    Withdraw
-                  {/if}
-                </button>
-              </div>
-
-            {:else if activeAction === 'borrow'}
-              <div class="input-header">
-                <span class="input-label">Borrow icUSD {#if $earningActive}<MultiplierBadge multiplier={1} />{/if}</span>
-                {#if maxBorrowable > 0}
-                  <button class="max-text" on:click={setMaxBorrow}>Max: {floorTo(maxBorrowable, 4)}</button>
-                {/if}
-              </div>
-              <div class="action-input-row">
-                <input type="number" class="action-input" bind:value={borrowAmount}
-                  on:blur={() => clampInput('borrow')}
-                  placeholder="0.00" min="0.1" step="0.1" disabled={isProcessing} />
-                <span class="input-suffix">icUSD</span>
-              </div>
+{#if activeAction === 'borrow'}
               {#if borrowLimitNote}
                 <p class="borrow-limit-note">{borrowLimitNote}</p>
               {/if}
@@ -1115,57 +1234,8 @@
                   </div>
                 </div>
               {/if}
-              <div class="input-submit-row">
-                <button class="btn-submit btn-submit-debt" on:click={handleBorrow}
-                  disabled={isProcessing || !borrowAmount || borrowCrInvalid || borrowOverMax}>
-                  {isProcessing ? '...' : 'Borrow'}
-                </button>
-              </div>
-
-            {:else if activeAction === 'repay'}
-              {#if isRedemptionClaim}<span class="repay-close-hint">The entered amount is the maximum payment. Max includes a small buffer for accrued interest, bounded by your available balance. The protocol charges the actual debt, up to that maximum. Keep enough balance and allowance for fees; refresh if the outcome is unclear.</span>{/if}
-              <div class="input-header">
-                <span class="input-label">Repay Debt {#if $earningActive}<MultiplierBadge multiplier={5} comingSoon label="5× soon" />{/if}</span>
-                {#if maxRepayable > 0}
-                  <button class="max-text" on:click={setMaxRepay}>Max: {repayInputMax}</button>
-                {/if}
-              </div>
-              <div class="action-input-row">
-                <input type="number" class="action-input action-input-repay" bind:value={repayAmount}
-                  on:blur={() => clampInput('repay')}
-                  placeholder="0.00" min="0" max={repayInputMax} step="0.00000001" inputmode="decimal" disabled={isProcessing} />
-                {#if bitcoinOnly}
-                  <span class="token-selector" aria-label="Repayment token: icUSD">
-                    <span class="token-dot token-dot-icusd"></span> icUSD
-                  </span>
-                {:else}
-                  <button class="token-selector" class:token-selector-pulse={!hasChangedToken}
-                    on:click={() => { showTokenDropdown = !showTokenDropdown; }}
-                    disabled={isProcessing}>
-                    <span class="token-dot" class:token-dot-icusd={repayTokenType === 'icUSD'}
-                      class:token-dot-ckusdt={repayTokenType === 'CKUSDT'}
-                      class:token-dot-ckusdc={repayTokenType === 'CKUSDC'}></span>
-                    {repayTokenLabel}
-                    <span class="token-chevron">▾</span>
-                  </button>
-                  {#if showTokenDropdown}
-                    <div class="token-dropdown">
-                      <button class="token-option" class:token-option-active={repayTokenType === 'icUSD'}
-                        on:click={() => selectToken('icUSD')}>
-                        <span class="token-dot token-dot-icusd"></span> icUSD
-                      </button>
-                      <button class="token-option" class:token-option-active={repayTokenType === 'CKUSDT'}
-                        on:click={() => selectToken('CKUSDT')}>
-                        <span class="token-dot token-dot-ckusdt"></span> ckUSDT
-                      </button>
-                      <button class="token-option" class:token-option-active={repayTokenType === 'CKUSDC'}
-                        on:click={() => selectToken('CKUSDC')}>
-                        <span class="token-dot token-dot-ckusdc"></span> ckUSDC
-                      </button>
-                    </div>
-                  {/if}
-                {/if}
-              </div>
+            {/if}
+            {#if activeAction === 'repay' && repayTokenType !== 'THREEUSD'}
               {#if canKeepVaultOpenOnFullRepay && !isNativeXrp}
                 <div class="repay-close-toggle" role="radiogroup" aria-label="After repaying full debt">
                   <button type="button" class="repay-close-option" class:repay-close-option-active={closeOnFullRepay}
@@ -1179,22 +1249,135 @@
                     Keep vault open
                   </button>
                 </div>
-                <span class="repay-close-hint">
-                  {#if closeOnFullRepay}
-                    Repays all debt, returns your {collateralSymbol}, and closes the vault.
-                  {:else}
-                    Repays all debt and leaves the vault open with {collateralSymbol} deposited.
-                  {/if}
-                </span>
               {:else if isNativeXrp && fullIcusdRepayWithCollateral}
                 <span class="repay-close-hint">
-                  Repays all debt, queues your withdrawable XRP for settlement, and keeps the vault open because the XRP account reserve remains locked.
+                  After repayment, choose the XRP receiving address for your withdrawal claim. The vault stays open with its XRP account reserve.
                 </span>
               {/if}
-              <div class="input-submit-row">
-                {#if !bitcoinOnly && !hasChangedToken}
-                  <span class="token-hint">Click token name to pay with ckUSDT or ckUSDC</span>
+            {/if}
+          </div>
+
+          <!-- Right: input panel -->
+          <div class="input-panel" class:input-panel-collateral={activeAction === 'add' || activeAction === 'withdraw'}
+            class:input-panel-debt={activeAction === 'borrow' || activeAction === 'repay'}>
+
+            {#if activeAction === 'add'}
+              {#if isNativeXrp}
+                <XrpExistingDeposit vaultId={vault.vaultId} on:credited={() => {
+                  const ctx = captureActionBoundContext(vault.owner);
+                  vaultStore.refreshVault(vault.vaultId, ctx).catch(() => {
+                    toastStore.info('Deposit verified. Refresh your vault to see its latest collateral.');
+                  });
+                  dispatch('updated');
+                }} />
+              {:else}
+              <div class="input-header">
+                <span class="input-label">Deposit Collateral</span>
+                {#if maxAddCollateral > 0}
+                  <button class="max-text" on:click={setMaxAddCollateral}>Max: {floorTo(maxAddCollateral, collateralFloorDigits)}</button>
                 {/if}
+              </div>
+              <div class="action-input-row">
+                <input type="text" inputmode="decimal" class="action-input" bind:value={addCollateralAmount}
+                  on:blur={() => clampInput('add')}
+                  placeholder="0.00" disabled={isProcessing || !ADD_MARGIN_V2_ENABLED} />
+                <span class="input-suffix">{collateralSymbol}</span>
+              </div>
+              {#if !ADD_MARGIN_V2_ENABLED}
+                <p class="muted" role="status">Depositing collateral is temporarily paused. No approval or transfer will be requested.</p>
+              {/if}
+              <div class="input-submit-row">
+                {#if addCollateralAmount && parseFloat(addCollateralAmount) > 0}
+                  <span class="input-usd-hint">≈ ${formatNumber(parseFloat(addCollateralAmount) * vaultCollateralPrice, 2)}</span>
+                {/if}
+                <button class="btn-submit btn-submit-collateral" on:click={handleAddCollateral}
+                  disabled={!ADD_MARGIN_V2_ENABLED || isProcessing || !addCollateralAmount || addOverMax}>
+                  {isProcessing ? '...' : ADD_MARGIN_V2_ENABLED ? `Deposit ${collateralSymbol}` : 'Temporarily paused'}
+                </button>
+              </div>
+
+              {/if}
+            {:else if activeAction === 'withdraw'}
+              <div class="input-header">
+                <span class="input-label">Withdraw Collateral</span>
+                {#if withdrawInputMax}
+                  <button class="max-text" on:click={setMaxWithdraw}>Max: {withdrawInputMax}</button>
+                {/if}
+              </div>
+              <div class="action-input-row">
+                <input type="text" inputmode="decimal" class="action-input" bind:value={withdrawAmount}
+                  on:blur={() => clampInput('withdraw')}
+                  placeholder="0.00" disabled={isProcessing} />
+                <span class="input-suffix">{collateralSymbol}</span>
+              </div>
+              {#if isNativeXrp}
+                <p class="repay-close-hint">After withdrawing, choose the XRP receiving address for your claim.</p>
+              {/if}
+              <div class="input-submit-row">
+                {#if withdrawAmount && parseFloat(withdrawAmount) > 0}
+                  <span class="input-usd-hint">≈ ${formatNumber(parseFloat(withdrawAmount) * vaultCollateralPrice, 2)}</span>
+                {/if}
+                <button class="btn-submit btn-submit-collateral" on:click={handleWithdraw}
+                  disabled={isProcessing || isWithdrawingAndClosing || !withdrawAmount || withdrawOverMax}>
+                  {#if isProcessing || isWithdrawingAndClosing}
+                    ...
+                  {:else if isNativeXrp && isWithdrawAndClose}
+                    Withdraw &amp; Keep Open
+                  {:else if isWithdrawAndClose}
+                    Withdraw & Close
+                  {:else}
+                    Withdraw {collateralSymbol}
+                  {/if}
+                </button>
+              </div>
+
+            {:else if activeAction === 'borrow'}
+              <div class="input-header">
+                <span class="input-label">Borrow icUSD {#if $earningActive}<MultiplierBadge multiplier={1} />{/if}</span>
+                {#if maxBorrowable > 0}
+                  <button class="max-text" on:click={setMaxBorrow}>Max: {floorTo(maxBorrowable, 4)}</button>
+                {/if}
+              </div>
+              <div class="action-input-row">
+                <input type="text" inputmode="decimal" class="action-input" bind:value={borrowAmount}
+                  on:blur={() => clampInput('borrow')}
+                  placeholder="0.00" disabled={isProcessing} />
+                <span class="input-suffix">icUSD</span>
+              </div>
+              <div class="input-submit-row">
+                <button class="btn-submit btn-submit-debt" on:click={handleBorrow}
+                  disabled={isProcessing || !borrowAmount || borrowCrInvalid || borrowOverMax}>
+                  {isProcessing ? '...' : 'Borrow icUSD'}
+                </button>
+              </div>
+
+            {:else if activeAction === 'repay'}
+              {#if isRedemptionClaim && repayTokenType !== 'THREEUSD'}<span class="repay-close-hint">The entered amount is the maximum payment. Max includes a small buffer for accrued interest, bounded by your available balance. The protocol charges the actual debt, up to that maximum. Keep enough balance and allowance for fees; refresh if the outcome is unclear.</span>{/if}
+              {#if repayTokenType === 'THREEUSD'}
+                <ThreeUsdRepayment vaultId={vault.vaultId} owner={vault.owner} bind:busy={isProcessing} on:updated={() => dispatch('updated')}>
+                  {@render repaymentSelector()}
+                </ThreeUsdRepayment>
+              {:else}
+              <div class="input-header">
+                <span class="input-label">Repay Debt {#if $earningActive}<MultiplierBadge multiplier={5} comingSoon label="5× soon" />{/if}</span>
+                {#if repayInputMax}
+                  <button class="max-text" on:click={setMaxRepay} disabled={isProcessing}>Max: {repayInputMax}</button>
+                {/if}
+              </div>
+              <div class="action-input-row">
+                <input type="number" class="action-input action-input-repay" value={repayAmount}
+                  on:input={(event) => {
+                    repayAmount = event.currentTarget.value;
+                    repayMaxSelected = false;
+                  }}
+                  on:blur={() => clampInput('repay')}
+                  placeholder="0.00" min="0" max={repayInputMax} step={repayInputStep} inputmode="decimal" disabled={isProcessing} />
+                {@render repaymentSelector()}
+              </div>
+              {#if repayOverMax}
+                <p class="repay-close-hint" role="status">{quoteDebtE8s === 0n ? 'This vault has no debt to repay.' : 'Enter a lower amount or reopen Repay for a new quote.'}</p>
+              {/if}
+              <div class="input-submit-row">
                 {#if isNativeXrp}
                   <button type="button" class="btn-xrpl-repay" data-testid="repay-from-xrpl"
                     on:click={() => dispatch('xrplrepay', { vaultId: vault.vaultId })} disabled={isProcessing}>
@@ -1210,10 +1393,11 @@
                   {:else if isRepayAndClose}
                     Repay &amp; Close
                   {:else}
-                    Repay
+                    Repay with {repayTokenLabel}
                   {/if}
                 </button>
               </div>
+              {/if}
             {/if}
           </div>
         {/if}
@@ -1306,47 +1490,26 @@
 
   /* ── Two pill groups ── */
   .pill-groups {
-    grid-column: 2; grid-row: 1;
-    display: flex; justify-content: space-between; gap: 0.5rem;
-    margin-bottom: 0.25rem;
+    grid-column: 2; grid-row: 1; display: flex; align-self: start;
+    background: var(--rumi-bg-surface2); border: 1px solid var(--rumi-border);
+    border-radius: .45rem; padding: .125rem;
   }
-  .pill-group {
-    display: flex; border-radius: 0.375rem; overflow: hidden;
-    border: 1px solid var(--rumi-border);
-  }
+  .pill-group { display: flex; flex: 1; min-width: 0; }
+  .pill-group + .pill-group { border-left: 1px solid var(--rumi-border); }
   .pill {
-    padding: 0.3125rem 0.75rem;
-    background: var(--rumi-bg-surface2); border: none;
-    font-family: 'Inter',sans-serif; font-size: 0.75rem; font-weight: 500;
-    cursor: pointer; transition: all 0.15s ease; text-align: center;
-    min-width: 4.5rem;
+    flex: 1; min-width: 0; padding: .45rem .125rem; cursor: pointer;
+    background: transparent; color: var(--rumi-text-secondary);
+    border: 0; border-bottom: 2px solid transparent; font: inherit; font-size: .75rem;
   }
-  .pill-collateral { color: var(--rumi-text-secondary); }
-  .pill-debt { color: var(--rumi-text-secondary); }
-  .pill:first-child { border-right: 1px solid var(--rumi-border); }
-
-  /* Collateral pills: teal */
-  .pill-collateral:hover:not(:disabled) { color: #2DD4BF; background: rgba(45,212,191,0.06); }
-  .pill-active-collateral {
-    background: rgba(45,212,191,0.12); color: #2DD4BF; font-weight: 600;
-  }
-  .pill-group-collateral { border-color: rgba(45,212,191,0.15); }
-  .pill-group-collateral:has(.pill-active-collateral) { border-color: rgba(45,212,191,0.35); }
-
-  /* Debt pills: purple */
-  .pill-debt:hover:not(:disabled) { color: #d176e8; background: rgba(209,118,232,0.06); }
-  .pill-active-debt {
-    background: rgba(209,118,232,0.12); color: #d176e8; font-weight: 600;
-  }
-  .pill-group-debt { border-color: rgba(209,118,232,0.15); }
-  .pill-group-debt:has(.pill-active-debt) { border-color: rgba(209,118,232,0.35); }
-
+  .pill:hover:not(:disabled) { color: var(--rumi-text-primary); }
+  .pill-active-collateral { color: #2dd4bf; border-bottom-color: currentColor; font-weight: 650; }
+  .pill-active-debt { color: #d176e8; border-bottom-color: currentColor; font-weight: 650; }
   .pill-disabled { opacity: 0.35; cursor: not-allowed; }
   .pill:disabled { cursor: not-allowed; }
 
   /* ── Grid layout: stats left, pills+input right ── */
   .action-layout {
-    display: grid; grid-template-columns: 1fr 1.2fr; gap: 0.5rem 1rem;
+    display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.2fr); grid-template-rows: max-content auto; gap: 0.5rem 1rem;
   }
 
   /* ── Stats panel (left column, spans rows 1-2) ── */
@@ -1393,10 +1556,12 @@
     border-radius: 0.5rem;
     border: 1px solid var(--rumi-border);
   }
+  .input-panel > :is(.repay-close-hint, .muted) { order: 1; }
   .input-panel-collateral { border-color: rgba(45,212,191,0.2); }
   .input-panel-debt { border-color: rgba(209,118,232,0.2); }
 
   .input-header {
+    min-height: 1.25rem;
     display: flex; justify-content: space-between; align-items: baseline;
   }
   .input-label { font-size: 0.75rem; font-weight: 500; color: var(--rumi-text-secondary); }
@@ -1404,6 +1569,7 @@
 
   .action-input-row { position: relative; }
   .action-input {
+    height: 2.15rem; box-sizing: border-box;
     width: 100%; padding: 0.4375rem 3rem 0.4375rem 0.625rem;
     background: var(--rumi-bg-surface2); border: 1px solid var(--rumi-border);
     border-radius: 0.375rem; color: var(--rumi-text-primary);
@@ -1439,16 +1605,6 @@
   .token-selector:disabled { opacity: 0.5; cursor: not-allowed; }
   .token-chevron { font-size: 0.5rem; color: var(--rumi-text-muted); margin-left: 0.0625rem; }
 
-  /* Subtle pulse on first render to draw attention */
-  .token-selector-pulse {
-    animation: token-pulse 2s ease-in-out 0.5s 2;
-  }
-  @keyframes token-pulse {
-    0%, 100% { box-shadow: none; }
-    50% { box-shadow: 0 0 0 2px rgba(209,118,232,0.25); }
-  }
-
-  /* Token color dots */
   .token-dot {
     width: 0.375rem; height: 0.375rem; border-radius: 9999px;
     display: inline-block; flex-shrink: 0;
@@ -1478,10 +1634,7 @@
   .token-option-active { color: #d176e8; font-weight: 600; }
 
   /* Hint text */
-  .token-hint {
-    font-size: 0.625rem; color: var(--rumi-text-muted);
-    opacity: 0.7; margin: 0; white-space: nowrap;
-  }
+
 
   /* Full-repay choice: withdraw & close vs keep vault open */
   .repay-close-toggle {
@@ -1520,26 +1673,17 @@
   .max-text:hover { opacity: 1; text-decoration: underline; }
 
   /* Submit button */
-  .input-submit-row { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; margin-top: 0.125rem; }
-  .input-submit-row .token-hint { margin-right: auto; }
-  .input-submit-row .input-usd-hint { margin-right: auto; font-size: 0.75rem; color: var(--rumi-text-muted); }
+  .input-submit-row { display: grid; grid-template-rows: 1rem auto; gap: .25rem; min-width: 0; }
+  .input-usd-hint { grid-row: 1; white-space: nowrap; font-size: .75rem; color: var(--rumi-text-muted); }
   .btn-submit {
-    padding: 0.375rem 1rem; font-size: 0.75rem; font-weight: 600;
-    border-radius: 0.375rem; border: none; cursor: pointer;
-    font-family: 'Inter',sans-serif; transition: all 0.15s ease;
+    grid-row: 2; width: 100%; min-height: 2rem; padding: .375rem .75rem;
+    border: none; border-radius: .375rem; cursor: pointer;
+    font: inherit; font-size: .8rem; font-weight: 650;
   }
-  .btn-submit:disabled { opacity: 0.4; cursor: not-allowed; }
-  .btn-submit-collateral {
-    background: rgba(45,212,191,0.15); color: #2DD4BF;
-    border: 1px solid rgba(45,212,191,0.3);
-  }
-  .btn-submit-collateral:hover:not(:disabled) { background: rgba(45,212,191,0.25); }
-  .btn-submit-debt {
-    background: rgba(209,118,232,0.15); color: #d176e8;
-    border: 1px solid rgba(209,118,232,0.3);
-  }
-  .btn-submit-debt:hover:not(:disabled) { background: rgba(209,118,232,0.25); }
-
+  .btn-submit:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-submit-collateral { background: #2dd4bf; color: #092925; }
+  .btn-submit-debt { background: #b990f7; color: #201233; }
+  .btn-xrpl-repay { grid-row: 3; }
   /* Number input cleanup */
   .action-input::-webkit-outer-spin-button,
   .action-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
@@ -1561,7 +1705,7 @@
     .vault-cell-ratio { display: none; }
     .vault-cell-credit { display: none; }
     .action-layout { grid-template-columns: 1fr; }
-    .pill-groups { grid-column: 1; flex-direction: column; gap: 0.5rem; }
+    .pill-groups { grid-column: 1; }
     .pill-group { flex: 1; }
     .pill { flex: 1; }
     .stats-panel { grid-column: 1; grid-row: auto; order: 2; }
@@ -1626,6 +1770,7 @@
   .theme-bob .pill-active-debt { background: #000; color: #fff; font-weight: 800; }
   .theme-bob .input-panel { border-radius: 0; border-color: #000; background: #fff; }
   .theme-bob .action-input {
+    height: 2.15rem; box-sizing: border-box;
     background: #fff; border: 1px solid #000; border-radius: 0;
     color: #000; font-family: 'Courier New', Courier, monospace; font-weight: 500;
   }
@@ -1669,7 +1814,6 @@
   .theme-bob .token-dot { background: #000 !important; }
   .theme-bob .ratio-text span { color: #000 !important; }
   .theme-bob .warn-icon { color: #000 !important; }
-  .theme-bob .token-hint { color: #000 !important; opacity: 1; font-weight: 500; }
   .theme-bob .input-usd-hint { color: #000 !important; font-weight: 500; }
   .theme-bob .cr-old { color: #000 !important; }
   .theme-bob .cr-new { color: #000 !important; }
@@ -1774,6 +1918,7 @@
     background: #fff;
   }
   .theme-exe .action-input {
+    height: 2.15rem; box-sizing: border-box;
     background: #fff; border: none; border-radius: 0;
     color: #000; font-family: 'MS Sans Serif', 'Arial', sans-serif;
     box-shadow: inset 1px 1px 0 #808080, inset -1px -1px 0 #dfdfdf;

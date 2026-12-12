@@ -66,7 +66,7 @@
   <title>Security · Rumi Protocol</title>
   <meta
     name="description"
-    content="Security review history, selected October 14 release and maintenance status, and responsible disclosure for Rumi Protocol."
+    content="Security review history, current remediation rollout status, and responsible disclosure for Rumi Protocol."
   />
 </svelte:head>
 
@@ -82,30 +82,25 @@
             code. A passing test, a source change, and an installed canister are different kinds
             of evidence.
           </p>
-          <p class="review-date">Status snapshot <time datetime="2026-10-14">October 14, 2026</time></p>
+          <p class="review-date">Status snapshot <time datetime="2026-11-15">November 15, 2026</time></p>
         </div>
 
         <aside class="status-card" aria-labelledby="release-status-title">
           <div class="status-card-top">
             <span class="status-dot" aria-hidden="true"></span>
             <span>Release status</span>
-            <span class="status-label">In progress</span>
+            <span class="status-label">Installed</span>
           </div>
-          <h2 id="release-status-title">Borrowing reopened under a cap</h2>
+          <h2 id="release-status-title">Core remediation and dependency closure are live</h2>
           <p>
-            An October 11 readback confirmed the backend and liquidation bot running on their
-            reviewed upgrades, with new borrowing available within a temporary protocol-wide cap.
-            October 14 queries still showed the 22,000 icUSD cap and earlier Treasury and Stability
-            Pool modules. The 3pool donation fix from PR #577 was installed on its reviewed hash
-            and unpaused after matching state readbacks. The Stability Pool remained paused at its
-            latest readback; the AMM was still in maintenance at its October 12 readback. Broader
-            findings and recovery work remain open.
+            PRs #652–#662 and #666 are merged. The backend, liquidation bot, Stability Pool, AMM,
+            and Analytics now run the PR #666 dependency-refresh candidates, and the wallet-session
+            frontend is published. Historical cases without exact proof remain held or fail-closed.
           </p>
           <div class="status-divider"></div>
           <p class="status-footnote">
-            These readbacks are dated snapshots, not live telemetry. This is a release
-            update, not a finding-by-finding closure statement. See the October report for the
-            scope and limits of these statements.
+            These are dated readbacks, not live telemetry. Source, artifacts, installation,
+            activation, and historical settlement remain separate evidence stages.
           </p>
         </aside>
       </div>
@@ -118,12 +113,12 @@
         <span class="rail-line" aria-hidden="true"></span>
         <div class="evidence-step working">
           <span class="step-icon" aria-hidden="true">02</span>
-          <div><strong>Selected source changes</strong><span>Merged; broader findings remain open</span></div>
+          <div><strong>Security remediations</strong><span>PRs #652–#662 and #666 merged</span></div>
         </div>
         <span class="rail-line" aria-hidden="true"></span>
         <div class="evidence-step live">
           <span class="step-icon" aria-hidden="true">03</span>
-          <div><strong>Installed code</strong><span>Selected canisters confirmed in dated readbacks</span></div>
+          <div><strong>Installed code</strong><span>All five dependency refreshes hash-matched</span></div>
         </div>
       </div>
     </div>
@@ -150,34 +145,68 @@
       <article class="state-card state-source">
         <span class="state-icon" aria-hidden="true">◷</span>
         <p class="state-label">Source work</p>
-        <h3>A newer review is still being closed out</h3>
+        <h3>The latest remediation source is merged</h3>
         <p>
-          A later internal review led to changes merged into main. Some targeted tests and
-          source checks have passed, while additional finding adjudication and operational
-          evidence remain open. No final public report for that cycle is posted here.
+          The later review produced a merged remediation tranche, PR #666 wallet-session and
+          dependency fixes, and a private finding matrix. The public closure report keeps source,
+          artifact, installation, activation, and recovery claims separate.
         </p>
       </article>
 
       <article class="state-card state-live">
         <span class="state-icon" aria-hidden="true">⌁</span>
         <p class="state-label">Mainnet</p>
-        <h3>Source changes do not update canisters</h3>
+        <h3>All five refreshed canisters are hash-matched</h3>
         <p>
-          The October 11 readback showed the backend and bot running on their reviewed upgrades,
-          with borrowing enabled under a temporary cap. October 12 queries confirmed the cap and
-          unchanged module hashes; remaining capacity was not recalculated. Treasury remains on its
-          earlier module, the Stability Pool is paused, and the AMM is in maintenance mode. A source merge
-          does not prove installation, feature activation, migration, or successful live operation.
+          Backend, bot, Stability Pool, AMM, and Analytics match their verified PR #666 upload
+          hashes. Treasury remains on its installed remediation build. The Stability Pool state,
+          credited recovery packets, and queried pending queues were preserved across its refresh.
         </p>
       </article>
     </div>
+  </section>
+
+  <section class="section page-width" aria-labelledby="closure-report-title">
+    <article class="report-card featured october-report-card">
+      <div class="report-card-top">
+        <span class="report-kind">Remediation report · November 15, 2026</span>
+        <span class="latest-tag">Latest status snapshot</span>
+      </div>
+      <h2 id="closure-report-title">Security remediation closure status</h2>
+      <p class="report-description">
+        Review the merged remediation tranche and PR #666, exact production module evidence,
+        bounded recovery inventories, wider 3pool/Points/Sentinel readbacks, and the explicit
+        historical proof limitations that remain fail-closed.
+      </p>
+      <div class="report-links">
+        <a href="/security/remediation-closure-2026-11-15">Read the closure status report <span aria-hidden="true">↗</span></a>
+      </div>
+    </article>
+  </section>
+
+  <section class="section page-width" aria-labelledby="november-report-title">
+    <article class="report-card featured october-report-card">
+      <div class="report-card-top">
+        <span class="report-kind">Status report · November 14, 2026</span>
+        <span class="latest-tag">Previous snapshot</span>
+      </div>
+      <h2 id="november-report-title">November security remediation status</h2>
+      <p class="report-description">
+        Read the evidence-separated snapshot of merged source, verified build artifacts,
+        installation status, operational holds, and recovery work that remained open when the
+        report was revised on November 15.
+      </p>
+      <div class="report-links">
+        <a href="/security/november-2026">Read the November status report <span aria-hidden="true">↗</span></a>
+      </div>
+    </article>
   </section>
 
   <section class="section page-width" aria-labelledby="october-report-title">
     <article class="report-card featured october-report-card">
       <div class="report-card-top">
         <span class="report-kind">Status report · October 14, 2026</span>
-        <span class="latest-tag">Latest status snapshot</span>
+        <span class="latest-tag">Previous status snapshot</span>
       </div>
       <h2 id="october-report-title">October security review status</h2>
       <p class="report-description">

@@ -1,6 +1,11 @@
 <!-- src/vault_frontend/src/lib/components/layout/PositionStrip.svelte -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { stabilityPoolService } from '$lib/services/stabilityPoolService';
+  import { threePoolService } from '$lib/services/threePoolService';
+  import type { Principal } from '@dfinity/principal';
+  import { onMount, onDestroy } from 'svelte';
+  import { walletSessionGeneration } from '$lib/services/auth';
+  import { loadPoolPositionValues, netPositionValue } from './positionPools';
   import { appDataStore, userVaults, isLoadingVaults } from '$lib/stores/appDataStore';
   import { isConnected, principal } from '$lib/stores/wallet';
   import { permissionStore } from '$lib/stores/permissionStore';
@@ -28,8 +33,31 @@
     };
   });
 
+  let loadId = 0;
+  let poolLoading = false;
+  let poolError = false;
+  onDestroy(() => { loadId++; vaultLoadId++; });
+  let poolValue: number | null = null;
+  let directValue: number | null = null;
+  async function loadPools(owner: Principal | null, _session?: number) {
+    const id = ++loadId;
+    poolValue = directValue = null;
+    poolLoading = poolError = false;
+    if (!owner) return;
+    poolLoading = true;
+    const values = await loadPoolPositionValues(owner, stabilityPoolService, threePoolService);
+    if (id !== loadId) return;
+    poolValue = values.stabilityPool;
+    directValue = values.walletLp;
+    poolLoading = false;
+    poolError = poolValue === null || directValue === null;
+  }
+  $: void loadPools($isConnected ? $principal : null, $walletSessionGeneration);
+  $: netValue = vaultReady && !vaultLoading && !$isLoadingVaults ? netPositionValue(summary, poolValue, directValue) : null;
+
   function toggle() {
     expanded = !expanded;
+    if (expanded) void loadPools($principal);
     try {
       localStorage.setItem(STORAGE_KEY, expanded ? '1' : '0');
     } catch {
@@ -41,26 +69,36 @@
   $: canView = isDevelopment || $developerAccess || $isConnected
     || ($permissionStore.initialized && $permissionStore.canViewVaults);
 
-  // Auto-load user vaults on connect so the strip reflects the user's real
-  // position everywhere, not just after visiting /vaults. fetchUserVaults has
-  // built-in caching and request-deduplication, so reactive refires are cheap.
-  // Tracks whether we've ever attempted a fetch for this connection so the
-  // skeleton (not the CTA) shows during the initial load.
-  let hasAttemptedLoad = false;
-  $: if ($isConnected && $principal && !$isLoadingVaults) {
-    hasAttemptedLoad = true;
-    appDataStore.fetchUserVaults($principal).catch(err => {
-      console.error('PositionStrip: failed to load user vaults', err);
-    });
+  // Keep the vault-read result tied to the same wallet session as pool values.
+  // A failed read is unavailable, never evidence of an empty account.
+  let vaultLoadId = 0;
+  let vaultLoading = false;
+  let vaultReady = false;
+  let vaultError = false;
+  async function loadVaults(owner: Principal | null, _session?: number, force = false) {
+    const id = ++vaultLoadId;
+    vaultReady = vaultError = vaultLoading = false;
+    if (!owner) return;
+    vaultLoading = true;
+    try {
+      await appDataStore.fetchUserVaults(owner, force);
+      if (id === vaultLoadId) vaultReady = true;
+    } catch {
+      if (id === vaultLoadId) vaultError = true;
+    } finally {
+      if (id === vaultLoadId) vaultLoading = false;
+    }
   }
-  $: if (!$isConnected) hasAttemptedLoad = false;
+  $: void loadVaults($isConnected ? $principal : null, $walletSessionGeneration);
+
+  function refreshPosition() {
+    void loadVaults($principal, $walletSessionGeneration, true);
+    void loadPools($principal);
+  }
 
   $: summary = aggregatePosition($userVaults, $collateralStore.collaterals);
   $: hasPosition = $userVaults.length > 0;
-  // Show skeleton while loading OR while we haven't finished the first fetch
-  // for this connection yet. Prevents the CTA from flashing before data arrives.
-  $: showSkeleton = $isConnected && $userVaults.length === 0
-    && ($isLoadingVaults || !hasAttemptedLoad);
+  $: showSkeleton = $isConnected && $userVaults.length === 0 && vaultLoading;
 
   // Expose the rendered height as a CSS variable on <html> so main-content
   // padding can compensate. Bound to the outer wrapper so it stays 0 when
@@ -109,12 +147,6 @@
       <div class="sk-div"></div>
       <div class="sk-cell"></div>
     </div>
-  {:else if !hasPosition}
-    <div class="strip cta">
-      <span class="cta-headline">No active position.</span>
-      <span class="cta-sub">Lock ICP, ckBTC, or ckXAUT as collateral to mint icUSD.</span>
-      <a class="cta-link" href="/">Open your first vault →</a>
-    </div>
   {:else}
     <section class="strip-wrapper" class:is-expanded={expanded}>
       <button
@@ -125,6 +157,11 @@
         aria-controls="position-breakdown"
         on:click={toggle}
       >
+        <span class="cell net-cell" aria-live="polite">
+          <span class="cell-label">Net position</span>
+          <span class="cell-val">{netValue === null ? '—' : fmtUsd(netValue)}</span>
+        </span>
+        <span class="divider" aria-hidden="true"></span>
         <span class="cell">
           <span class="cell-label label-full">Collateral</span>
           <span class="cell-label label-short">Coll</span>
@@ -153,6 +190,16 @@
 
       {#if expanded}
         <div class="breakdown" id="position-breakdown">
+          <div class="pill"><strong>Net position</strong> {netValue === null ? '—' : fmtUsd(netValue)}</div>
+          <div class="pill">Vault equity {summary.hasAnyMissingPrice || !vaultReady || vaultLoading || $isLoadingVaults ? '—' : fmtUsd(summary.totalCollateralUsd - summary.totalBorrowed)}</div>
+          <div class="pill">Stability Pool deposits {poolValue === null ? '—' : fmtUsd(poolValue)}</div>
+          <div class="pill">3Pool (wallet-held 3USD) {directValue === null ? '—' : fmtUsd(directValue)}</div>
+          {#if poolLoading || vaultLoading}<div class="pill">Refreshing position…</div>{/if}
+          {#if poolError || vaultError}<div class="pill" role="status">Some position values are unavailable. <button on:click={refreshPosition}>Refresh balances</button></div>{/if}
+          {#if !hasPosition && vaultReady && poolValue === 0 && directValue === 0}
+            <div class="pill">No active position. <a class="cta-link" href="/">Open your first vault →</a></div>
+          {/if}
+          <div class="pill">Net = vault equity + Stability Pool deposits + wallet-held 3USD. Deposited 3USD is counted in the Stability Pool only.</div>
           {#each summary.perCollateral as asset (asset.principal)}
             <div class="pill">
               <span class="pill-symbol">{asset.symbol}</span>
@@ -196,6 +243,7 @@
   }
   .strip {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
     gap: 1.25rem;
@@ -282,13 +330,6 @@
   .pill-usd { color: var(--rumi-text-muted); font-size: 0.6875rem; }
   .pill-nopx { font-style: italic; }
 
-  /* CTA variant */
-  .strip.cta {
-    gap: 0.625rem;
-    color: var(--rumi-text-secondary);
-  }
-  .cta-headline { color: var(--rumi-text-primary); font-weight: 600; }
-  .cta-sub { color: var(--rumi-text-muted); font-size: 0.75rem; }
   .cta-link { color: var(--rumi-action); text-decoration: none; font-weight: 500; }
   .cta-link:hover { text-decoration: underline; }
 
@@ -307,6 +348,7 @@
   @media (max-width: 768px) {
     .strip { padding: 0.375rem 0.5rem; gap: 0.5rem; font-size: 0.75rem; }
     .divider { display: none; }
+    .net-cell { flex-basis: 100%; justify-content: center; }
     .cell { gap: 0.25rem; }
     .cell-label { font-size: 0.625rem; }
     .label-full { display: none; }
@@ -319,6 +361,5 @@
     .health-label { display: none; } /* color alone carries meaning on mobile */
     .breakdown { padding: 0 0.75rem 0.5rem; gap: 0.375rem; }
     .pill { padding: 0.1875rem 0.5rem; font-size: 0.6875rem; }
-    .strip.cta .cta-sub { display: none; } /* keep CTA compact */
   }
 </style>
