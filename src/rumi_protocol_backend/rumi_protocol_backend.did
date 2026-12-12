@@ -2556,6 +2556,66 @@ type XrplIcusdError = variant {
   AnonymousCaller;
 };
 type XrplNetwork = variant { Mainnet; Testnet };
+type Vault215Diagnostic_ProtocolError = variant {
+  GenericError : text;
+  TemporarilyUnavailable : text;
+  TransferError : Vault215Diagnostic_TransferError;
+  AlreadyProcessing;
+  NotLowestCR;
+  SupplyInvariantHalted;
+  EvmAuth : text;
+  AnonymousCallerNotAllowed;
+  ChainAdmin : text;
+  AmountTooLow : record { minimum_amount : nat64 };
+  TransferFromError : record { Vault215Diagnostic_TransferFromError; nat64 };
+  CallerNotOwner;
+};
+type Vault215Diagnostic_Result_26 = variant {
+  Ok : vec Vault215Diagnostic_Vault215SpLiquidationDiagnostic;
+  Err : Vault215Diagnostic_ProtocolError;
+};
+type Vault215Diagnostic_SpLiquidationPhaseView = variant {
+  PaymentConfirmed;
+  PayoutSettled;
+  PaymentNoEffect;
+  Prepared;
+  PayoutSubmitted;
+  PaymentSubmitted;
+  PayoutNoEffect;
+  Cancelled;
+  DebtCommitted;
+};
+type Vault215Diagnostic_TransferError = variant {
+  GenericError : record { message : text; error_code : nat };
+  TemporarilyUnavailable;
+  BadBurn : record { min_burn_amount : nat };
+  Duplicate : record { duplicate_of : nat };
+  BadFee : record { expected_fee : nat };
+  CreatedInFuture : record { ledger_time : nat64 };
+  TooOld;
+  InsufficientFunds : record { balance : nat };
+};
+type Vault215Diagnostic_TransferFromError = variant {
+  GenericError : record { message : text; error_code : nat };
+  TemporarilyUnavailable;
+  InsufficientAllowance : record { allowance : nat };
+  BadBurn : record { min_burn_amount : nat };
+  Duplicate : record { duplicate_of : nat };
+  BadFee : record { expected_fee : nat };
+  CreatedInFuture : record { ledger_time : nat64 };
+  TooOld;
+  InsufficientFunds : record { balance : nat };
+};
+type Vault215Diagnostic_Vault215SpLiquidationDiagnostic = record {
+  request_id : blob;
+  payout_operation_id : opt nat;
+  payout_ledger : opt principal;
+  payment_block_index : opt nat64;
+  payout_block_index : opt nat64;
+  caller : principal;
+  phase : Vault215Diagnostic_SpLiquidationPhaseView;
+  payment_ledger : principal;
+};
 service : (ProtocolArg) -> {
   ack_vault_operation : (VaultOperationIdArg) -> (Result);
   acknowledge_three_usd_reserve_v2_client : () -> (Result_1);
@@ -4250,4 +4310,4 @@ service : (ProtocolArg) -> {
   xrp_transform_server_info : (TransformArgs) -> (HttpResponse) query;
   xrp_transform_submit : (TransformArgs) -> (HttpResponse) query;
   xrp_transform_tx : (TransformArgs) -> (HttpResponse) query;
-}
+get_vault215_sp_liquidation_diagnostic : () -> (Vault215Diagnostic_Result_26) query;}

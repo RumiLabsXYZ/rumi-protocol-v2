@@ -1,5 +1,7 @@
 # Vault 215 diagnostic preparation and exact validation handoff — December 7, 2026
 
+> Historical December 7 snapshot. The coordination request was answered by Rob on December 12, and the four focused tests, canonical Candid test and generated-interface checks passed. See the [current two-vault evidence update](vault175-215-evidence-update-20261212.md). Original request and denial receipts below are preserved; no installation or recovery execution is authorized.
+
 **Source preparation is implemented; native tests and Candid generation have not run. This is not an installation-ready release packet.** Rob directly authorized local vault-215 read-only diagnostic preparation and one separately scoped protected bot read for vault 175 in original message `01a2543a-225c-71c1-b529-5bfa9ceaa28b`. No install, recovery execution, payment or retry is authorized.
 
 ## Why this small query

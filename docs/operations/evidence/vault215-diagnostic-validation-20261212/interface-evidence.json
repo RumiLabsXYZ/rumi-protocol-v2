@@ -1,0 +1,63 @@
+{
+  "sourceHead": "9a3bebf70f7c9e712fa190902ae4b9292bfc9cc5",
+  "rawExportSHA256": "03412e01072e5a93b66a7e69795aa9ba89677482722017517d51510fb4423ee0",
+  "addedMethods": [
+    "get_vault215_sp_liquidation_diagnostic"
+  ],
+  "unchangedPublishedMethods": 436,
+  "removedMethods": [],
+  "intentionallyChangedMethods": [],
+  "nativeQueryGraphStrictEquivalent": true,
+  "didcCompatibility": [
+    {
+      "command": [
+        "didc",
+        "check",
+        "rumi_protocol_backend.did",
+        "previous.did"
+      ],
+      "native": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "didc",
+        "check",
+        "--strict",
+        "projected-query-subset.did",
+        "native-query-subset.did"
+      ],
+      "native": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "generatedFiles": [
+    {
+      "name": "rumi_protocol_backend.did.js",
+      "sha256": "ca2cde9f1999f31ab3c9b558d9d3fa666c725e212173c1618dabe17bf94c0c8a"
+    },
+    {
+      "name": "projected-query-subset.did",
+      "sha256": "7ea4f41bf37744a4f466e680ae799b585ecd7ce71b0ccefc798271ae12c5c2ff"
+    },
+    {
+      "name": "previous.did",
+      "sha256": "1a41982b85ce36995b7514a84f0c9969a6fc8f8684c7e60b435b8360bfd376b5"
+    },
+    {
+      "name": "rumi_protocol_backend.did.d.ts",
+      "sha256": "11b4a049f5e50a58d6289f8ea65d41d074b31b33121cc442dfab4ed3e305ae85"
+    },
+    {
+      "name": "rumi_protocol_backend.did",
+      "sha256": "e07637e73a932ab821a5602fb19fa6171171e47afb84a54565506e92db65efbc"
+    },
+    {
+      "name": "native-query-subset.did",
+      "sha256": "b4c293fc84dd71a7bc67fc5a9dd4ba44b14b8e78eec5cf1394214e66b1ba91d7"
+    }
+  ],
+  "eofNormalization": "Removed one extra trailing blank line after git diff --check flagged it; rechecked didc compatibility and strict query graph, official bindings byte-identical. Native Rust source/export unchanged."
+}

@@ -1,0 +1,63 @@
+type Compare_ProtocolError = variant {
+  GenericError : text;
+  TemporarilyUnavailable : text;
+  TransferError : Compare_TransferError;
+  AlreadyProcessing;
+  NotLowestCR;
+  SupplyInvariantHalted;
+  EvmAuth : text;
+  AnonymousCallerNotAllowed;
+  ChainAdmin : text;
+  AmountTooLow : record { minimum_amount : nat64 };
+  TransferFromError : record { Compare_TransferFromError; nat64 };
+  CallerNotOwner;
+};
+type Compare_Result_26 = variant {
+  Ok : vec Compare_Vault215SpLiquidationDiagnostic;
+  Err : Compare_ProtocolError;
+};
+type Compare_SpLiquidationPhaseView = variant {
+  PaymentConfirmed;
+  PayoutSettled;
+  PaymentNoEffect;
+  Prepared;
+  PayoutSubmitted;
+  PaymentSubmitted;
+  PayoutNoEffect;
+  Cancelled;
+  DebtCommitted;
+};
+type Compare_TransferError = variant {
+  GenericError : record { message : text; error_code : nat };
+  TemporarilyUnavailable;
+  BadBurn : record { min_burn_amount : nat };
+  Duplicate : record { duplicate_of : nat };
+  BadFee : record { expected_fee : nat };
+  CreatedInFuture : record { ledger_time : nat64 };
+  TooOld;
+  InsufficientFunds : record { balance : nat };
+};
+type Compare_TransferFromError = variant {
+  GenericError : record { message : text; error_code : nat };
+  TemporarilyUnavailable;
+  InsufficientAllowance : record { allowance : nat };
+  BadBurn : record { min_burn_amount : nat };
+  Duplicate : record { duplicate_of : nat };
+  BadFee : record { expected_fee : nat };
+  CreatedInFuture : record { ledger_time : nat64 };
+  TooOld;
+  InsufficientFunds : record { balance : nat };
+};
+type Compare_Vault215SpLiquidationDiagnostic = record {
+  request_id : blob;
+  payout_operation_id : opt nat;
+  payout_ledger : opt principal;
+  payment_block_index : opt nat64;
+  payout_block_index : opt nat64;
+  caller : principal;
+  phase : Compare_SpLiquidationPhaseView;
+  payment_ledger : principal;
+};
+service : {
+get_vault215_sp_liquidation_diagnostic : () -> (Compare_Result_26) query;
+};

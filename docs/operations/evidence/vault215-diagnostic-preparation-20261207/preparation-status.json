@@ -25,14 +25,14 @@
   ],
   "globalJournalBound": 2048,
   "testsWritten": 4,
-  "testsRun": 0,
-  "compilerStarted": false,
-  "generatedCandidUpdated": false,
-  "bindingsUpdated": false,
+  "testsRun": 4,
+  "compilerStarted": true,
+  "generatedCandidUpdated": true,
+  "bindingsUpdated": true,
   "wasmArtifactBuilt": false,
   "installReady": false,
-  "validationAllocationIssued": false,
-  "codyPrivateHandoffDelivered": false,
+  "validationAllocationIssued": true,
+  "codyPrivateHandoffDelivered": true,
   "stableStateChanged": false,
   "financialTransitionsChanged": false,
   "canisterCallsFor215": 0,
@@ -41,14 +41,15 @@
     "targetRowIsolatedPrivately": true,
     "publicIntentAnchorMatched": true,
     "externalSettlementStillUnproved": true,
-    "rawOrRedactedPrivateRowIncludedInRepo": false
+    "rawOrRedactedPrivateRowIncludedInRepo": false,
+    "custodyLimitationDecember12": "Original temporary files missing; no repeat all-claims query. See current report."
   },
   "verification": {
     "diffCheck": "PASS",
     "newFragmentsRustfmt": "PASS",
-    "nativeTypecheck": "NOT_RUN",
-    "focusedAuthPrivacyReadOnlyTests": "NOT_RUN",
-    "candidRustExportAndCompatibility": "PENDING_ALLOCATION"
+    "nativeTypecheck": "PASS",
+    "focusedAuthPrivacyReadOnlyTests": "4_PASS",
+    "candidRustExportAndCompatibility": "PASS_CANONICAL_NATIVE_AND_DIDC"
   },
   "holds": [
     "No install",
@@ -56,13 +57,17 @@
     "No second protected bot read",
     "No recovery or retry",
     "No funds movement",
-    "No paid fallback",
-    "No relay of rejected Cody payload"
+    "No paid fallback"
   ],
-  "merrittExpandedPrivateHandoffDelivered": false,
+  "merrittExpandedPrivateHandoffDelivered": true,
   "merrittExpandedPrivateHandoffRejected": true,
-  "coordinationApprovalNeededFor": [
-    "Cody vault215 private source/resource/validation exchange",
-    "Merritt vault215 review packet and private source/resource/validation findings"
-  ]
+  "coordinationApprovalNeededFor": [],
+  "statusAtOriginalCommit259feb00": "SOURCE_PREPARED_NATIVE_UNRUN_COORDINATION_HELD",
+  "currentUpdate": "../vault215-diagnostic-validation-20261212/authority-status.json",
+  "currentState": "FOCUSED_NATIVE_AND_GENERATED_INTERFACE_PASS_NOT_INSTALLED",
+  "nativeTestsPassed": 5,
+  "deploymentApproved": false,
+  "originalSnapshotCommit": "259feb00cf6d9992473963b66ef471dce0ef270d",
+  "currentApprovalMessage": "01a26c75-7805-70e0-ad4c-ba1a270347f8",
+  "historicalRejectedPayloadsPreservedWithoutBypass": true
 }

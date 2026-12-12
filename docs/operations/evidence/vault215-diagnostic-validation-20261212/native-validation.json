@@ -1,0 +1,73 @@
+{
+  "at": "2026-12-12T23:36:22.718327+00:00",
+  "pass": true,
+  "failure": null,
+  "errors": [],
+  "signals": [],
+  "allocationId": "adrian-vault215-local-ab8da420-6f62-4160-8358-f8b4d5234a1d",
+  "sourceHead": "9a3bebf70f7c9e712fa190902ae4b9292bfc9cc5",
+  "requestSHA256": "957877098a9683d51b91ed4776071e74fa5f55609f33fa7549561cb7b0028e54",
+  "phases": [
+    {
+      "phase": 1,
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-j",
+        "1",
+        "-p",
+        "rumi_protocol_backend",
+        "--lib",
+        "vault215_diagnostic_",
+        "--",
+        "--test-threads=1"
+      ],
+      "native": 0,
+      "pass": true,
+      "pgid": 32565,
+      "logSHA256": "e0cfa6692011eefcd79cf644401de8d531026ba97630f5d534bf554254dd0591"
+    },
+    {
+      "phase": 2,
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-j",
+        "1",
+        "-p",
+        "rumi_protocol_backend",
+        "--bin",
+        "rumi_protocol_backend",
+        "check_candid_interface_compatibility",
+        "--",
+        "--exact",
+        "--test-threads=1"
+      ],
+      "native": 0,
+      "pass": true,
+      "pgid": 35000,
+      "logSHA256": "943e01ed55f8b182432183a054eca15a9f992b2696e43ad2f4d127d5e7163868"
+    }
+  ],
+  "ownedGroups": [
+    32565,
+    35000
+  ],
+  "remaining": [],
+  "maximumOwnedRSSBytes": 2915893248,
+  "maximumOwnedPhysicalGrowthBytes": 2258370560,
+  "volumeFreeDeltaDiagnosticOnly": 2261159936,
+  "minimumFreeBytes": 67995111424,
+  "seconds": 327.0997244999744,
+  "exportSHA256": "03412e01072e5a93b66a7e69795aa9ba89677482722017517d51510fb4423ee0",
+  "noLiveCalls": true,
+  "localHeldForIndependentClosure": false,
+  "rawResultSHA256": "d393ab433c126adc90b4118c14c589b709283bec3d151eb26e0cd922d814281e",
+  "independentClosureSHA256": "44ebc154571fb2e1f477b33be47046f288d8d447adcf89e560a6fa75292cba61",
+  "localReleasedByCody": true,
+  "codyIndependentProofSHA256": "677bda5ce59cb1c10cb3f4f3b2e445ae3242b14e4311df812d0503d73e16a3af"
+}

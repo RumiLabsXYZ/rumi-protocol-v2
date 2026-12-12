@@ -1,0 +1,132 @@
+{
+  "asOfUtc": "2026-12-12T23:23:44Z",
+  "vault": 175,
+  "historyRecord": 281,
+  "scope": "Public query observations; no protected collection read, production mutation or payment",
+  "claim": {
+    "grossCollateralE8": "77981928",
+    "netReceivedE8": "77971928",
+    "outboundFeeE8": "10000",
+    "ledgerBlock": "40848628",
+    "ledgerAdvertisedArchive": "q3fc5-haaaa-aaaaa-aaahq-cai",
+    "archiveMatchesIndex": true
+  },
+  "requestedSwapInputE8": "74437295",
+  "observedSwapInputBlock": null,
+  "observedSwapOutputBlock": null,
+  "absenceEvidence": {
+    "icpSyncedThroughExclusive": "41060687",
+    "ckUSDCSyncedThroughExclusive": "833867",
+    "latestICPAccountTransaction": "40848628",
+    "latestCkUSDCAccountTransaction": "822625",
+    "latestCkUSDCTimestamp": "1795232138491232234",
+    "latestIDsUnchangedAfterTipCheck": true,
+    "noICPAccountTransactionAfterClaim": true,
+    "noCkUSDCAccountTransactionSinceIncident": true,
+    "poolUnusedICP": "0",
+    "poolUnusedCkUSDC": "0"
+  },
+  "conditionalCoverage": {
+    "historicalDebtIcusdE8": "129639012",
+    "roundedCkUSDCNetE6": "1296391",
+    "observedFeeE6": "10000",
+    "grossE6": "1306391",
+    "grossDisplay": "1.306391 ckUSDC",
+    "executable": false,
+    "reason": "Retained ambiguous-swap claim does not meet existing PaymentShortfall/TransferFailed funding gate; current private generation/intent custody unavailable."
+  },
+  "limits": [
+    "Queries are observations, not independently certified ledger finality proofs.",
+    "No current private journal phase, memo, generation, min-output or pre-swap balance was retrieved; prior custody files unavailable.",
+    "Shared wallet balances are not claim-attributable proceeds or permission to spend.",
+    "Pool getTransactionsByOwner is not installed (IC0536); no broad or alternative pool route attempted.",
+    "No existing generic endpoint was found that safely clears an ambiguous swap using these absence observations.",
+    "Claim attribution uses the public record amount/time and backend/bot accounts; the missing private generation/memo prevents a fresh exact generation binding.",
+    "No observed ledger legs does not prove the pool has no queued work or cannot later dispatch under an existing allowance; no pool finality/queue proof was obtained."
+  ],
+  "next": "Prepare narrowly bound no-effect reconciliation/recovery with current private claim identity before any execution; never replay swap or force-clear from the trap alone.",
+  "privateRawReceiptHashes": [
+    {
+      "name": "ckusdc-bot-balance-network.stdout",
+      "sha256": "b61b9b5c23704cd187aef8ec6676d985bcf09f55b99bbfbf93731cb88db9ff92"
+    },
+    {
+      "name": "ckusdc-bot-latest-after-tip-network.stdout",
+      "sha256": "2ce2f47551fa400a69a028a2bca5bfab52b340d2c54ad4098336b6545aa3af86"
+    },
+    {
+      "name": "ckusdc-bot-txs-p1-network.stdout",
+      "sha256": "b40a75aa4eaf45ee9c5aaee38986e83e911b8737dcbd0f632872e2e49ee76f18"
+    },
+    {
+      "name": "ckusdc-chain-tip-network.stdout",
+      "sha256": "d83d69eee7727a151f22c565bf4e4a362420d9ffc9aaa0ca6d5e0a7599f64726"
+    },
+    {
+      "name": "ckusdc-fee-network.stdout",
+      "sha256": "2c1faad31ed28283c3d3b5d442d646cbaa27221a70fcda677f8c14cdc537e47a"
+    },
+    {
+      "name": "ckusdc-index-ledger-network.stdout",
+      "sha256": "2483861f54face1c9b46d246e148ce7da6747b75d9348e563a7b070ed62d9ad3"
+    },
+    {
+      "name": "ckusdc-index-status-network.stdout",
+      "sha256": "5340d5847ae1bc75b515238ad64e14a436db446e074ae8d4c3fb7288f13b1db9"
+    },
+    {
+      "name": "icp-bot-balance-network.stdout",
+      "sha256": "e0a5dcbfa4c7579471c9ee604877aeb9329bdef7b07041c387c600567be62a9a"
+    },
+    {
+      "name": "icp-bot-latest-after-tip-network.stdout",
+      "sha256": "dea6d14df03b4d43f9398f5f9d99399dc8663facb10f89de8717907fb9fa8682"
+    },
+    {
+      "name": "icp-bot-txs-p1-network.stdout",
+      "sha256": "7617baa34ce3b66d9b187d7f83f25ffca0af97600f2b41dd78bc76099d199340"
+    },
+    {
+      "name": "icp-chain-tip-network.stdout",
+      "sha256": "12d88978125f7beaf45f63758f5468667b36ae513f74a8493d6efb8bb85dde2d"
+    },
+    {
+      "name": "icp-claim40848628-archive-network.stdout",
+      "sha256": "436e84558d35beb3ca67450923589ad2305bbd1f3b393c91d7c9e59f1ca72440"
+    },
+    {
+      "name": "icp-claim40848628-network.stdout",
+      "sha256": "f8fc8fb5d46165e28dccbb1a20586187471bc03b3d1504da28c6e2158ffa1391"
+    },
+    {
+      "name": "icp-fee-network.stdout",
+      "sha256": "2c1faad31ed28283c3d3b5d442d646cbaa27221a70fcda677f8c14cdc537e47a"
+    },
+    {
+      "name": "icp-index-ledger-network.stdout",
+      "sha256": "b5f617c9dd8f9d232d75f78550fc9ca01eb35deab8a80ac9af8f44356dbfbbe0"
+    },
+    {
+      "name": "icp-index-status-network.stdout",
+      "sha256": "59957c55ecfaaa65890025ef99572327f3eb8868cff8b2fd0c666c39b5a9c3cb"
+    },
+    {
+      "name": "pool-metadata-network.stdout",
+      "sha256": "e2f968de8c78d1000f5ced2714e43918c05065f6c8176b8ca1571ee81c39a6a1"
+    },
+    {
+      "name": "pool-owner-txs-network.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "pool-unused-bot-network.stdout",
+      "sha256": "27cbcf60e409ccb7fbd281674438d9bdb4df41b1b940d46e736d0f20d9bd1d59"
+    },
+    {
+      "name": "record281-network.stdout",
+      "sha256": "efced4f82c567be95d34afb62c10d9d01046292ce4b4b3ca81148ff1f9bf0c77"
+    }
+  ],
+  "installedBackendCandidSHA256": "d5d2040dac4e6d03a0f775e21eddcd2d41ef3e3b48f830d5f776b7ea3c810d18",
+  "installedPoolCandidSHA256": "8d33f5465b567a46ea9b29ceab61e92af0a2edbb69e1f6bb1a04bf698ab32904"
+}

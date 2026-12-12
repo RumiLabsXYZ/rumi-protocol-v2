@@ -2227,6 +2227,75 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : IDL.Vec(UnsupportedIcrcReceipt),
     'Err' : IDL.Text,
   });
+  const Vault215Diagnostic_SpLiquidationPhaseView = IDL.Variant({
+    'PaymentConfirmed' : IDL.Null,
+    'PayoutSettled' : IDL.Null,
+    'PaymentNoEffect' : IDL.Null,
+    'Prepared' : IDL.Null,
+    'PayoutSubmitted' : IDL.Null,
+    'PaymentSubmitted' : IDL.Null,
+    'PayoutNoEffect' : IDL.Null,
+    'Cancelled' : IDL.Null,
+    'DebtCommitted' : IDL.Null,
+  });
+  const Vault215Diagnostic_Vault215SpLiquidationDiagnostic = IDL.Record({
+    'request_id' : IDL.Vec(IDL.Nat8),
+    'payout_operation_id' : IDL.Opt(IDL.Nat),
+    'payout_ledger' : IDL.Opt(IDL.Principal),
+    'payment_block_index' : IDL.Opt(IDL.Nat64),
+    'payout_block_index' : IDL.Opt(IDL.Nat64),
+    'caller' : IDL.Principal,
+    'phase' : Vault215Diagnostic_SpLiquidationPhaseView,
+    'payment_ledger' : IDL.Principal,
+  });
+  const Vault215Diagnostic_TransferError = IDL.Variant({
+    'GenericError' : IDL.Record({
+      'message' : IDL.Text,
+      'error_code' : IDL.Nat,
+    }),
+    'TemporarilyUnavailable' : IDL.Null,
+    'BadBurn' : IDL.Record({ 'min_burn_amount' : IDL.Nat }),
+    'Duplicate' : IDL.Record({ 'duplicate_of' : IDL.Nat }),
+    'BadFee' : IDL.Record({ 'expected_fee' : IDL.Nat }),
+    'CreatedInFuture' : IDL.Record({ 'ledger_time' : IDL.Nat64 }),
+    'TooOld' : IDL.Null,
+    'InsufficientFunds' : IDL.Record({ 'balance' : IDL.Nat }),
+  });
+  const Vault215Diagnostic_TransferFromError = IDL.Variant({
+    'GenericError' : IDL.Record({
+      'message' : IDL.Text,
+      'error_code' : IDL.Nat,
+    }),
+    'TemporarilyUnavailable' : IDL.Null,
+    'InsufficientAllowance' : IDL.Record({ 'allowance' : IDL.Nat }),
+    'BadBurn' : IDL.Record({ 'min_burn_amount' : IDL.Nat }),
+    'Duplicate' : IDL.Record({ 'duplicate_of' : IDL.Nat }),
+    'BadFee' : IDL.Record({ 'expected_fee' : IDL.Nat }),
+    'CreatedInFuture' : IDL.Record({ 'ledger_time' : IDL.Nat64 }),
+    'TooOld' : IDL.Null,
+    'InsufficientFunds' : IDL.Record({ 'balance' : IDL.Nat }),
+  });
+  const Vault215Diagnostic_ProtocolError = IDL.Variant({
+    'GenericError' : IDL.Text,
+    'TemporarilyUnavailable' : IDL.Text,
+    'TransferError' : Vault215Diagnostic_TransferError,
+    'AlreadyProcessing' : IDL.Null,
+    'NotLowestCR' : IDL.Null,
+    'SupplyInvariantHalted' : IDL.Null,
+    'EvmAuth' : IDL.Text,
+    'AnonymousCallerNotAllowed' : IDL.Null,
+    'ChainAdmin' : IDL.Text,
+    'AmountTooLow' : IDL.Record({ 'minimum_amount' : IDL.Nat64 }),
+    'TransferFromError' : IDL.Tuple(
+      Vault215Diagnostic_TransferFromError,
+      IDL.Nat64,
+    ),
+    'CallerNotOwner' : IDL.Null,
+  });
+  const Vault215Diagnostic_Result_26 = IDL.Variant({
+    'Ok' : IDL.Vec(Vault215Diagnostic_Vault215SpLiquidationDiagnostic),
+    'Err' : Vault215Diagnostic_ProtocolError,
+  });
   const Result_26 = IDL.Variant({ 'Ok' : IDL.Float64, 'Err' : ProtocolError });
   const AddMarginRecovery = IDL.Record({
     'payout_operation_id' : IDL.Nat,
@@ -3367,6 +3436,11 @@ export const idlFactory = ({ IDL }) => {
       ),
     'get_treasury_stats' : IDL.Func([], [TreasuryStats], ['query']),
     'get_unsupported_icrc_receipts' : IDL.Func([], [Result_25], ['query']),
+    'get_vault215_sp_liquidation_diagnostic' : IDL.Func(
+        [],
+        [Vault215Diagnostic_Result_26],
+        ['query'],
+      ),
     'get_vault_count' : IDL.Func([], [IDL.Nat64], ['query']),
     'get_vault_history' : IDL.Func(
         [IDL.Nat64],

@@ -1,0 +1,22 @@
+[
+  {
+    "path": "docs/operations/evidence/vault215-diagnostic-validation-20261212/authority-status.json",
+    "sha256": "47bd03d8fdeef97e4a4ca51adac816db85e0a45d93f6b342492b422a9bbb7796"
+  },
+  {
+    "path": "docs/operations/evidence/vault215-diagnostic-validation-20261212/interface-evidence.json",
+    "sha256": "af76d8fb119b3d3c1a3dfb31b4e2f2f09cc54049c79ba0b01f678eaa19f994b8"
+  },
+  {
+    "path": "docs/operations/evidence/vault215-diagnostic-validation-20261212/native-query-subset.did",
+    "sha256": "b4c293fc84dd71a7bc67fc5a9dd4ba44b14b8e78eec5cf1394214e66b1ba91d7"
+  },
+  {
+    "path": "docs/operations/evidence/vault215-diagnostic-validation-20261212/native-validation.json",
+    "sha256": "bc5be759037a2d45168b8a2748c8763d4fba96ce77ed8a648928a322b8147ce6"
+  },
+  {
+    "path": "docs/operations/evidence/vault215-diagnostic-validation-20261212/vault175-public-observations.json",
+    "sha256": "1da2e61794100a88808370bdfe4e0cdbf0ee0cbfee383f29e95442afeb300fbe"
+  }
+]

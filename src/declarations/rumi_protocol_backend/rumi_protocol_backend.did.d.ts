@@ -2598,6 +2598,64 @@ export interface Vault {
   'accrued_interest' : bigint,
   'borrowed_icusd_amount' : bigint,
 }
+export type Vault215Diagnostic_ProtocolError = { 'GenericError' : string } |
+  { 'TemporarilyUnavailable' : string } |
+  { 'TransferError' : Vault215Diagnostic_TransferError } |
+  { 'AlreadyProcessing' : null } |
+  { 'NotLowestCR' : null } |
+  { 'SupplyInvariantHalted' : null } |
+  { 'EvmAuth' : string } |
+  { 'AnonymousCallerNotAllowed' : null } |
+  { 'ChainAdmin' : string } |
+  { 'AmountTooLow' : { 'minimum_amount' : bigint } } |
+  { 'TransferFromError' : [Vault215Diagnostic_TransferFromError, bigint] } |
+  { 'CallerNotOwner' : null };
+export type Vault215Diagnostic_Result_26 = {
+    'Ok' : Array<Vault215Diagnostic_Vault215SpLiquidationDiagnostic>
+  } |
+  { 'Err' : Vault215Diagnostic_ProtocolError };
+export type Vault215Diagnostic_SpLiquidationPhaseView = {
+    'PaymentConfirmed' : null
+  } |
+  { 'PayoutSettled' : null } |
+  { 'PaymentNoEffect' : null } |
+  { 'Prepared' : null } |
+  { 'PayoutSubmitted' : null } |
+  { 'PaymentSubmitted' : null } |
+  { 'PayoutNoEffect' : null } |
+  { 'Cancelled' : null } |
+  { 'DebtCommitted' : null };
+export type Vault215Diagnostic_TransferError = {
+    'GenericError' : { 'message' : string, 'error_code' : bigint }
+  } |
+  { 'TemporarilyUnavailable' : null } |
+  { 'BadBurn' : { 'min_burn_amount' : bigint } } |
+  { 'Duplicate' : { 'duplicate_of' : bigint } } |
+  { 'BadFee' : { 'expected_fee' : bigint } } |
+  { 'CreatedInFuture' : { 'ledger_time' : bigint } } |
+  { 'TooOld' : null } |
+  { 'InsufficientFunds' : { 'balance' : bigint } };
+export type Vault215Diagnostic_TransferFromError = {
+    'GenericError' : { 'message' : string, 'error_code' : bigint }
+  } |
+  { 'TemporarilyUnavailable' : null } |
+  { 'InsufficientAllowance' : { 'allowance' : bigint } } |
+  { 'BadBurn' : { 'min_burn_amount' : bigint } } |
+  { 'Duplicate' : { 'duplicate_of' : bigint } } |
+  { 'BadFee' : { 'expected_fee' : bigint } } |
+  { 'CreatedInFuture' : { 'ledger_time' : bigint } } |
+  { 'TooOld' : null } |
+  { 'InsufficientFunds' : { 'balance' : bigint } };
+export interface Vault215Diagnostic_Vault215SpLiquidationDiagnostic {
+  'request_id' : Uint8Array | number[],
+  'payout_operation_id' : [] | [bigint],
+  'payout_ledger' : [] | [Principal],
+  'payment_block_index' : [] | [bigint],
+  'payout_block_index' : [] | [bigint],
+  'caller' : Principal,
+  'phase' : Vault215Diagnostic_SpLiquidationPhaseView,
+  'payment_ledger' : Principal,
+}
 export interface VaultArg { 'vault_id' : bigint, 'amount' : bigint }
 export interface VaultArgWithToken {
   'vault_id' : bigint,
@@ -3115,6 +3173,10 @@ export interface _SERVICE {
   'get_treasury_principal' : ActorMethod<[], [] | [Principal]>,
   'get_treasury_stats' : ActorMethod<[], TreasuryStats>,
   'get_unsupported_icrc_receipts' : ActorMethod<[], Result_25>,
+  'get_vault215_sp_liquidation_diagnostic' : ActorMethod<
+    [],
+    Vault215Diagnostic_Result_26
+  >,
   'get_vault_count' : ActorMethod<[], bigint>,
   'get_vault_history' : ActorMethod<[bigint], Array<[bigint, Event]>>,
   'get_vault_history_paged' : ActorMethod<
