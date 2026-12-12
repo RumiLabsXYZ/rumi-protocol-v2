@@ -1,0 +1,29 @@
+{
+  "source": "c098832348bd6d5fc93ffa8f3a173086e952c9e0",
+  "reviewers": [
+    {
+      "name": "xrp_signer_review_a",
+      "verdict": "PASS_no_introduced_P0_P2",
+      "points": [
+        "Synchronous click opens installed channel before window bubble guard resets",
+        "Input, busy, quarantine, owner/session and queue checks unchanged",
+        "Fresh owner-status read required after uncertain result"
+      ]
+    },
+    {
+      "name": "xrp_signer_review_b",
+      "verdict": "PASS_no_introduced_P0_P2",
+      "points": [
+        "Only claims component/spec changed",
+        "Claim-local feedback remains while duplicate global feedback suppressed",
+        "Composite retained19component then7focused results accurately graded"
+      ]
+    }
+  ],
+  "proofLimits": [
+    "Mocked popup timing, not live OISY handshake/consent/payout",
+    "No retained real-browser implicit Enter check",
+    "No production build, CI or new served fix verified"
+  ],
+  "reviewActions": "read-only; no runtime or production action"
+}

@@ -1,0 +1,44 @@
+{
+  "files": [
+    {
+      "file": "artifact-manifest.json",
+      "sha256": "8b27afffdc8462152c60994ba55a1da17eac5706c197b5214c4e2519a3428acd",
+      "bytes": 129400
+    },
+    {
+      "file": "baseline-rollback-summary.json",
+      "sha256": "dfd85a555ef00502fbdb9a9b8f142fa3597bead7c785c686bc4fb3d64ad1b5f7",
+      "bytes": 1957
+    },
+    {
+      "file": "build-summary.json",
+      "sha256": "39f221cb48c467334765ffc2ac81be2c8ce4dfa034932a0af8e4ae9a69734b31",
+      "bytes": 311
+    },
+    {
+      "file": "ci-terminal-verification.json",
+      "sha256": "7416cdaf306fb01e47610f944db0319eb1fe63228fbfc104083d3e7452d3d195",
+      "bytes": 491
+    },
+    {
+      "file": "dispatch-manifest.json",
+      "sha256": "42fca6ae28f399e7f95cce9c15c911ff87d342453f4f406f25ddf14a8554dd8c",
+      "bytes": 268280
+    },
+    {
+      "file": "independent-source-reviews.json",
+      "sha256": "a1d09189d8eeb55d6a5d04be0b7b969e8f7c68f10d5b573658cef816526e940e",
+      "bytes": 1026
+    },
+    {
+      "file": "retained-check-summary.json",
+      "sha256": "00f00c1f8c4e2497e176f737162dac8b6a927b452b6d4f95b6565d30157e152e",
+      "bytes": 597
+    },
+    {
+      "file": "source-preservation.json",
+      "sha256": "1e9e9eb3810f6ac629df03bdb7db77f6dfb36a171177e1287c3b46d50d6cfd3a",
+      "bytes": 590
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "baselinePopupRegression": {
+    "native": 1,
+    "expectedPopupCalls": 1,
+    "actualPopupCalls": 0,
+    "failed": 1,
+    "intentionallyFiltered": 18
+  },
+  "subsequentFullComponentPass": {
+    "native": 0,
+    "passed": 19
+  },
+  "afterFinalErrorCopyRefinement": {
+    "native": 0,
+    "passed": 7,
+    "componentCases": 2,
+    "focusedServiceCases": 5,
+    "intentionallyFilteredSiblings": 25
+  },
+  "evidenceGrade": "Composite retained results; not a new full-suite run on final commit. Real installed transport with mocked window; no live OISY handshake, wallet consent or settlement."
+}

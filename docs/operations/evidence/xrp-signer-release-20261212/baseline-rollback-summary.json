@@ -1,0 +1,53 @@
+{
+  "moduleHash": "04e565b3425fe7510ee16b02adcfe3f01abc9a2725c82a21cb08969241debd62",
+  "baselineKeys": 2629,
+  "baselineEncodings": 5068,
+  "stableDoubleRead": true,
+  "existingExplicitCommitConfirmed": true,
+  "rollbackSourceVersion": "1796801852704",
+  "rollbackSets": [
+    {
+      "key": "/index.html",
+      "encoding": "br",
+      "file": "rollback-entry/20cf5e08f094e79e535b015e847b5f0e8bdcd36b9f18e478b614122371124d28.bin",
+      "bytes": 767,
+      "sha256": "e120f8c24001946f67ab1dae0d4fe7ddd44b4cf1e8d8ed71ba8ca33fe9a1cb7c"
+    },
+    {
+      "key": "/index.html",
+      "encoding": "gzip",
+      "file": "rollback-entry/cc417cfe27ac56a4eeb0c7ef3c3460985a1b2c9bd8f3e4469895ace5507a9def.bin",
+      "bytes": 952,
+      "sha256": "be434a4746920596325547fd146ea47756288d32075db785c193d85852c0390f"
+    },
+    {
+      "key": "/index.html",
+      "encoding": "identity",
+      "file": "rollback-entry/cbc23978e2b8d8518939c8b55df81d386291301456a149bda62f3abbeb230f8b.bin",
+      "bytes": 4040,
+      "sha256": "6a8204df998b89f41cb15e891766c19b170018f19d43b26f104410e69d1a9548"
+    },
+    {
+      "key": "/_app/version.json",
+      "encoding": "br",
+      "file": "rollback-entry/f768928d4125737b3f45b00437bcf64fcacd01787aef52fb5f65cbf4cb7f6534.bin",
+      "bytes": 30,
+      "sha256": "722497ceb132a206a6a8c4b32c9bbe2658de86e33e23f9aae701aa2f6f7690ee"
+    },
+    {
+      "key": "/_app/version.json",
+      "encoding": "gzip",
+      "file": "rollback-entry/d589742ef579812e89287f61a3e03c4b34482603928ad6f2be4c5d9efb5626fb.bin",
+      "bytes": 47,
+      "sha256": "7eb79f2102d48dcfb54097f0250a0409d7268dd5be1ed191c9bfa0340e71f29e"
+    },
+    {
+      "key": "/_app/version.json",
+      "encoding": "identity",
+      "file": "rollback-entry/5fc6affb70636a812e51e71e1137328fa176712076a2d326c8696c0f24748453.bin",
+      "bytes": 27,
+      "sha256": "cb9df73dab635d010e937de6ec9794f28fceaa4e50910c15234dc271ed9a58f2"
+    }
+  ],
+  "noPermissionGrant": true
+}

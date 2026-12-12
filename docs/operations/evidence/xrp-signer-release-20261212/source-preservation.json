@@ -1,0 +1,14 @@
+{
+  "source": "c098832348bd6d5fc93ffa8f3a173086e952c9e0",
+  "tree": "5dd7ebe92ed54bf0b547ec58435f4f1c84b22010",
+  "servedBase": "3fbb34f83edb0a5824302a5cdafdf674c2b482bb",
+  "currentVersion": "1796801852704",
+  "changedPaths": [
+    "src/vault_frontend/src/lib/components/vault/XrpWithdrawalClaims.spec.ts",
+    "src/vault_frontend/src/lib/components/vault/XrpWithdrawalClaims.svelte"
+  ],
+  "allOtherTrackedPathsAndModesIdentical": true,
+  "backendServicesDeclarationsPackagesAuthHeaderBannerUntouched": true,
+  "existingTestsReusedNotRepeated": true,
+  "newBuildCIOrPublication": false
+}
