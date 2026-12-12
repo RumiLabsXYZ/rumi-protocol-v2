@@ -280,10 +280,10 @@
         }
       });
 
-      // Filter SP events: hide noisy InterestReceived entries except when that's the whole show
+      // Keep recurring notifications in the SP lens and full history, out of the overview.
       const spFiltered = sp.filter((e: any) => {
         const et = e.event_type ?? {};
-        return !('InterestReceived' in et);
+        return !('InterestReceived' in et) && !(scope === 'all' && 'LiquidationNotification' in et);
       });
 
       let merged: DisplayEvent[] = [...backendRows];
