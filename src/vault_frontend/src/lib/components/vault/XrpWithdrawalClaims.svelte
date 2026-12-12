@@ -71,6 +71,17 @@
   export function continueWithdrawal(receipt: XrpWithdrawalReceipt) {
     return checkClaims(receipt, true);
   }
+  function claimError(err: unknown, suffix = ''): string {
+    const detail = err instanceof Error ? err.message : String(err);
+    if (/Signer window should not be opened outside of click handler/i.test(detail)) {
+      return 'Couldn’t open the wallet window. Select Check XRP claims to refresh the withdrawal status.';
+    }
+    if (/Signer window could not be opened/i.test(detail)) {
+      return 'Couldn’t open the wallet window. Allow pop-ups for Rumi and check claim status.';
+    }
+    return detail + suffix;
+  }
+
   let message = '';
   let feedback: {
     claimId: string; vaultId: number; state: 'pending' | 'error' | 'notice'; message: string;
@@ -116,7 +127,7 @@
       }
     } catch (err) {
       if (mounted) {
-        message = `Could not check XRP claims. ${err instanceof Error ? err.message : String(err)}`;
+        message = `Could not check XRP claims. ${claimError(err)}`;
         if (feedback) feedback = { ...feedback, state: 'error', message };
       }
     } finally {
@@ -174,7 +185,7 @@
     } catch (err) {
       markXrpWithdrawalUncertain(owner, claim.claimId);
       if (mounted) {
-        message = `${err instanceof Error ? err.message : String(err)} Check XRP claims before trying again.`;
+        message = claimError(err, ' Check XRP claims before trying again.');
         feedback = { claimId: claim.claimId, vaultId: claim.vaultId, state: 'error', message };
       }
     } finally {
@@ -193,7 +204,7 @@
   </div>
   <p class="receipt-storage">Completed receipts are saved in this browser.</p>
   {#if busy}<p role="status">Waiting for your wallet…</p>{/if}
-  <div role="status" tabindex="-1" bind:this={statusLine}>{#if message}<p>{message}</p>{/if}</div>
+  <div role="status" tabindex="-1" bind:this={statusLine}>{#if message && !feedback}<p>{message}</p>{/if}</div>
   {#each receipts.filter(row => !listedVaultIds.includes(row.vaultId)) as receipt (receipt.claimId)}
     <XrpWithdrawalReceiptCard {receipt} {busy} outstanding={outstandingIds.includes(receipt.claimId)} resume={continueWithdrawal} />
   {/each}
@@ -209,7 +220,7 @@
         <p>Confirm after the payment validates. If it expired or failed, Rumi can retry using the saved payout details.</p>
         <button type="button" class="btn-primary" disabled={busy} on:click={() => settle(claim)}>{busy && feedback?.claimId === claim.claimId ? 'Checking…' : 'Confirm settlement'}</button>
       {:else}
-        <form on:submit|preventDefault={() => settle(claim)} aria-describedby={feedback?.claimId === claim.claimId ? `withdrawal-status-${claim.claimId}` : undefined}>
+        <form on:submit|preventDefault aria-describedby={feedback?.claimId === claim.claimId ? `withdrawal-status-${claim.claimId}` : undefined}>
           <label>XRP receiving address
             <input type="text" bind:value={addresses[claim.claimId]} placeholder="r…" required
               autocomplete="off" autocapitalize="none" spellcheck="false" disabled={busy} />
@@ -218,7 +229,11 @@
             <input type="text" inputmode="numeric" bind:value={tags[claim.claimId]}
               autocomplete="off" disabled={busy} />
           </label>
-          <button type="submit" class="btn-primary" disabled={busy}>{busy && feedback?.claimId === claim.claimId ? 'Submitting…' : 'Settle claim'}</button>
+          <!-- The signer checks for a click. Native Enter also clicks the submit button. -->
+          <button type="submit" class="btn-primary" disabled={busy}
+            on:click|preventDefault={(event) => {
+              if (event.currentTarget.form?.reportValidity()) void settle(claim);
+            }}>{busy && feedback?.claimId === claim.claimId ? 'Submitting…' : 'Settle claim'}</button>
         </form>
       {/if}
       {#if feedback?.claimId === claim.claimId}

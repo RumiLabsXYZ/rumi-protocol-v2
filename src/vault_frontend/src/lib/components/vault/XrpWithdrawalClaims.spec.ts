@@ -1,3 +1,4 @@
+import { PostMessageTransport } from '@icp-sdk/signer/web';
 import { mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MyVaults from '../../../routes/vaults/+page.svelte';
@@ -441,4 +442,38 @@ it('does not expose an old owner settlement result after the wallet session chan
   expect(target.querySelector('[data-claim-feedback]')).toBeNull();
   expect(target.textContent).not.toContain('D'.repeat(64));
   expect(mocks.payment).not.toHaveBeenCalled();
+});
+
+it('reaches the signer popup inside the click and keeps a blocked popup behind a fresh check', async () => {
+  const open = vi.fn(() => null);
+  const transport = new PostMessageTransport({
+    url: 'https://signer.invalid', window: { open } as unknown as Window,
+  });
+  mocks.settle.mockImplementationOnce(() => transport.establishChannel());
+  await checkClaims();
+  await vi.waitFor(() => expect(button('Settle claim')).toBeDefined());
+  await fill(target.querySelector('input')!, address);
+  button('Settle claim')!.click();
+  expect(open).toHaveBeenCalledOnce();
+  await vi.waitFor(() => expect(button('Check claim status')).toBeDefined());
+  expect(target.textContent?.match(/Couldn’t open the wallet window/g)).toHaveLength(1);
+  expect(button('Settle claim')).toBeUndefined();
+  expect(mocks.settle).toHaveBeenCalledOnce();
+});
+
+it('keeps the signer diagnostic and developer link out of the claim and status error', async () => {
+  const error = new Error('Signer window should not be opened outside of click handler, see: https://github.com/slide-computer/signer-js');
+  mocks.settle.mockRejectedValueOnce(error);
+  await checkClaims();
+  await vi.waitFor(() => expect(button('Settle claim')).toBeDefined());
+  await fill(target.querySelector('input')!, address);
+  button('Settle claim')!.click();
+  await vi.waitFor(() => expect(button('Check claim status')).toBeDefined());
+  expect(target.textContent).not.toContain('github.com/slide-computer');
+  mocks.read.mockRejectedValueOnce(error);
+  button('Check claim status')!.click();
+  await vi.waitFor(() => expect(target.textContent).toContain('Could not check XRP claims'));
+  expect(target.textContent).not.toContain('click handler');
+  expect(target.textContent?.match(/Couldn’t open the wallet window/g)).toHaveLength(1);
+  expect(mocks.settle).toHaveBeenCalledOnce();
 });
