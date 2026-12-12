@@ -172,14 +172,14 @@
   .strip-wrapper { background:linear-gradient(180deg,rgba(167,139,250,.05),rgba(52,211,153,.02)); }
   .strip { display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.25rem 1.5rem;padding:.3125rem 1rem;box-sizing:border-box;min-height:3.375rem; }
   .cell { display:inline-flex;align-items:baseline;gap:.5rem;min-width:0; }
-  .cell-label { color:var(--rumi-text-muted);font-size:.625rem;text-transform:uppercase;letter-spacing:.065em;white-space:nowrap; }
+  .cell-label { color:var(--rumi-text-secondary);font-size:.625rem;text-transform:uppercase;letter-spacing:.065em;white-space:nowrap; }
   .cell-val { color:var(--rumi-text-secondary);font-size:.8125rem;font-weight:500;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
   .net-cell { position:relative;align-items:center;gap:.5rem; }
   .net-label { color:var(--rumi-action-bright);font-weight:650; }
   .net-value { color:var(--rumi-text-primary);font-size:1.375rem;font-weight:750;letter-spacing:-.025em;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;min-width:0; }
-  .cell-unit { color:var(--rumi-text-muted);font-size:.6875rem; }
+  .cell-unit { color:var(--rumi-text-secondary);font-size:.6875rem; }
   .divider { height:1.375rem;width:1px;background:var(--rumi-border); }
-  .info-trigger,.refresh-position { display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;min-width:2rem;min-height:2.75rem;padding:0;border:0;background:none;color:var(--rumi-text-muted);cursor:pointer; }
+  .info-trigger,.refresh-position { display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;min-width:2rem;min-height:2.75rem;padding:0;border:0;background:none;color:var(--rumi-text-secondary);cursor:pointer; }
   .info-trigger:hover,.refresh-position:hover { color:var(--rumi-text-primary); }
   .info-trigger:focus-visible,.refresh-position:focus-visible { outline:2px solid var(--rumi-action);outline-offset:2px;border-radius:.25rem; }
   .position-info { position:absolute;top:calc(100% + .375rem);left:0;z-index:1;width:min(18.125rem,calc(100vw - 2rem));box-sizing:border-box;padding:.75rem 1.125rem;border:1px solid var(--rumi-border-accent);border-radius:.875rem;background:var(--rumi-bg-surface2,#1a1d30);box-shadow:0 .75rem 1.875rem #0008; }
