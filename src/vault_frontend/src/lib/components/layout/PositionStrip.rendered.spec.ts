@@ -62,7 +62,7 @@ it('opens only the three dynamic net components beside the info trigger', async 
   detailsButton().click(); await settle();
   await vi.waitFor(() => expect(details()?.textContent).toContain('$125.00'));
   expect(detailsButton().getAttribute('aria-expanded')).toBe('true');
-  expect(details()?.getAttribute('role')).toBe('dialog');
+  expect(details()?.getAttribute('role')).toBe('region');
   expect([...details()!.querySelectorAll('dt')].map(x => x.textContent)).toEqual(['Vault equity', 'Stability Pool', '3USD in wallet']);
   expect([...details()!.querySelectorAll('dd')].map(x => x.textContent)).toEqual(['$2,889.71', '$125.00', '$12.00']);
   expect(target.querySelector('.net-value')?.textContent).toBe('$3,026.71');

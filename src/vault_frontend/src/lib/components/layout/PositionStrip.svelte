@@ -139,11 +139,11 @@
         <div class="cell net-cell" bind:this={infoAnchor}>
           <span class="cell-label net-label">Net Position</span>
           <strong class="net-value" aria-live="polite">{netValue === null ? '—' : fmtUsd(netValue)}</strong>
-          <button type="button" class="info-trigger" aria-label="Net position details" aria-expanded={infoOpen} aria-controls="position-details" aria-haspopup="dialog" bind:this={infoTrigger} on:click={toggleInfo}>
+          <button type="button" class="info-trigger" aria-label="Net position details" aria-expanded={infoOpen} aria-controls="position-details" bind:this={infoTrigger} on:click={toggleInfo}>
             <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="7.5" /><path d="M10 9v5M10 5.5v1" /></svg>
           </button>
           {#if infoOpen}
-            <div class="position-info" id="position-details" role="dialog" aria-label="Net position details">
+            <div class="position-info" id="position-details" role="region" aria-label="Net position details">
               <dl>
                 <div><dt>Vault equity</dt><dd>{vaultEquity === null ? '—' : fmtUsd(vaultEquity)}</dd></div>
                 <div><dt>Stability Pool</dt><dd>{poolValue === null ? '—' : fmtUsd(poolValue)}</dd></div>
