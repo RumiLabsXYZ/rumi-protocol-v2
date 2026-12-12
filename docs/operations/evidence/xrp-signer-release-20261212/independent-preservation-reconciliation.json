@@ -1,0 +1,46 @@
+{
+  "recordedAtUtc": "2026-12-12T21:45:16.433591+00:00",
+  "pass": true,
+  "source": "c098832348bd6d5fc93ffa8f3a173086e952c9e0",
+  "version": "1797110187509",
+  "oldKeysIndependentlyRecompared": 2629,
+  "finalKeys": 2661,
+  "newKeys": 32,
+  "oldPropertiesMatch": true,
+  "allUnplannedEncodingsMatch": true,
+  "onlyEncodingChanges": [
+    [
+      "/_app/version.json",
+      "br"
+    ],
+    [
+      "/_app/version.json",
+      "gzip"
+    ],
+    [
+      "/_app/version.json",
+      "identity"
+    ],
+    [
+      "/index.html",
+      "br"
+    ],
+    [
+      "/index.html",
+      "gzip"
+    ],
+    [
+      "/index.html",
+      "identity"
+    ]
+  ],
+  "moduleAndControllersEqualRetainedBaseline": true,
+  "inputBindings": [
+    "stage728/32creates96sets",
+    "activate729/6sets"
+  ],
+  "evidenceGrade": "Independent local recomparison of retained owner certificate-verified inventories and typed input-binding receipts, plus separate direct public HTTP equality proof. No new protected query or wallet/claim action.",
+  "publicProofSHA256": "196a25d4929b9d5843b9a30b7cf2d6eba5478df9f1e2ee3de736e87a40fa06c6",
+  "beforeSHA256": "c0479404ed3c539554155d58f8a21bc78907b40cb028a190ad48227408a856f0",
+  "finalSHA256": "457661578f7cc6edfebf6cf433796c486a6397012f1042fec755272ea2bb2d77"
+}

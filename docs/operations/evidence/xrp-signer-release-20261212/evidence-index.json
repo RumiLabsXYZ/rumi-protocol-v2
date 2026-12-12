@@ -1,6 +1,16 @@
 {
   "files": [
     {
+      "file": "actual-activate-input-verification.json",
+      "sha256": "bd1f2480337d02a6434beec28b15ab11d9cfd1bdbe581f5a48ff32c741a91ed6",
+      "bytes": 379
+    },
+    {
+      "file": "actual-stage-input-verification.json",
+      "sha256": "359062caac3de094c22dfb57b437f419e3e0cf82fabd5768f56d5f44f22fc3a4",
+      "bytes": 382
+    },
+    {
       "file": "artifact-manifest.json",
       "sha256": "8b27afffdc8462152c60994ba55a1da17eac5706c197b5214c4e2519a3428acd",
       "bytes": 129400
@@ -26,6 +36,21 @@
       "bytes": 268280
     },
     {
+      "file": "final-preservation-summary.json",
+      "sha256": "027486bac624825e7977d60c2fe158ea928d6b81fe96ba5a99df9a94123ff333",
+      "bytes": 7194
+    },
+    {
+      "file": "independent-preservation-reconciliation.json",
+      "sha256": "1593db7cb88b59de998251bf19fbdddfbe0b6326d017d80f2c19160b3489c3e8",
+      "bytes": 1277
+    },
+    {
+      "file": "independent-public-verification.json",
+      "sha256": "196a25d4929b9d5843b9a30b7cf2d6eba5478df9f1e2ee3de736e87a40fa06c6",
+      "bytes": 4786
+    },
+    {
       "file": "independent-source-reviews.json",
       "sha256": "a1d09189d8eeb55d6a5d04be0b7b969e8f7c68f10d5b573658cef816526e940e",
       "bytes": 1026
@@ -39,6 +64,11 @@
       "file": "source-preservation.json",
       "sha256": "1e9e9eb3810f6ac629df03bdb7db77f6dfb36a171177e1287c3b46d50d6cfd3a",
       "bytes": 590
+    },
+    {
+      "file": "vaults-feature-binding.json",
+      "sha256": "e18172a839edc40f9209f70fdcfb85dbfaca1843ed33de2ee106a501c5e5c89f",
+      "bytes": 4132
     }
   ]
 }

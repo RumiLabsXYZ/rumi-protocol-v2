@@ -1,0 +1,14 @@
+{
+  "phase": "activate",
+  "verifiedAt": "2026-12-12T21:41:46.953Z",
+  "pass": true,
+  "batchId": "729",
+  "exactUploadedEncodings": 6,
+  "uploadBytes": 5865,
+  "createCount": 0,
+  "encodingSetCount": 6,
+  "actualInputBytesMatchFrozenFiles": true,
+  "actualReturnedChunkIdsBoundToCommit": true,
+  "onlyApprovedCreateAndSetOperations": true,
+  "noAdditionalCanisterCalls": true
+}

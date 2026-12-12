@@ -1,0 +1,219 @@
+{
+  "pass": true,
+  "phase": "final",
+  "verifiedAt": "2026-12-12T21:42:28.787Z",
+  "target": "tcfua-yaaaa-aaaap-qrd7q-cai",
+  "keys": 2661,
+  "encodings": 5164,
+  "oldKeysPreserved": 2629,
+  "oldPropertiesPreserved": true,
+  "unplannedEncodingsPreserved": true,
+  "fetchedContentEncodings": 102,
+  "indexSha256": "d00f8ca31a7a88e39105bc28f66bf75c18bc9f9bb0098aaf61427f242634c550",
+  "version": "1797110187509",
+  "metadata": {
+    "moduleHash": "04e565b3425fe7510ee16b02adcfe3f01abc9a2725c82a21cb08969241debd62"
+  },
+  "httpRows": [
+    {
+      "route": "/swap",
+      "sha256": "d00f8ca31a7a88e39105bc28f66bf75c18bc9f9bb0098aaf61427f242634c550",
+      "bytes": 4042
+    },
+    {
+      "route": "/vaults",
+      "sha256": "d00f8ca31a7a88e39105bc28f66bf75c18bc9f9bb0098aaf61427f242634c550",
+      "bytes": 4042
+    },
+    {
+      "route": "/points",
+      "sha256": "d00f8ca31a7a88e39105bc28f66bf75c18bc9f9bb0098aaf61427f242634c550",
+      "bytes": 4042
+    },
+    {
+      "key": "/_app/immutable/entry/app.DOBf7Nnp.js",
+      "sha256": "aa4ce8f7a6e098e371de488556c3ba7a7a320250ec6051917c58e1f242c46023",
+      "bytes": 21501
+    },
+    {
+      "key": "/_app/immutable/chunks/DVSPEWLH.js",
+      "sha256": "51ece6e4b942526d93b75738ef0d13052d9ab76cde45c58206dd0cb1f1b5655d",
+      "bytes": 227
+    },
+    {
+      "key": "/_app/immutable/chunks/BGtRJi-B.js",
+      "sha256": "38a5101fb2bc6cd06a8792be3d75483067ef3b1ee4da47a1d7df4171fca7c2d6",
+      "bytes": 6879
+    },
+    {
+      "key": "/_app/immutable/chunks/D3oVYyRn.js",
+      "sha256": "f930323dd6ef654493004c47b5258486f7e905a8e191743c6a1af00b796350c9",
+      "bytes": 23986
+    },
+    {
+      "key": "/_app/immutable/entry/start.CbP1-M2K.js",
+      "sha256": "5496a16725efdd92040504f53a4ba5c57c32f0e1cf329fc5e7978c0e881e9edf",
+      "bytes": 118
+    },
+    {
+      "key": "/_app/immutable/nodes/1.CzE5ZP2u.js",
+      "sha256": "41078ba610981ca070f2491f98cc11faf6a1d38bd2bfbe59c7fedcf0b5c838e3",
+      "bytes": 516
+    },
+    {
+      "key": "/_app/immutable/nodes/0.Cc0Q1Xkn.js",
+      "sha256": "540422ff9f001ce752c65cb85f9ff9391790406ad73f37c28a68646d6838dbe3",
+      "bytes": 83019
+    },
+    {
+      "key": "/_app/immutable/nodes/25.CFS2lQR5.js",
+      "sha256": "b91ecb933408ad7c9402daecdf512b15a8cdac6fcef7b98cd86f2fed7005ee91",
+      "bytes": 1079
+    },
+    {
+      "key": "/_app/immutable/nodes/2.BSl59QTv.js",
+      "sha256": "77582785f22aa9b5fdb48545bbbf7add1492e598b6681896e9a9e68ab98fde59",
+      "bytes": 800
+    },
+    {
+      "key": "/_app/immutable/nodes/29.D7M0_eT5.js",
+      "sha256": "6fe5dfcbc24220e99556e97d2d804f8f8f7219e8f3004eb3d438ac4210268292",
+      "bytes": 10384
+    },
+    {
+      "key": "/_app/immutable/nodes/3.DycRC5fL.js",
+      "sha256": "92bdcb5b4387639b8e88fdf06895eafa4221f66bfdede2edecc5b43b60ed8eed",
+      "bytes": 7089
+    },
+    {
+      "key": "/_app/immutable/nodes/27.Cm8jPa-w.js",
+      "sha256": "82fb5a35b6ecb7c64c3a9e075a609fb22e407665df5b28b92ed398759c5dd706",
+      "bytes": 36156
+    },
+    {
+      "key": "/_app/immutable/nodes/31.H5erU_Pr.js",
+      "sha256": "7b02c2ed4062afcb19d3a2f29ba3f76b9b56268f2c96ff910208d656a1d923ec",
+      "bytes": 40012
+    },
+    {
+      "key": "/_app/immutable/nodes/32.DZxGnVLe.js",
+      "sha256": "08fca80f807ca1dcd6e516250cf7c37ae2ca6c9e19a7340a37043dd1ff7ceefa",
+      "bytes": 13040
+    },
+    {
+      "key": "/_app/immutable/nodes/33.DgztoPbl.js",
+      "sha256": "e2264e1a396b205f56360fa8b1e72aed8c2c42013e0618e508431ec1a382f1d2",
+      "bytes": 29591
+    },
+    {
+      "key": "/_app/immutable/nodes/26.BUyW3PUI.js",
+      "sha256": "c61f8022fa68ea26f930537270bb79ae9c8e7d167f9a1b2243415a519f2d57e4",
+      "bytes": 100011
+    },
+    {
+      "key": "/_app/immutable/nodes/37.Cyqu_pcF.js",
+      "sha256": "d7a2935110ffba9d6b11a6937d96b6bf62b77e5df915f8e20a6889f570da61b1",
+      "bytes": 342
+    },
+    {
+      "key": "/_app/immutable/nodes/35.Dd0EjWxe.js",
+      "sha256": "d4a2ba883c6947a376556fdcae56607e938575019cc965b0bd88a8664a509033",
+      "bytes": 23160
+    },
+    {
+      "key": "/_app/immutable/nodes/39.YW-Qiiwg.js",
+      "sha256": "3e96061eef7bcf1676d07e43d0ba8b6e41157beae0a5e4438bc57c18de9c602e",
+      "bytes": 351
+    },
+    {
+      "key": "/_app/immutable/nodes/38.BQa7je8G.js",
+      "sha256": "9751b28c11566b2599632b10e05e4e04c656fa5a8bdf4d798dae0e46fc6df6a3",
+      "bytes": 333
+    },
+    {
+      "key": "/_app/immutable/nodes/40.eTDMFWFC.js",
+      "sha256": "2ab796eb7577f645d21dc098e8277e1a3a44ac0c273274426e3a695376d53472",
+      "bytes": 349
+    },
+    {
+      "key": "/_app/immutable/nodes/42.BzT6rALk.js",
+      "sha256": "0a6d4f5cd4eae08eb5978242d9b72c00cd8f7a964c22651263f70f567ba3681a",
+      "bytes": 343
+    },
+    {
+      "key": "/_app/immutable/nodes/43.BgKnh7mG.js",
+      "sha256": "76c9a8ad954e3ecd9c6bf8f2d9eb5548d7f94ca8d1acc2155a307391fdf87288",
+      "bytes": 346
+    },
+    {
+      "key": "/_app/immutable/nodes/44.eTDMFWFC.js",
+      "sha256": "2ab796eb7577f645d21dc098e8277e1a3a44ac0c273274426e3a695376d53472",
+      "bytes": 349
+    },
+    {
+      "key": "/_app/immutable/nodes/45.BQa7je8G.js",
+      "sha256": "9751b28c11566b2599632b10e05e4e04c656fa5a8bdf4d798dae0e46fc6df6a3",
+      "bytes": 333
+    },
+    {
+      "key": "/_app/immutable/nodes/49.DfESVzkl.js",
+      "sha256": "4dda9acd99c4a8a408095565204be8e71200cd283112f6f80fc85dedd0d72fd9",
+      "bytes": 37844
+    },
+    {
+      "key": "/_app/immutable/nodes/52.Cm9n3Xnj.js",
+      "sha256": "ff60a3cd238ae81c6a06461b383ceb0487bf45b6d10039d728109cb441f6b544",
+      "bytes": 24990
+    },
+    {
+      "key": "/_app/immutable/nodes/51.CbqFXY2e.js",
+      "sha256": "9c41664151ad6e90c335bde1c619007914ca393cf7d71faf0f6cc6f4193688d2",
+      "bytes": 39155
+    },
+    {
+      "key": "/_app/immutable/nodes/53.Be8-jyOG.js",
+      "sha256": "3daa2f6e70f09ef86e21ab888d1328a916ef098acec7b6d49ed93e9ecc22aaa1",
+      "bytes": 4632
+    },
+    {
+      "key": "/_app/immutable/nodes/62.Dh8ZKQRo.js",
+      "sha256": "2f12316116323d2b68a990646299d431b0a3492437346e318b7eea971a9c7634",
+      "bytes": 501
+    },
+    {
+      "key": "/_app/immutable/nodes/57.YgZ4ZwPx.js",
+      "sha256": "82ff5862d875528a6d257f2363ef74996c1287260e01bdcc9903bc43d01296aa",
+      "bytes": 48824
+    },
+    {
+      "key": "/_app/immutable/nodes/61.--FQS2FI.js",
+      "sha256": "04657df20e09b806f51d193d5a4e5e80ee4c05bc80a7b764dd3f9c451590b8f3",
+      "bytes": 81370
+    },
+    {
+      "key": "/.well-known/ic-domains",
+      "sha256": "d04261cb158bd5c519857f330ae347351cfbfe0ffbf2a2e1c3a7974065c08cf4",
+      "bytes": 58,
+      "protected": true
+    },
+    {
+      "key": "/.well-known/ii-alternative-origins",
+      "sha256": "db093198ac4a3e48f3b01b069843bfbe5bf342b2cd7fc200b56b82ae936e92ff",
+      "bytes": 242,
+      "protected": true
+    },
+    {
+      "key": "/.well-known/ic-architecture",
+      "sha256": "22bcdf6a5f1ad8e4c1b241a46e3a7f1ae5bec0ab16a79e62ce215288e862f702",
+      "bytes": 1048,
+      "protected": true
+    },
+    {
+      "key": "/.well-known/ii-derivation-origin",
+      "sha256": "16cf6b5a8eb787b3222ba58308cd6234755b20be869337e1e11e42b51eee53a0",
+      "bytes": 44,
+      "protected": true
+    }
+  ],
+  "customerWalletOrSwapVerified": false
+}
