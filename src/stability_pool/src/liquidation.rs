@@ -7814,7 +7814,7 @@ mod tests {
         }
     }
 
-    fn three_usd_admission_fixture() -> (Principal, LiquidatableVaultInfo, Principal) {
+    fn three_usd_admission_fixture() -> (Principal, LiquidatableVaultInfo, Principal, crate::TestOnlyUnpausedLiquidationPolicy) {
         let protocol = principal(45);
         let three_usd = principal(56);
         let collateral = principal(55);
@@ -7838,6 +7838,9 @@ mod tests {
         });
         add_deposit_direct(&mut state, user_a(), three_usd, 100_000_000);
         replace_state(state);
+        assert!(read_state(crate::pool_liquidations_paused), "default test policy keeps production liquidations paused");
+        let policy_guard = crate::test_unpaused_liquidation_policy();
+        assert!(!read_state(crate::pool_liquidations_paused));
         (
             protocol,
             LiquidatableVaultInfo {
@@ -7849,6 +7852,7 @@ mod tests {
                 collateral_price_e8s: 100_000_000,
             },
             three_usd,
+            policy_guard,
         )
     }
 
@@ -7871,7 +7875,7 @@ mod tests {
             (true, None, 0),
             (true, Some(true), 1),
         ] {
-            let (protocol, vault, ledger) = three_usd_admission_fixture();
+            let (protocol, vault, ledger, _policy_guard) = three_usd_admission_fixture();
             let initial_next_id = read_state(|s| s.next_three_usd_absorb_id);
             let mut io = MockThreeUsdAdmissionIo {
                 acknowledge,
@@ -7882,7 +7886,9 @@ mod tests {
             let result = futures::executor::block_on(prepare_new_three_usd_absorb_with_io(
                 protocol, &vault, ledger, 20_000_000, 20_000_000, &mut io,
             ));
-            assert!(result.is_err());
+            assert!(matches!(result, Err(StabilityPoolError::SystemBusy)));
+            let expected_calls = if !acknowledge { vec!["acknowledge"] } else if enabled != Some(true) { vec!["acknowledge", "ingress"] } else { vec!["acknowledge", "ingress", "fee"] };
+            assert_eq!(io.calls, expected_calls);
             assert!(!crate::pool_token_balance_mutation_blocked(&[ledger]));
             read_state(|s| {
                 assert_eq!(s.pending_three_usd_absorb_count(), 0);
@@ -7896,7 +7902,7 @@ mod tests {
 
     #[test]
     fn new_three_usd_admission_rechecks_pause_after_readiness_awaits() {
-        let (protocol, vault, ledger) = three_usd_admission_fixture();
+        let (protocol, vault, ledger, _policy_guard) = three_usd_admission_fixture();
         let mut io = MockThreeUsdAdmissionIo {
             pause_after_fee: true,
             ..ready_three_usd_admission_io()
@@ -7905,13 +7911,15 @@ mod tests {
             protocol, &vault, ledger, 20_000_000, 20_000_000, &mut io,
         ));
         assert!(matches!(result, Err(StabilityPoolError::EmergencyPaused)));
+        assert_eq!(io.calls, vec!["acknowledge", "ingress", "fee"]);
+        assert!(read_state(|s| s.configuration.emergency_pause));
         assert_eq!(read_state(|s| s.pending_three_usd_absorb_count()), 0);
         replace_state(StabilityPoolState::default());
     }
 
     #[test]
     fn new_three_usd_admission_rechecks_registry_after_readiness_awaits() {
-        let (protocol, vault, ledger) = three_usd_admission_fixture();
+        let (protocol, vault, ledger, _policy_guard) = three_usd_admission_fixture();
         let mut io = MockThreeUsdAdmissionIo {
             deactivate_after_fee: true,
             ..ready_three_usd_admission_io()
@@ -7920,6 +7928,7 @@ mod tests {
             protocol, &vault, ledger, 20_000_000, 20_000_000, &mut io,
         ));
         assert!(matches!(result, Err(StabilityPoolError::SystemBusy)));
+        assert_eq!(io.calls, vec!["acknowledge", "ingress", "fee"]);
         assert_eq!(read_state(|s| s.pending_three_usd_absorb_count()), 0);
         assert!(!crate::pool_token_balance_mutation_blocked(&[ledger]));
         replace_state(StabilityPoolState::default());
@@ -7927,7 +7936,10 @@ mod tests {
 
     #[test]
     fn ready_three_usd_admission_reserves_once_and_keeps_saved_identity_without_calls() {
-        let (protocol, vault, ledger) = three_usd_admission_fixture();
+        let (protocol, vault, ledger, _policy_guard) = three_usd_admission_fixture();
+        let nested = crate::test_unpaused_liquidation_policy();
+        drop(nested);
+        assert!(!read_state(crate::pool_liquidations_paused), "nested guard restores the outer override");
         let mut io = ready_three_usd_admission_io();
         let intent = futures::executor::block_on(prepare_new_three_usd_absorb_with_io(
             protocol, &vault, ledger, 20_000_000, 20_000_000, &mut io,
@@ -7949,6 +7961,9 @@ mod tests {
         assert!(unavailable.calls.is_empty());
         assert_eq!(read_state(|s| s.pending_three_usd_absorb_count()), 1);
         replace_state(StabilityPoolState::default());
+        drop(_policy_guard);
+        assert!(!read_state(|s| s.configuration.emergency_pause));
+        assert!(read_state(crate::pool_liquidations_paused), "guard drop restores the production pause");
     }
 
     #[test]

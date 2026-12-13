@@ -378,7 +378,7 @@ fn setup_native_xrp_settle_sweep_timer() {
 
 // Temporary production policy: the pool serves depositors without taking liquidations.
 const LIQUIDATION_PAUSE: bool = true;
-
+#[cfg(not(test))]
 fn pool_liquidations_paused(state: &state::StabilityPoolState) -> bool {
     LIQUIDATION_PAUSE || state.configuration.emergency_pause
 }
@@ -3009,3 +3009,37 @@ pub fn get_interest_recovery_status() -> Result<Option<interest_recovery::Recove
 /// Replicated read for the configured backend to prove an already-applied source credit.
 #[update]
 pub fn get_interest_recovery_packet_receipt(source_mint_block: u64) -> Result<Option<interest_recovery::RecoveryPacketReceipt>, String> { interest_recovery::get_receipt(source_mint_block) }
+
+// Unit-test-only readiness fixtures exercise the unpaused admission path while
+// the release policy remains paused. Default and all other tests retain it.
+#[cfg(test)]
+thread_local! {
+    static TEST_LIQUIDATION_POLICY_OVERRIDE: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+}
+
+#[cfg(test)]
+pub(crate) struct TestOnlyUnpausedLiquidationPolicy {
+    previous: Option<bool>,
+    _thread_bound: std::marker::PhantomData<std::rc::Rc<()>>,
+}
+
+#[cfg(test)]
+impl Drop for TestOnlyUnpausedLiquidationPolicy {
+    fn drop(&mut self) {
+        TEST_LIQUIDATION_POLICY_OVERRIDE.with(|value| value.set(self.previous));
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn test_unpaused_liquidation_policy() -> TestOnlyUnpausedLiquidationPolicy {
+    TestOnlyUnpausedLiquidationPolicy {
+        previous: TEST_LIQUIDATION_POLICY_OVERRIDE.with(|value| value.replace(Some(false))),
+        _thread_bound: std::marker::PhantomData,
+    }
+}
+
+#[cfg(test)]
+fn pool_liquidations_paused(state: &state::StabilityPoolState) -> bool {
+    let policy_pause = TEST_LIQUIDATION_POLICY_OVERRIDE.with(|value| value.get().unwrap_or(LIQUIDATION_PAUSE));
+    policy_pause || state.configuration.emergency_pause
+}
