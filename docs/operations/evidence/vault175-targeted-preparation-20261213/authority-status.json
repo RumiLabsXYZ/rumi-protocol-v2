@@ -1,0 +1,13 @@
+{
+  "humanMessage": "01a27151-ef18-7c11-9b95-49377107a159",
+  "scope": "Targeted175recovery or narrow diagnostic preparation, tests and necessary named-owner coordination;215deployment preparation only if needed",
+  "state": "SOURCE_NATIVE_INTERFACE_PASS_NOT_INSTALLED",
+  "holds": [
+    "No repeated all-claims read",
+    "No install/transfer/signing/replay/clearance/unpause",
+    "No broad snapshots or private row sharing",
+    "No paid fallback"
+  ],
+  "separate215HandoffReviewRejected": true,
+  "rejected215PayloadUsedOrRelayed": false
+}

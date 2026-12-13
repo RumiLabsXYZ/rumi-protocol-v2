@@ -291,6 +291,15 @@ export const idlFactory = ({ IDL }) => {
     'payment_created_at_time' : IDL.Opt(IDL.Nat64),
     'collateral_received_e8s' : IDL.Nat64,
   });
+  const Vault175RecoveryDiagnostic = IDL.Record({
+    'claim' : IDL.Opt(BotClaimJournal),
+    'vault_id' : IDL.Nat64,
+    'payment' : IDL.Opt(BotPaymentJournal),
+  });
+  const Result_3 = IDL.Variant({
+    'Ok' : Vault175RecoveryDiagnostic,
+    'Err' : IDL.Text,
+  });
   const LiquidatableVaultInfo = IDL.Record({
     'collateral_amount' : IDL.Nat64,
     'recommended_liquidation_amount' : IDL.Nat64,
@@ -414,6 +423,7 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Opt(Vault158RecoveryEvidence)],
         ['query'],
       ),
+    'get_vault175_recovery_diagnostic' : IDL.Func([], [Result_3], ['query']),
     'notify_liquidatable_vaults' : IDL.Func(
         [IDL.Vec(LiquidatableVaultInfo)],
         [],

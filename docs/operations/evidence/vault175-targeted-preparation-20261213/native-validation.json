@@ -1,0 +1,73 @@
+{
+  "at": "2026-12-13T21:47:22.527376+00:00",
+  "pass": true,
+  "failure": null,
+  "errors": [],
+  "signals": [],
+  "allocationId": "adrian-vault175-local-0f0d7c0a-dffa-44f4-bb0f-7792aeae3ce2",
+  "sourceHead": "368912a875f2b39af6555e5e30583bae5f42420b",
+  "requestSHA256": "c7459295b5dd9d007d6ac1616ae2a9c5ebd3a46185575fc13409defff2fe786e",
+  "phases": [
+    {
+      "phase": 1,
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-j",
+        "1",
+        "-p",
+        "liquidation_bot",
+        "--lib",
+        "vault175_diagnostic_",
+        "--",
+        "--test-threads=1"
+      ],
+      "native": 0,
+      "pass": true,
+      "pgid": 48097,
+      "logSHA256": "1932ec853f713916953a0412065754fd4e1d6b859136701a70e5f56fb2e58596"
+    },
+    {
+      "phase": 2,
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-j",
+        "1",
+        "-p",
+        "liquidation_bot",
+        "--lib",
+        "generate_bot_candid_from_rust",
+        "--",
+        "--exact",
+        "--test-threads=1"
+      ],
+      "native": 0,
+      "pass": true,
+      "pgid": 53368,
+      "logSHA256": "e23186c0a6411c699c2c30ef3bb3f88e3e525d5e9c15e62675a45ca884c53c42"
+    }
+  ],
+  "ownedGroups": [
+    48097,
+    53368
+  ],
+  "remaining": [],
+  "maximumOwnedRSSBytes": 2441560064,
+  "maximumOwnedPhysicalGrowthBytes": 1740697600,
+  "volumeFreeDeltaDiagnosticOnly": 1998233600,
+  "minimumFreeBytes": 54051348480,
+  "seconds": 241.94542766734958,
+  "exportSHA256": "864ddf15c0036b10121fa95aba1dd7676503d9d191daed78b6874422ec70e031",
+  "noLiveCalls": true,
+  "localHeldForIndependentClosure": false,
+  "rawResultSHA256": "85f90d54dfcec117ff1c1c42b02bb5342b908163fc0b88e2e331d1282e41b06c",
+  "independentClosureSHA256": "281fbdfd6f319d29d44f06763cc27affe8a473d65091c6bd32d6306187d253ca",
+  "localReleasedByCody": true,
+  "codyIndependentProofSHA256": "0a9769938355c511d2db5f61ee9012feb11e0b1484ee2e7d46c3fb69f10834d1",
+  "codyReleaseRecordSHA256": "ae0a7a9bd041efa3d890739b7339762f382a087fcc8d45a7078011a429cad1c8"
+}

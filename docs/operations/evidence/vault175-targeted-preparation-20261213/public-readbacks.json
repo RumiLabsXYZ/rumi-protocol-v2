@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-13T21:35:38.048Z",
+  "canister": "nygob-3qaaa-aaaap-qttcq-cai",
+  "moduleHash": "941cd13a3d4024349844d888a8aa1452483aa5dc49cc5599605c7a2fccbab17a",
+  "certificateSHA256": "8f9fac458e785974afe3f15e570ae7c352863846a4ad6404df1d8b131cf382e6",
+  "mainnetRootVerified": true,
+  "timeVerificationEnabled": true,
+  "observedAllowanceRaw": "18446744064230413389",
+  "allowanceExpiresAt": null,
+  "allowanceReceiptSHA256": "16ec5273e541eae1b81e9c734f72c9f3f9054838b5dc5f7a40813c72e1b6753d",
+  "allowanceAtUtc": "2026-12-13T21:41:25.292568Z",
+  "privateJournalQueryPerformed": false,
+  "financialActionPerformed": false
+}
