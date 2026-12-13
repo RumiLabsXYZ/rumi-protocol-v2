@@ -491,3 +491,72 @@ describe('Stability Pool wallet-bound deposit intents', () => {
       .toThrow(/session or Stability Pool action changed/i);
   });
 });
+
+
+describe('XRP payout preference binding and readback', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks(); vi.clearAllMocks(); mocks.state.loading = false;
+    mocks.isOisyWallet.mockReturnValue(false); connectedAs(ownerA);
+  });
+  const position = (address?: string, tag?: number) => ({
+    native_payout_addresses: [address ? [[ledgerA, address]] : []],
+    native_payout_destination_tags: [tag === undefined ? [] : [[ledgerA, tag]]]
+  }) as any;
+  it('verifies update including tag zero and verifies disable against the captured owner', async () => {
+    const actor = { opt_in_native_collateral_with_tag: vi.fn().mockResolvedValue({ Ok: null }), opt_out_collateral: vi.fn().mockResolvedValue({ Ok: null }) };
+    vi.spyOn(stabilityPoolService, 'getMutationActor').mockResolvedValue(actor);
+    const read = vi.spyOn(stabilityPoolService, 'getUserPosition').mockResolvedValue(position('address', 0));
+    await expect(stabilityPoolService.setXrpPayoutPreference(ledgerA, 'address', 0)).resolves.toEqual(position('address', 0));
+    expect(actor.opt_in_native_collateral_with_tag).toHaveBeenCalledWith(ledgerA, 'address', [0]);
+    expect(read).toHaveBeenCalledWith(ownerA);
+    read.mockResolvedValue(position());
+    await stabilityPoolService.setXrpPayoutPreference(ledgerA, null);
+    expect(actor.opt_out_collateral).toHaveBeenCalledOnce();
+  });
+  it('opens Oisy from the click and clears an optional tag without dropping tag zero', async () => {
+    mocks.isOisyWallet.mockReturnValue(true);
+    const actor = { opt_in_native_collateral_with_tag: vi.fn().mockResolvedValue({ Ok: null }) };
+    vi.spyOn(stabilityPoolService, 'getMutationActor').mockResolvedValue(actor);
+    vi.spyOn(stabilityPoolService, 'getUserPosition').mockResolvedValue(position('address'));
+    const action = stabilityPoolService.setXrpPayoutPreference(ledgerA, 'address');
+    expect(mocks.openOisySignerChannel).toHaveBeenCalledWith(ownerA);
+    await action;
+    expect(actor.opt_in_native_collateral_with_tag).toHaveBeenCalledWith(ledgerA, 'address', []);
+  });
+  it('rejects a stale readback from a wallet that changed after dispatch', async () => {
+    const actor = { opt_out_collateral: vi.fn().mockResolvedValue({ Ok: null }) };
+    vi.spyOn(stabilityPoolService, 'getMutationActor').mockResolvedValue(actor);
+    const wait = deferred<any>();
+    const read = vi.spyOn(stabilityPoolService, 'getUserPosition').mockReturnValue(wait.promise);
+    const action = stabilityPoolService.setXrpPayoutPreference(ledgerA, null);
+    await vi.waitFor(() => expect(read).toHaveBeenCalledOnce());
+    connectedAs(ownerB); wait.resolve(position());
+    await expect(action).rejects.toThrow(/session/);
+    expect(actor.opt_out_collateral).toHaveBeenCalledOnce();
+  });
+  it('does not report success for SystemBusy, mismatched readback or unreadable saved state', async () => {
+    const actor = { opt_out_collateral: vi.fn().mockResolvedValue({ Err: { SystemBusy: null } }) };
+    vi.spyOn(stabilityPoolService, 'getMutationActor').mockResolvedValue(actor);
+    const read = vi.spyOn(stabilityPoolService, 'getUserPosition').mockResolvedValue(position('old'));
+    await expect(stabilityPoolService.setXrpPayoutPreference(ledgerA, null)).rejects.toThrow(/busy/i);
+    actor.opt_out_collateral.mockResolvedValue({ Ok: null } as never);
+    await expect(stabilityPoolService.setXrpPayoutPreference(ledgerA, null)).rejects.toThrow(/does not match/);
+    read.mockRejectedValue(new Error('offline'));
+    await expect(stabilityPoolService.setXrpPayoutPreference(ledgerA, null)).rejects.toThrow(/Could not verify/);
+    expect(actor.opt_out_collateral).toHaveBeenCalledTimes(3);
+  });
+  it('reconciles an unknown response once without repeating the update', async () => {
+    const actor = { opt_out_collateral: vi.fn().mockRejectedValue(Error('timeout')) };
+    vi.spyOn(stabilityPoolService, 'getMutationActor').mockResolvedValue(actor);
+    vi.spyOn(stabilityPoolService, 'getUserPosition').mockResolvedValue(position());
+    await stabilityPoolService.setXrpPayoutPreference(ledgerA, null);
+    expect(actor.opt_out_collateral).toHaveBeenCalledOnce();
+  });
+  it('blocks dispatch if the wallet changes while obtaining the actor', async () => {
+    const wait = deferred<any>(); const actor = { opt_out_collateral: vi.fn() };
+    vi.spyOn(stabilityPoolService, 'getMutationActor').mockReturnValue(wait.promise);
+    const action = stabilityPoolService.setXrpPayoutPreference(ledgerA, null);
+    await Promise.resolve(); connectedAs(ownerB); wait.resolve(actor);
+    await expect(action).rejects.toThrow(/session/); expect(actor.opt_out_collateral).not.toHaveBeenCalled();
+  });
+});

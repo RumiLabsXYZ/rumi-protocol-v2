@@ -1,0 +1,31 @@
+{
+  "source": "f4fb4dc8e029432dee28405853c272e573c7358e",
+  "deterministicEvidence": "32 selected native cases passing across original30 + corrected exact2; current4rendered synthetic cases passing; no runtime or Cargo changes during corrections",
+  "reviewerA": {
+    "verdict": "PASS",
+    "blockingIssues": [],
+    "evidence": [
+      "state.rs:3579-3608 frozen membership including zero-drop contributors",
+      "types.rs:281-282 additive legacy decode default",
+      "liquidation.rs:1207-1237,2311-2318 original intent matching/retry",
+      "state.rs:4480-4668 complete debit plan before mutation"
+    ],
+    "limits": "Source and focused receipt inspection only; no new tests or live operations"
+  },
+  "reviewerB": {
+    "verdict": "PASS",
+    "blockingIssues": [],
+    "evidence": [
+      "lib.rs:65-70 active/quarantine guard",
+      "lib.rs:827-830,919-927 freeze before preference writes",
+      "stabilityPoolService.ts:959-995 synchronous signer preparation, captured session dispatch/readback",
+      "Four current rendered synthetic cases prove update,disable,cancel,busy and session state"
+    ],
+    "limits": "Source and recorded evidence only; no actual wallet/preference/claim/settlement or deployment"
+  },
+  "sharedLimits": [
+    "Exact live claim-lock branch unknown",
+    "No Stability Pool/backend installation or frontend publication authorized",
+    "Customer success must be observed separately after authorized deployment"
+  ]
+}

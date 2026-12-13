@@ -1,0 +1,55 @@
+{
+  "source": "f4fb4dc8e029432dee28405853c272e573c7358e",
+  "tree": "685765d0e3e8094022488f10f1249a928e6f12bb",
+  "base": "473878c6177ce49d4508d8d01288c42960394eae",
+  "changedFiles": [
+    "src/stability_pool/src/lib.rs",
+    "src/stability_pool/src/liquidation.rs",
+    "src/stability_pool/src/state.rs",
+    "src/stability_pool/src/types.rs",
+    "src/vault_frontend/src/lib/components/liquidations/StabilityPoolTab.session.spec.ts",
+    "src/vault_frontend/src/lib/components/liquidations/StabilityPoolTab.svelte",
+    "src/vault_frontend/src/lib/components/stability-pool/XrpPayoutRouting.rendered.spec.ts",
+    "src/vault_frontend/src/lib/components/stability-pool/XrpPayoutRouting.spec.ts",
+    "src/vault_frontend/src/lib/components/stability-pool/XrpPayoutRouting.svelte",
+    "src/vault_frontend/src/lib/services/stabilityPoolNativeXrp.ts",
+    "src/vault_frontend/src/lib/services/stabilityPoolService.ts",
+    "src/vault_frontend/src/lib/services/stabilityPoolService.walletBinding.spec.ts",
+    "src/vault_frontend/src/tests/fixtures/SpPositionReadback.svelte"
+  ],
+  "obsoleteHeaderExcluded": true,
+  "priorCustomerFixtureExcludedFromNewPublicationHistory": true,
+  "pauseAndInterface": {
+    "pausePatchReverseCheckOnlyNative": 0,
+    "patchSHA256": "f5afeb783a61cd31ce9711fc19bebcac7f6d03f22cc47a01106f3e277531c6f5",
+    "source": "f4fb4dc8e029432dee28405853c272e573c7358e",
+    "interfaceFilesByteIdenticalToBase": [
+      {
+        "path": "src/stability_pool/stability_pool.did",
+        "sha256": "46b90cfbd25c3c1760dc1cd1e2d39a272ef9af587a1f3fae9092741eddb9b3d7"
+      },
+      {
+        "path": "src/declarations/rumi_stability_pool/index.d.ts",
+        "sha256": "a94e06775a5f3a7ec169b49770ffea940f1c4493f0939b18fe3001a84e4fd40d"
+      },
+      {
+        "path": "src/declarations/rumi_stability_pool/index.js",
+        "sha256": "39e061ebb546b65c0c8dd6b761590a6cadeca2c4792fc90d1a2f4cabda99f9e9"
+      },
+      {
+        "path": "src/declarations/rumi_stability_pool/rumi_stability_pool.did",
+        "sha256": "20b76f1fc466edca699400803c566d910b78889dbb48ef2f4677e08401ad1b43"
+      },
+      {
+        "path": "src/declarations/rumi_stability_pool/rumi_stability_pool.did.d.ts",
+        "sha256": "788e1741126beb6a358a7ab68b4410767378e60f306ccd912a09e4b8746642c4"
+      },
+      {
+        "path": "src/declarations/rumi_stability_pool/rumi_stability_pool.did.js",
+        "sha256": "444dc6ea1a8e2c8b136e13bb8e73068d19b164e63b261c26dc4d71117ec9e970"
+      }
+    ],
+    "noPatchAppliedOrProductionAction": true
+  },
+  "syntheticFixtureConstruction": "Version0 + deterministic public20bytes + doubleSHA256 checksum; Ripple base58 roundtrip verified; no key, wallet or network action."
+}

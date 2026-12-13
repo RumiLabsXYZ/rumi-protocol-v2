@@ -1,0 +1,127 @@
+{
+  "source": "f4fb4dc8e029432dee28405853c272e573c7358e",
+  "firstRun": {
+    "source": "6d255945ba339ef2078c65a2a3c45fea39db875b",
+    "native": 101,
+    "passing": 30,
+    "failed": 2,
+    "logSHA256": "058926488e5ecb2c0e91255f68ecbc0a7e5ba675fef852399ea9fb59a95ffb4f",
+    "retainedResultSHA256": "3c01d044baac14a23f41f594eea5602042c4d382da31a87dc15a8b0bd43766b7",
+    "failedCases": [
+      "liquidation::tests::prepared_xrp_absorb_rejects_conflicting_retry_allocations",
+      "state::tests::native_xrp_preferences_preserve_legacy_membership_including_zero_drop_recipients"
+    ],
+    "passingCases": [
+      "liquidation::tests::ambiguous_native_xrp_burn_recovery_requires_exact_direct_block_tuple",
+      "liquidation::tests::ambiguous_native_xrp_burn_survives_retry_preflight_error_and_never_reburns",
+      "liquidation::tests::native_xrp_preference_edits_keep_prepared_and_unknown_attempt_identity",
+      "liquidation::tests::native_xrp_recovery_selector_uses_pending_ids_even_without_liquidatable_entries",
+      "liquidation::tests::native_xrp_unburned_clear_requires_known_not_attempted_state",
+      "liquidation::tests::pending_chain_absorb_blocks_new_native_xrp_absorb_start",
+      "liquidation::tests::pending_native_xrp_absorb_blocks_new_chain_absorb_start",
+      "liquidation::tests::pre_cl08_native_xrp_intent_decodes_unknown_dispatch_and_remains_held",
+      "liquidation::tests::recovered_native_xrp_burn_proof_is_attached_once_to_unchanged_intent",
+      "liquidation::tests::xrp_absorb_aborts_before_burn_when_allocation_fanout_exceeds_500",
+      "liquidation::tests::xrp_absorb_aborts_before_burn_when_preflight_yields_no_allocations",
+      "liquidation::tests::xrp_absorb_backend_accepted_intent_retries_local_apply_without_backend_call",
+      "liquidation::tests::xrp_absorb_invalid_backend_result_keeps_burned_intent_retryable",
+      "liquidation::tests::xrp_absorb_preflights_allocates_burns_submits_and_records_pending_payouts",
+      "liquidation::tests::xrp_absorb_submit_failure_after_burn_retries_exact_request_to_success",
+      "state::tests::allocation_builder_rejects_over_500_native_xrp_payouts_before_burn",
+      "state::tests::chain_sentinel_named_xrp_routes_to_chain_optin_not_payout_address",
+      "state::tests::claim_collateral_rejects_native_xrp_before_ledger_call",
+      "state::tests::native_xrp_absorb_appends_a_liquidation_history_record",
+      "state::tests::native_xrp_absorb_counter_exhaustion_rejects_before_mutation",
+      "state::tests::native_xrp_absorb_deducts_full_burned_amount_when_shares_round_down",
+      "state::tests::native_xrp_absorb_overdraw_rejection_is_atomic",
+      "state::tests::native_xrp_absorb_rejects_reused_claim_id_without_mutation",
+      "state::tests::pending_native_xrp_payout_storage_and_ack_are_caller_scoped",
+      "state::tests::xrp_interest_only_goes_to_address_opted_depositors",
+      "state::tests::xrp_opt_in_rejects_invalid_payout_address",
+      "state::tests::xrp_opt_out_clears_payout_address_and_tag",
+      "state::tests::xrp_requires_payout_address_before_participating",
+      "state::tests::xrp_sp_absorb_does_not_credit_icrc_collateral_gains",
+      "tests::native_xrp_preference_guard_preserves_active_and_legacy_holds"
+    ]
+  },
+  "causalCorrection": {
+    "runtimeCodeChanged": false,
+    "cargoChanged": false,
+    "changes": [
+      "Retained retry case now verifies frozen allocations, single burn/original timestamp, explicit conflict rejection and no debit to new opt-in",
+      "Absent fully spent opted-out position is asserted as zero; exact bystander/membership/tag assertions retained"
+    ]
+  },
+  "focusedContinuation": {
+    "native": [
+      0,
+      0
+    ],
+    "passedCases": [
+      "liquidation::tests::prepared_xrp_absorb_reuses_frozen_allocations_after_new_opt_in",
+      "state::tests::native_xrp_preferences_preserve_legacy_membership_including_zero_drop_recipients"
+    ],
+    "logSHA256": [
+      "ff2d23fc8e17257bd1057ee77212df8d562c11eec97ecff3cb35c7dd52e0a2aa",
+      "97d9a398186c5b4f6ea2ecf873515eb05715346843ecbdf4e7d97fd3cea9d4fe"
+    ],
+    "retainedResultSHA256": "c370e6ee293b43173871e0eef0ff1c1065a06073f8a0570b5dfde4f6c0004075",
+    "ownedGroupsClosed": true
+  },
+  "selectedNativeTotal": {
+    "passedEvidence": 32,
+    "basis": "30 retained original passes plus 2 exact corrected passes; not a repeated full suite",
+    "uniquePassingCaseNames": [
+      "liquidation::tests::ambiguous_native_xrp_burn_recovery_requires_exact_direct_block_tuple",
+      "liquidation::tests::ambiguous_native_xrp_burn_survives_retry_preflight_error_and_never_reburns",
+      "liquidation::tests::native_xrp_preference_edits_keep_prepared_and_unknown_attempt_identity",
+      "liquidation::tests::native_xrp_recovery_selector_uses_pending_ids_even_without_liquidatable_entries",
+      "liquidation::tests::native_xrp_unburned_clear_requires_known_not_attempted_state",
+      "liquidation::tests::pending_chain_absorb_blocks_new_native_xrp_absorb_start",
+      "liquidation::tests::pending_native_xrp_absorb_blocks_new_chain_absorb_start",
+      "liquidation::tests::pre_cl08_native_xrp_intent_decodes_unknown_dispatch_and_remains_held",
+      "liquidation::tests::prepared_xrp_absorb_reuses_frozen_allocations_after_new_opt_in",
+      "liquidation::tests::recovered_native_xrp_burn_proof_is_attached_once_to_unchanged_intent",
+      "liquidation::tests::xrp_absorb_aborts_before_burn_when_allocation_fanout_exceeds_500",
+      "liquidation::tests::xrp_absorb_aborts_before_burn_when_preflight_yields_no_allocations",
+      "liquidation::tests::xrp_absorb_backend_accepted_intent_retries_local_apply_without_backend_call",
+      "liquidation::tests::xrp_absorb_invalid_backend_result_keeps_burned_intent_retryable",
+      "liquidation::tests::xrp_absorb_preflights_allocates_burns_submits_and_records_pending_payouts",
+      "liquidation::tests::xrp_absorb_submit_failure_after_burn_retries_exact_request_to_success",
+      "state::tests::allocation_builder_rejects_over_500_native_xrp_payouts_before_burn",
+      "state::tests::chain_sentinel_named_xrp_routes_to_chain_optin_not_payout_address",
+      "state::tests::claim_collateral_rejects_native_xrp_before_ledger_call",
+      "state::tests::native_xrp_absorb_appends_a_liquidation_history_record",
+      "state::tests::native_xrp_absorb_counter_exhaustion_rejects_before_mutation",
+      "state::tests::native_xrp_absorb_deducts_full_burned_amount_when_shares_round_down",
+      "state::tests::native_xrp_absorb_overdraw_rejection_is_atomic",
+      "state::tests::native_xrp_absorb_rejects_reused_claim_id_without_mutation",
+      "state::tests::native_xrp_preferences_preserve_legacy_membership_including_zero_drop_recipients",
+      "state::tests::pending_native_xrp_payout_storage_and_ack_are_caller_scoped",
+      "state::tests::xrp_interest_only_goes_to_address_opted_depositors",
+      "state::tests::xrp_opt_in_rejects_invalid_payout_address",
+      "state::tests::xrp_opt_out_clears_payout_address_and_tag",
+      "state::tests::xrp_requires_payout_address_before_participating",
+      "state::tests::xrp_sp_absorb_does_not_credit_icrc_collateral_gains",
+      "tests::native_xrp_preference_guard_preserves_active_and_legacy_holds"
+    ],
+    "distinctCountMachineChecked": 32
+  },
+  "currentRendered": {
+    "files": 1,
+    "passed": 4,
+    "failed": 0,
+    "pending": 0,
+    "caseNames": [
+      "lets a user clear a draft, cancel it and restore the saved address without submitting",
+      "renders the verified updated address and zero tag, then the verified disabled state",
+      "preserves the edit and saved details after a busy rejection",
+      "does not apply a late success or retain a draft after a wallet session transition"
+    ],
+    "reportSHA256": "54ca967317565e224aa7052dbecd8b5c7a8e51d3390fae8bb5ac3e28868c61c0",
+    "allMocksAndSyntheticFixtures": true,
+    "ownedGroupClosed": true
+  },
+  "retainedFrontend": "Historical70-pass run credited only for unchanged selected SP/UI blobs; excluded old header cases are not current evidence. No70-case replay.",
+  "liveWalletOrTransaction": false
+}

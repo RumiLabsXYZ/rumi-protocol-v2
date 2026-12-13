@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { createEventDispatcher } from 'svelte';
+  import { createEventDispatcher, onDestroy } from 'svelte';
+  import { walletStore } from '../../stores/wallet';
+  import { walletSessionGeneration } from '../../services/auth';
   import {
     stabilityPoolService,
     formatTokenAmount,
@@ -35,9 +37,26 @@
   let info = '';
   let pendingPayouts: NativeXrpPendingPayout[] = [];
   let lastLoadedPosition: UserPosition | null = null;
+  let viewGeneration = 0;
+  let sessionKey = '';
+  $: currentSessionKey = `${isConnected}:${$walletStore.principal?.toText() ?? ''}:${$walletSessionGeneration}`;
+  $: if (sessionKey !== currentSessionKey) {
+    sessionKey = currentSessionKey;
+    viewGeneration++;
+    editing = false;
+    payoutAddress = destinationTag = error = info = '';
+    saving = loadingPayouts = false;
+    settlingClaimId = null;
+    pendingPayouts = [];
+    lastLoadedPosition = null;
+  }
+  onDestroy(() => { viewGeneration++; });
 
   function errorMessage(err: unknown, fallback: string): string {
-    return err instanceof Error ? err.message : fallback;
+    const message = err instanceof Error ? err.message : fallback;
+    return /system.*busy/i.test(message)
+      ? 'The Stability Pool is currently blocking payout changes. No preference change was confirmed. Refresh the saved details before retrying.'
+      : message;
   }
 
   $: xrpCollateral = collateralRegistry.find((collateral) => isNativeXrpPrincipal(collateral.ledger_id));
@@ -56,11 +75,12 @@
   $: shouldRenderXrpRouting =
     isConnected && userPosition && xrpCollateral && (userHasStablecoinDeposit || isEnabled || loadingPayouts || hasPendingPayouts);
 
-  $: if (storedAddress && payoutAddress === '') {
+  let editing = false;
+  function editRouting() {
     payoutAddress = storedAddress;
-  }
-  $: if (storedTag !== undefined && destinationTag === '') {
-    destinationTag = String(storedTag);
+    destinationTag = storedTag === undefined ? '' : String(storedTag);
+    error = info = '';
+    editing = true;
   }
 
   async function loadPendingPayouts() {
@@ -68,10 +88,14 @@
       pendingPayouts = [];
       return;
     }
+    const generation = viewGeneration;
     loadingPayouts = true;
     try {
-      pendingPayouts = await stabilityPoolService.getMyNativeXrpPayouts();
+      const rows = await stabilityPoolService.getMyNativeXrpPayouts();
+      if (generation !== viewGeneration) return;
+      pendingPayouts = rows;
     } catch (err: unknown) {
+      if (generation !== viewGeneration) return;
       // Older SP canisters do not expose this method yet. Keep the card usable
       // for opt-in while surfacing real errors from regenerated canisters.
       const message = errorMessage(err, String(err));
@@ -79,7 +103,7 @@
         error = message || 'Could not load pending XRP payouts';
       }
     } finally {
-      loadingPayouts = false;
+      if (generation === viewGeneration) loadingPayouts = false;
     }
   }
 
@@ -94,50 +118,59 @@
   }
 
   async function saveOptIn() {
-    if (!xrpCollateral) return;
+    if (!xrpCollateral || saving) return;
     const validation = validateXrpPayoutInput(payoutAddress, destinationTag);
     if (!validation.ok) {
       error = validation.error ?? 'Check the XRP payout details';
       return;
     }
 
+    const generation = viewGeneration;
     saving = true;
     error = '';
     info = '';
     try {
-      await stabilityPoolService.optInNativeCollateralWithTag(
+      const confirmed = await stabilityPoolService.setXrpPayoutPreference(
         xrpCollateral.ledger_id,
         validation.address ?? '',
         validation.destinationTag
       );
+      if (generation !== viewGeneration) return;
+      userPosition = confirmed;
+      editing = false;
       info = 'XRP routing saved for Stability Pool liquidations.';
       dispatch('success', { action: 'xrpOptIn' });
     } catch (err: unknown) {
-      error = errorMessage(err, 'XRP opt-in failed');
+      if (generation === viewGeneration) error = errorMessage(err, 'XRP opt-in failed');
     } finally {
-      saving = false;
+      if (generation === viewGeneration) saving = false;
     }
   }
 
   async function disableOptIn() {
-    if (!xrpCollateral) return;
+    if (!xrpCollateral || saving) return;
+    const generation = viewGeneration;
     saving = true;
     error = '';
     info = '';
     try {
-      await stabilityPoolService.optOutCollateral(xrpCollateral.ledger_id);
+      const confirmed = await stabilityPoolService.setXrpPayoutPreference(xrpCollateral.ledger_id, null);
+      if (generation !== viewGeneration) return;
+      userPosition = confirmed;
       payoutAddress = '';
       destinationTag = '';
+      editing = false;
       info = 'XRP routing disabled.';
       dispatch('success', { action: 'xrpOptOut' });
     } catch (err: unknown) {
-      error = errorMessage(err, 'XRP opt-out failed');
+      if (generation === viewGeneration) error = errorMessage(err, 'XRP opt-out failed');
     } finally {
-      saving = false;
+      if (generation === viewGeneration) saving = false;
     }
   }
 
   async function settlePendingPayout(payout: NativeXrpPendingPayout) {
+    const generation = viewGeneration;
     const claimId = payout.claim_id.toString();
     settlingClaimId = claimId;
     error = '';
@@ -145,11 +178,13 @@
     try {
       const tag = payout.destination_tag[0];
       const result = await XrpVaultService.settleXrpClaim(claimId, payout.payout_address, tag);
+      if (generation !== viewGeneration) return;
       if (!result.success) {
         error = `XRP claim #${claimId} remains outstanding. Retry settlement when the network is available.`;
         return;
       }
       const claimOutstanding = await XrpVaultService.hasOutstandingClaim(claimId);
+      if (generation !== viewGeneration) return;
       if (claimOutstanding) {
         info = result.data?.txHash
           ? `XRP settlement submitted for claim #${claimId}. Tx hash: ${result.data.txHash}. Retry once it validates to clear this reminder.`
@@ -157,15 +192,16 @@
         return;
       }
       await stabilityPoolService.ackNativeXrpPayoutSettled(claimId);
+      if (generation !== viewGeneration) return;
       info = result.data?.txHash
         ? `XRP settlement confirmed for claim #${claimId}. Tx hash: ${result.data.txHash}.`
         : `XRP settlement confirmed for claim #${claimId}.`;
       pendingPayouts = pendingPayouts.filter((row) => row.claim_id !== payout.claim_id);
       dispatch('success', { action: 'xrpPayoutSettled' });
     } catch (err: unknown) {
-      error = errorMessage(err, `XRP claim #${claimId} remains outstanding. Retry settlement from this card.`);
+      if (generation === viewGeneration) error = errorMessage(err, `XRP claim #${claimId} remains outstanding. Retry settlement from this card.`);
     } finally {
-      settlingClaimId = null;
+      if (generation === viewGeneration) settlingClaimId = null;
     }
   }
 </script>
@@ -177,8 +213,11 @@
       <span class="xrp-status" class:enabled={isEnabled}>{isEnabled ? 'Enabled' : 'Not enabled'}</span>
     </div>
     {#if userHasStablecoinDeposit || isEnabled}
-      <p class="xrp-copy">Provide an XRP payout address and optional tag to receive XRP from SP liquidations.</p>
+      <p class="xrp-copy">Choose an XRP payout address and optional tag for future Stability Pool liquidations. Changes do not redirect existing payouts.</p>
 
+      {#if isEnabled && !editing}
+        <p class="xrp-copy" style="overflow-wrap:anywhere">{storedAddress}{storedTag === undefined ? '' : ' · Tag ' + storedTag}</p>
+      {:else}
       <div class="xrp-inputs">
         <input
           class="xrp-address-input"
@@ -198,11 +237,17 @@
         />
       </div>
 
+      {/if}
       <div class="xrp-actions">
+        {#if isEnabled && !editing}
+          <button class="xrp-action" on:click={editRouting} disabled={saving}>Edit address</button>
+        {:else}
         <button class="xrp-action" on:click={saveOptIn} disabled={saving}>
           {saving ? 'Saving…' : isEnabled ? 'Update' : 'Enable XRP'}
         </button>
-        {#if isEnabled}
+        {#if editing}<button class="xrp-action secondary" disabled={saving} on:click={() => { editing = false; error = ''; }}>Cancel</button>{/if}
+        {/if}
+        {#if isEnabled && !editing}
           <button class="xrp-action secondary" on:click={disableOptIn} disabled={saving}>Disable</button>
         {/if}
       </div>
