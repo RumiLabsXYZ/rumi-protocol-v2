@@ -1,0 +1,13 @@
+{
+  "sourceHead": "fd5c6f69a26771f9e41a663ecbe516756ecb9c15",
+  "canonicalWasmSHA256": "f3e247183fd46eb846badf0f56da7accfbb90261a0d19e4d818c32a2ddc9bae5",
+  "canonicalWasmBytes": 2468329,
+  "gzipPackageSHA256": "2041657c769a5db1c2baee6e969ab0f568a96d987bdabae55c72dd90b8789f57",
+  "gzipPackageBytes": 695264,
+  "gzipMtime": 0,
+  "gzipFilename": "",
+  "gzipLevel": 9,
+  "decompressesExactlyToCanonicalWasm": true,
+  "purpose": "Frozen transport packaging of the single successful canonical build; no rebuild, install or source substitute",
+  "compressedPackageBelow2MiB": true
+}

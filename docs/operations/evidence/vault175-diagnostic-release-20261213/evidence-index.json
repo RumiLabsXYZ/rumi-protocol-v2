@@ -1,0 +1,26 @@
+[
+  {
+    "path": "docs/operations/evidence/vault175-diagnostic-release-20261213/artifact-inspection.json",
+    "sha256": "6f265dbb30775714f9c35375cb44a543a43b9cfa91fecc4be504808a5c06d6ff"
+  },
+  {
+    "path": "docs/operations/evidence/vault175-diagnostic-release-20261213/build-result.json",
+    "sha256": "62ae20f416837dd59334c3c9e69da765aebcbd75ac37ffa8bdd95735de9b06a4"
+  },
+  {
+    "path": "docs/operations/evidence/vault175-diagnostic-release-20261213/decision-scope.json",
+    "sha256": "5abfde8e566380f09b23fcac025677883e44ea7ec441debc65d3db5828023947"
+  },
+  {
+    "path": "docs/operations/evidence/vault175-diagnostic-release-20261213/packaging.json",
+    "sha256": "095ce14ada8f674655101f6fafd55944595a4b020f557f0498c533118a2240c6"
+  },
+  {
+    "path": "docs/operations/evidence/vault175-diagnostic-release-20261213/preflight-observations.json",
+    "sha256": "cd20210a96d16e499e79d3cbf810be623d83bf184030d4e573e855aef38ea35a"
+  },
+  {
+    "path": "docs/operations/evidence/vault175-diagnostic-release-20261213/upgrade-args-evidence.json",
+    "sha256": "1ba3e1afd87af6616ff0dd38669aefe75b122174722393d01386885e49234cb0"
+  }
+]

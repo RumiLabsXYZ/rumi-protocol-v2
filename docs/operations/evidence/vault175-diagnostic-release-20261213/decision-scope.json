@@ -1,0 +1,44 @@
+{
+  "state": "PREPARED_NOT_AUTHORIZED_FOR_EXECUTION",
+  "sourceHead": "fd5c6f69a26771f9e41a663ecbe516756ecb9c15",
+  "targetCanister": "nygob-3qaaa-aaaap-qttcq-cai",
+  "oldModuleHash": "941cd13a3d4024349844d888a8aa1452483aa5dc49cc5599605c7a2fccbab17a",
+  "gzipPackageSHA256": "2041657c769a5db1c2baee6e969ab0f568a96d987bdabae55c72dd90b8789f57",
+  "decompressedWasmSHA256": "f3e247183fd46eb846badf0f56da7accfbb90261a0d19e4d818c32a2ddc9bae5",
+  "candidSHA256": "7842cb0d79006662912bff28ed3ec2281ab7e9b0bad20d41e6ad6728fbc88ef8",
+  "upgradeArgsSHA256": "7df4a0c1f5847c8634347c8b49036b5908f77fa3a94b6c3a661adb2e67448add",
+  "readbacksAlsoRequired": [
+    "WaitStopped after stop before snapshot",
+    "certified new module and public Candid",
+    "Running and processingPausedtrue",
+    "public bot history/stats compare before/after",
+    "save raw targeted reply in durable private custody before offline decode"
+  ],
+  "forbidden": [
+    "No snapshot delete/replace/download/upload",
+    "No restore without separate decision",
+    "No backend/SP/frontend install or permission change",
+    "No monetary transfer/allowance change/recovery/replay/clearance/unpause",
+    "No broad claim/payment collection call",
+    "No alternative identity/proxy or rejected payload route"
+  ],
+  "unknownOutcomeRule": "Inspect durable native receipts and live state before any retry; do not infer no-effect from silence.",
+  "privateCommandManifestSHA256": "46ee0f6d310dceba10f18575797105b3a0e0e9517496020c8fd752b2ac4ca074",
+  "proposedMutations": [
+    "Set bot processing pause true if needed",
+    "Stop this one bot",
+    "Create one additional on-canister snapshot without touching existing snapshots",
+    "Upgrade this one bot using exact compressed package and args",
+    "Start this bot if needed, retaining pause true"
+  ],
+  "proposedPrivateQuery": "get_vault175_recovery_diagnostic() exactly once; full response operator custody only",
+  "startConditions": {
+    "allowedModuleHashes": [
+      "941cd13a3d4024349844d888a8aa1452483aa5dc49cc5599605c7a2fccbab17a",
+      "2041657c769a5db1c2baee6e969ab0f568a96d987bdabae55c72dd90b8789f57"
+    ],
+    "oldModuleRequiresPreviouslyVerifiedPauseTrue": true,
+    "newModuleUsesUnchangedPostUpgradePauseHookThenVerifyTrue": true,
+    "unexpectedHash": "Stop and report; no start/retry/substitute"
+  }
+}

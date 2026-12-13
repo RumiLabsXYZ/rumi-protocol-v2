@@ -1,0 +1,256 @@
+{
+  "artifactSHA256": "f3e247183fd46eb846badf0f56da7accfbb90261a0d19e4d818c32a2ddc9bae5",
+  "artifactBytes": 2468329,
+  "codeSectionBytes": 1926235,
+  "embeddedCandidSHA256": "7842cb0d79006662912bff28ed3ec2281ab7e9b0bad20d41e6ad6728fbc88ef8",
+  "embeddedCandidExact": true,
+  "expectedMethodExports": 38,
+  "allDeclaredMethodExportsPresent": true,
+  "newQueryExportPresent": true,
+  "newQueryUpdateExportAbsent": true,
+  "exports": [
+    {
+      "name": "memory",
+      "kind": 2,
+      "index": 0
+    },
+    {
+      "name": "canister_init",
+      "kind": 0,
+      "index": 3322
+    },
+    {
+      "name": "canister_inspect_message",
+      "kind": 0,
+      "index": 3323
+    },
+    {
+      "name": "canister_post_upgrade",
+      "kind": 0,
+      "index": 3324
+    },
+    {
+      "name": "canister_pre_upgrade",
+      "kind": 0,
+      "index": 3325
+    },
+    {
+      "name": "canister_query cycle_manager_metrics",
+      "kind": 0,
+      "index": 3326
+    },
+    {
+      "name": "canister_query cycles_status",
+      "kind": 0,
+      "index": 3327
+    },
+    {
+      "name": "canister_query get_admin_event_count",
+      "kind": 0,
+      "index": 3328
+    },
+    {
+      "name": "canister_query get_admin_events",
+      "kind": 0,
+      "index": 3329
+    },
+    {
+      "name": "canister_query get_bot_stats",
+      "kind": 0,
+      "index": 3330
+    },
+    {
+      "name": "canister_query get_liquidation",
+      "kind": 0,
+      "index": 3331
+    },
+    {
+      "name": "canister_query get_liquidation_count",
+      "kind": 0,
+      "index": 3332
+    },
+    {
+      "name": "canister_query get_liquidation_events",
+      "kind": 0,
+      "index": 3333
+    },
+    {
+      "name": "canister_query get_liquidations",
+      "kind": 0,
+      "index": 3334
+    },
+    {
+      "name": "canister_query get_operator_reserve",
+      "kind": 0,
+      "index": 3335
+    },
+    {
+      "name": "canister_query get_pending_claim_journals",
+      "kind": 0,
+      "index": 3336
+    },
+    {
+      "name": "canister_query get_pending_payment_journals",
+      "kind": 0,
+      "index": 3337
+    },
+    {
+      "name": "canister_query get_pending_treasury_intent",
+      "kind": 0,
+      "index": 3338
+    },
+    {
+      "name": "canister_query get_processing_paused",
+      "kind": 0,
+      "index": 3339
+    },
+    {
+      "name": "canister_query get_recovery_config",
+      "kind": 0,
+      "index": 3340
+    },
+    {
+      "name": "canister_query get_stuck_liquidations",
+      "kind": 0,
+      "index": 3341
+    },
+    {
+      "name": "canister_query get_vault158_recovery",
+      "kind": 0,
+      "index": 3342
+    },
+    {
+      "name": "canister_query get_vault175_recovery_diagnostic",
+      "kind": 0,
+      "index": 3343
+    },
+    {
+      "name": "canister_update admin_approve_pool",
+      "kind": 0,
+      "index": 2720
+    },
+    {
+      "name": "canister_update admin_authorize_shortfall_topup",
+      "kind": 0,
+      "index": 2706
+    },
+    {
+      "name": "canister_update admin_configure_operator_reserve",
+      "kind": 0,
+      "index": 2721
+    },
+    {
+      "name": "canister_update admin_execute_vault158_recovery",
+      "kind": 0,
+      "index": 2722
+    },
+    {
+      "name": "canister_update admin_execute_vault202_recovery",
+      "kind": 0,
+      "index": 2723
+    },
+    {
+      "name": "canister_update admin_prepare_vault158_recovery",
+      "kind": 0,
+      "index": 2724
+    },
+    {
+      "name": "canister_update admin_reconcile_payment_block",
+      "kind": 0,
+      "index": 2707
+    },
+    {
+      "name": "canister_update admin_reconcile_return_block",
+      "kind": 0,
+      "index": 2708
+    },
+    {
+      "name": "canister_update admin_reconcile_shortfall_topup_block",
+      "kind": 0,
+      "index": 2709
+    },
+    {
+      "name": "canister_update admin_reconcile_treasury_block",
+      "kind": 0,
+      "index": 2725
+    },
+    {
+      "name": "canister_update admin_refresh_fees",
+      "kind": 0,
+      "index": 2726
+    },
+    {
+      "name": "canister_update admin_reissue_expired_treasury_intent",
+      "kind": 0,
+      "index": 3344
+    },
+    {
+      "name": "canister_update admin_resolve_pool_ordering",
+      "kind": 0,
+      "index": 2727
+    },
+    {
+      "name": "canister_update admin_retry_stuck_claim",
+      "kind": 0,
+      "index": 2728
+    },
+    {
+      "name": "canister_update admin_set_operator_reserve_enabled",
+      "kind": 0,
+      "index": 3345
+    },
+    {
+      "name": "canister_update admin_sweep_ckusdc",
+      "kind": 0,
+      "index": 2729
+    },
+    {
+      "name": "canister_update admin_test_swap",
+      "kind": 0,
+      "index": 2730
+    },
+    {
+      "name": "canister_update notify_liquidatable_vaults",
+      "kind": 0,
+      "index": 3346
+    },
+    {
+      "name": "canister_update set_config",
+      "kind": 0,
+      "index": 3347
+    },
+    {
+      "name": "canister_update set_processing_paused",
+      "kind": 0,
+      "index": 3348
+    },
+    {
+      "name": "canister_global_timer",
+      "kind": 0,
+      "index": 2735
+    },
+    {
+      "name": "canister_update <ic-cdk internal> timer_executor",
+      "kind": 0,
+      "index": 601
+    },
+    {
+      "name": "__data_end",
+      "kind": 3,
+      "index": 1
+    },
+    {
+      "name": "__heap_base",
+      "kind": 3,
+      "index": 2
+    }
+  ],
+  "customSectionNames": [
+    "name",
+    "icp:private cargo:version",
+    "icp:private template:type",
+    "icp:public candid:service"
+  ],
+  "canonicalCargoVersionMetadata": "cargo 1.92.0 (344c4567c 2025-10-21)",
+  "noInstallOrExecution": true
+}

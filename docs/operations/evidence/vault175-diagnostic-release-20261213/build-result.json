@@ -1,0 +1,44 @@
+{
+  "at": "2026-12-13T22:08:43.222394+00:00",
+  "pass": true,
+  "failure": null,
+  "errors": [],
+  "signals": [],
+  "allocationId": "adrian-vault175-wasm-d896c949-0698-40b1-a645-5ea0f12e467f",
+  "sourceHead": "fd5c6f69a26771f9e41a663ecbe516756ecb9c15",
+  "requestSHA256": "3826a4532adb61cb45ad92ccadbb732f31e9a3477b688cc123251d4696988308",
+  "phases": [
+    {
+      "phase": 1,
+      "command": [
+        "icp",
+        "build",
+        "liquidation_bot",
+        "--environment",
+        "mainnet-live"
+      ],
+      "native": 0,
+      "pass": true,
+      "pgid": 55494,
+      "logSHA256": "08b62196a05bb0e89fcb4b9eb9dce9235e8626e1a4d5d5dd382513d5c2048106"
+    }
+  ],
+  "ownedGroups": [
+    55494
+  ],
+  "remaining": [],
+  "maximumOwnedRSSBytes": 2129051648,
+  "maximumOwnedPhysicalGrowthBytes": 718831616,
+  "volumeFreeDeltaDiagnosticOnly": 819335168,
+  "minimumFreeBytes": 53198303232,
+  "seconds": 307.45310795819387,
+  "rawWasmSHA256": "bcfb85d358921c624059d4da04536b4e07592b23bd3cffa94601a30b917b250d",
+  "icpDataPreserved": true,
+  "artifactMetadataVerificationPending": true,
+  "noLiveCalls": true,
+  "localHeldForIndependentClosure": false,
+  "localReleasedByCody": true,
+  "rawResultSHA256": "5cb36af0bdfac94ffdd6a0ec5dd877a542df673e4ca0a38a3b63d8563582c33b",
+  "rootIndependentProofSHA256": "9182d206442c7dc288ae8a0370b3639d8dd9d41d66ffb5f0d1f97d6b1d24fd67",
+  "rootReleaseRecordSHA256": "2ee3a7efa940e84df1405c4c1c1dcac4fa90f9d49e70e856934fb79a598bd185"
+}

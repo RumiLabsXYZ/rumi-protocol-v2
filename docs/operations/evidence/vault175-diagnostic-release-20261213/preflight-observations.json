@@ -1,0 +1,24 @@
+{
+  "observedAtUtc": "2026-12-13T22:17:38Z",
+  "targetCanister": "nygob-3qaaa-aaaap-qttcq-cai",
+  "operatorIdentity": "rumi_identity",
+  "operatorIsController": true,
+  "operatorAdminConfigQueryAccepted": true,
+  "fullManagementStatusReturned": true,
+  "status": "Running",
+  "currentModuleHash": "941cd13a3d4024349844d888a8aa1452483aa5dc49cc5599605c7a2fccbab17a",
+  "processingPaused": false,
+  "snapshotCount": 5,
+  "existingSnapshotsMustAllRemain": true,
+  "currentBackendModuleHash": "157cb8321100b7656106a50254c7629a0b08916e928a5d9a9b5e54a584edbc21",
+  "configMatchesIncidentBackendAndLedgers": true,
+  "snapshotMetadataReadOnlyNoContentsRead": true,
+  "noFinancialOrProductionMutation": true,
+  "receiptSHA256": {
+    "bot-controller-status.stdout": "7f4089a8d527389b73f3d3989d23756eb80621559ae41c35bcbec465a35635f3",
+    "bot-snapshot-metadata.stdout": "0808daeb09d79dbfa8afa5512e3971ee254f2fa8dd217d8e3f4e35cf808ae5c0",
+    "bot-recovery-config.stdout": "5d87ede561c5b95b14b372e065570ead919f8c4893b70eb869a2081a5c18b2c9",
+    "bot-processing-paused.stdout": "b41d9797d30615503035b82ce6c2d34a865bee65854e5007fd39b45f61867f22",
+    "backend-module-certificate.bin": "509c06d3aa477c839783c9722fb2da7819ca397babb06cb5fb6b7a0abcf81920"
+  }
+}

@@ -1,5 +1,7 @@
 # Vault 175 targeted recovery preparation — December 13, 2026
 
+> Update: the source-matched bot Wasm is now built and independently verified. See the [exact diagnostic release proposal](vault175-diagnostic-release-20261213.md); installation and financial actions remain held.
+
 **There is no proven personal-payment amount or destination yet.** A direct transfer would not release the held claim. The narrow operator diagnostic is implemented and passes three focused tests plus the canonical bot Candid-export check. It is not installed, and this is not an installation-ready packet. No financial transition, permission, processing pause or claim has been changed.
 
 This serves Rob and the borrower waiting to regain manual access to vault 175. The existing failed swap claim blocks that flow, while the original temporary private receipt copy is unavailable. The smallest current change reads the exact saved claim/payment identity for only vault 175, without repeating the consumed all-claims query. The assumption is that the original journal still exists. If the query eventually returns no row, that means no stored row in those two maps; it does not establish settlement or permit a force-clear.
@@ -20,7 +22,7 @@ The single bounded native run passed: three focused tests (admin denial; exact t
 
 Actual native export SHA256: `864ddf15c0036b10121fa95aba1dd7676503d9d191daed78b6874422ec70e031`. Official didc checks establish old-service compatibility and strict structural equality of all 37 existing methods. The only added method is the new query. Canonical bot DID text matches the actual Rust export, preserving the normal bot export-equality test; official JS/TypeScript bindings were generated together. No hand-merged bindings, dependency changes, production Wasm, installation or live private diagnostic query occurred. `git diff --check` flags one generated blank comment line (`// `) in each identical DID copy. This is formatting emitted by the canonical Rust exporter, not a wire or runtime defect; the exact exported text is preserved. No such enforced check appears in the checked-in scripts examined here; the formatting note remains disclosed for later PR checks. A formatting-only exporter change and another native run are deferred under the demo-first policy.
 
-[Native result](evidence/vault 175-targeted-preparation-20261213/native-validation.json), [interface evidence](evidence/vault 175-targeted-preparation-20261213/interface-evidence.json), [public readbacks](evidence/vault 175-targeted-preparation-20261213/public-readbacks.json), [authority and holds](evidence/vault 175-targeted-preparation-20261213/authority-status.json). Raw private account pages and operator records are excluded from Git.
+[Native result](evidence/vault175-targeted-preparation-20261213/native-validation.json), [interface evidence](evidence/vault175-targeted-preparation-20261213/interface-evidence.json), [public readbacks](evidence/vault175-targeted-preparation-20261213/public-readbacks.json), [authority and holds](evidence/vault175-targeted-preparation-20261213/authority-status.json). Raw private account pages and operator records are excluded from Git.
 
 ## What a personal payment would need to accomplish
 

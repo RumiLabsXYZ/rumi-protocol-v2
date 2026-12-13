@@ -1,0 +1,11 @@
+{
+  "sourceHead": "fd5c6f69a26771f9e41a663ecbe516756ecb9c15",
+  "argsTextSHA256": "af177e7a8e358978979a7ad9ab8d7358bd3e3ee19b4243b1ec386466bd5c6af6",
+  "argsBinarySHA256": "7df4a0c1f5847c8634347c8b49036b5908f77fa3a94b6c3a661adb2e67448add",
+  "argsBytes": 128,
+  "candidType": "(BotInitArgs)",
+  "derivedFromCanonicalResolvedBotRecipe": true,
+  "actualModeMustBeUpgrade": true,
+  "postUpgradeTakesNoArgsAndRestoresExistingConfig": true,
+  "notExecuted": true
+}
