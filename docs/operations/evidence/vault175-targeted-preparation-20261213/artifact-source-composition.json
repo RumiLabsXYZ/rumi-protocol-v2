@@ -1,0 +1,41 @@
+{
+  "baselineRoot": "43056c653a78f711588a01324a0e2857484c8379",
+  "baselineBotTree": "f8aab244318773e3605ccf2e53e3d4552decadc9",
+  "testedPreparation": "3364e8bab6b3aa3b9d41064c86f836ed90ddf06d",
+  "nativeRustSource": "368912a875f2b39af6555e5e30583bae5f42420b",
+  "restoredRetainedBackendDependencyTree": "9b262a85f7b721b6b70a10e0e8b2345451b446c8",
+  "productionDeltaOnlyBotAndDeclarations": true,
+  "files": [
+    {
+      "path": "src/liquidation_bot/src/lib.rs",
+      "sha256": "313b93220836aa34478c6222913b4311b8e5dc24f967813f92133bb899ce00c2",
+      "matchesTestedPreparation": true
+    },
+    {
+      "path": "src/liquidation_bot/src/recovery_diagnostic.rs",
+      "sha256": "d1bcae27914bd1c86ff7e9d2941df64f2e9ab035f51cb08433d6a138a605e52b",
+      "matchesTestedPreparation": true
+    },
+    {
+      "path": "src/liquidation_bot/liquidation_bot.did",
+      "sha256": "7842cb0d79006662912bff28ed3ec2281ab7e9b0bad20d41e6ad6728fbc88ef8",
+      "matchesTestedPreparation": true
+    },
+    {
+      "path": "src/declarations/liquidation_bot/liquidation_bot.did",
+      "sha256": "7842cb0d79006662912bff28ed3ec2281ab7e9b0bad20d41e6ad6728fbc88ef8",
+      "matchesTestedPreparation": true
+    },
+    {
+      "path": "src/declarations/liquidation_bot/liquidation_bot.did.js",
+      "sha256": "b6c634d3057ea90598f8ca2815436153d1350d274ec1f908d97973ab562e0650",
+      "matchesTestedPreparation": true
+    },
+    {
+      "path": "src/declarations/liquidation_bot/liquidation_bot.did.d.ts",
+      "sha256": "4e9058050907286a386e7acf4cd7260277dfcc40eda4a597818885087669c835",
+      "matchesTestedPreparation": true
+    }
+  ],
+  "noNativeTestsRepeated": true
+}

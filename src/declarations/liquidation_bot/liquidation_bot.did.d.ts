@@ -247,6 +247,8 @@ export type Result_1 = { 'Ok' : BotTreasuryIntentView } |
   { 'Err' : string };
 export type Result_2 = { 'Ok' : SwapResult } |
   { 'Err' : string };
+export type Result_3 = { 'Ok' : Vault175RecoveryDiagnostic } |
+  { 'Err' : string };
 export interface SwapResult {
   'ckusdc_received_e6' : bigint,
   'effective_price_e8s' : bigint,
@@ -286,6 +288,11 @@ export type Vault158RecoveryStatus = { 'PaymentConfirmed' : null } |
   { 'TreasurySettled' : null } |
   { 'PaymentPrepared' : null } |
   { 'EvidencePrepared' : null };
+export interface Vault175RecoveryDiagnostic {
+  'claim' : [] | [BotClaimJournal],
+  'vault_id' : bigint,
+  'payment' : [] | [BotPaymentJournal],
+}
 export interface _SERVICE {
   'admin_approve_pool' : ActorMethod<[], undefined>,
   'admin_authorize_shortfall_topup' : ActorMethod<[bigint, bigint], Result>,
@@ -339,6 +346,7 @@ export interface _SERVICE {
   'get_recovery_config' : ActorMethod<[], [] | [BotRecoveryConfigView]>,
   'get_stuck_liquidations' : ActorMethod<[], Array<LiquidationRecordVersioned>>,
   'get_vault158_recovery' : ActorMethod<[], [] | [Vault158RecoveryEvidence]>,
+  'get_vault175_recovery_diagnostic' : ActorMethod<[], Result_3>,
   'notify_liquidatable_vaults' : ActorMethod<
     [Array<LiquidatableVaultInfo>],
     undefined

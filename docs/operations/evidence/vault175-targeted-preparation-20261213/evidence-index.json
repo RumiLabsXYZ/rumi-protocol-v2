@@ -1,0 +1,22 @@
+[
+  {
+    "path": "docs/operations/evidence/vault175-targeted-preparation-20261213/artifact-source-composition.json",
+    "sha256": "b2459832737bb28649b3324354aaecd27abbad7514dd5b2621e5926c5c7ec669"
+  },
+  {
+    "path": "docs/operations/evidence/vault175-targeted-preparation-20261213/authority-status.json",
+    "sha256": "7fe68cf67432d6f1e30a289748478956112984151276577fb78c854d3d2861d2"
+  },
+  {
+    "path": "docs/operations/evidence/vault175-targeted-preparation-20261213/interface-evidence.json",
+    "sha256": "dd68c9c3d9b673a223cd7a9b7c0b7b2af221d67592a5e180cea54ab48458e997"
+  },
+  {
+    "path": "docs/operations/evidence/vault175-targeted-preparation-20261213/native-validation.json",
+    "sha256": "0e1f4cd103d88d083ad460fce837611145c84dac5cf21752c23e052be5e18c3e"
+  },
+  {
+    "path": "docs/operations/evidence/vault175-targeted-preparation-20261213/public-readbacks.json",
+    "sha256": "2ceed461a833231b3f2749fd318389530b7fb2c51ed2b4cac25185c67a3faf80"
+  }
+]

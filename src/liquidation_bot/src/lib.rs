@@ -10,6 +10,7 @@ mod memory;
 mod native_icp_blocks;
 mod process;
 mod reserve;
+mod recovery_diagnostic;
 mod state;
 mod swap;
 
@@ -326,6 +327,21 @@ fn get_pending_payment_journals() -> Vec<state::BotPaymentJournal> {
 fn get_pending_claim_journals() -> Vec<state::BotClaimJournal> {
     require_admin();
     state::read_state(|s| s.pending_claims.values().cloned().collect())
+}
+
+/// Read only vault 175's exact saved claim/payment identity. No caller-supplied
+/// ID, collection scan, external call or state change. Admin-only private data.
+#[query]
+fn get_vault175_recovery_diagnostic() -> Result<recovery_diagnostic::Vault175RecoveryDiagnostic, String> {
+    let caller = ic_cdk::api::caller();
+    state::read_state(|s| {
+        recovery_diagnostic::vault175_diagnostic(
+            caller,
+            s.config.as_ref().map(|config| config.admin),
+            &s.pending_claims,
+            &s.pending_payments,
+        )
+    })
 }
 
 /// Return one immutable pending treasury intent for operator block reconciliation.
@@ -875,7 +891,12 @@ candid::export_service!();
 #[test]
 fn generate_bot_candid_from_rust() {
     if std::env::var("RUMI_REGEN_BOT_DID").as_deref() == Ok("1") {
-        std::fs::write(concat!(env!("CARGO_MANIFEST_DIR"), "/liquidation_bot.did"), __export_service()).unwrap();
+        let path = std::env::var_os("RUMI_REGEN_BOT_DID_PATH")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| {
+                std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/liquidation_bot.did"))
+            });
+        std::fs::write(path, __export_service()).unwrap();
     } else {
         assert_eq!(__export_service().trim(), include_str!("../liquidation_bot.did").trim(),
             "regenerate canonical bot Candid with RUMI_REGEN_BOT_DID=1");

@@ -1,0 +1,50 @@
+{
+  "sourceHead": "368912a875f2b39af6555e5e30583bae5f42420b",
+  "rawNativeExportSHA256": "864ddf15c0036b10121fa95aba1dd7676503d9d191daed78b6874422ec70e031",
+  "canonicalTextMatchesRealRustExport": true,
+  "addedMethods": [
+    "get_vault175_recovery_diagnostic"
+  ],
+  "existingMethodCount": 37,
+  "oldMethodsStrictWireEquivalent": true,
+  "removedMethods": [],
+  "didcChecks": [
+    {
+      "command": [
+        "didc",
+        "check",
+        "liquidation_bot.did",
+        "previous.did"
+      ],
+      "native": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "didc",
+        "check",
+        "--strict",
+        "old-methods-current.did",
+        "old-methods-baseline.did"
+      ],
+      "native": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "generatedFiles": [
+    {
+      "name": "liquidation_bot.did",
+      "sha256": "7842cb0d79006662912bff28ed3ec2281ab7e9b0bad20d41e6ad6728fbc88ef8"
+    },
+    {
+      "name": "liquidation_bot.did.d.ts",
+      "sha256": "4e9058050907286a386e7acf4cd7260277dfcc40eda4a597818885087669c835"
+    },
+    {
+      "name": "liquidation_bot.did.js",
+      "sha256": "b6c634d3057ea90598f8ca2815436153d1350d274ec1f908d97973ab562e0650"
+    }
+  ]
+}
