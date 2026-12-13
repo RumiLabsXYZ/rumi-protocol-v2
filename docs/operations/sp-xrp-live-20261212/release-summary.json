@@ -1,0 +1,17 @@
+{
+  "status": "DEPLOYED_AND_SERVED_BYTES_VERIFIED_CUSTOMER_SETTLEMENT_UNVERIFIED",
+  "approvedPacket": "953f4c13dcfd9fb5b45da55de24418d30582d9e6",
+  "approvedReportSha256": "cad466a93bc20297312596af39543ef13450012daca9afdf7af151090f146c71",
+  "productionBuildSource": "f4fb4dc8e029432dee28405853c272e573c7358e",
+  "ciHead": "0b7a394850baf15f4d02b7100d38c8759def11be",
+  "mergeCommit": "740f02784ca2b361629c464a3cf37427122c894f",
+  "mergedTree": "2cfba0da20fd6fb99324fee8371e74de4ac89442",
+  "spModuleSha256": "1442a5c0d1e02b6d44b144c5696c94fab1dd4584ba6133f75e38a204e69cab94",
+  "frontendVersion": "1797120938328",
+  "liquidationsPaused": true,
+  "retainedOrdinaryRequestCount": 1,
+  "customerUpdateDisableSubmitted": false,
+  "customerClaimSubmitted": false,
+  "claimSettlement": "UNKNOWN",
+  "noWalletFundsRetryClearanceUnpauseOrPermissionAction": true
+}

@@ -1,0 +1,66 @@
+{
+  "version": "1797120938328",
+  "indexSha256": "235ccd5d3cea895f215954e7face598b55040184e3de404e62262b78f038547b",
+  "physicalManifestSha256": "ed5a173740db4163e0c0e33713947755c5088437678beacd7bd2f89f2953245d",
+  "planSha256": "592da6aaa85e4e55377db36bf772ee2990b9ac116284b569ff4c5e1ad5edf3bb",
+  "stage": {
+    "phase": "stage",
+    "verifiedAt": "2026-12-13T05:14:09.377Z",
+    "pass": true,
+    "batchId": "734",
+    "exactUploadedEncodings": 141,
+    "uploadBytes": 1704997,
+    "createCount": 47,
+    "encodingSetCount": 141,
+    "actualInputBytesMatchFrozenFiles": true,
+    "actualReturnedChunkIdsBoundToCommit": true,
+    "onlyApprovedCreateAndSetOperations": true,
+    "noAdditionalCanisterCalls": true
+  },
+  "activation": {
+    "phase": "activate",
+    "verifiedAt": "2026-12-13T05:16:15.542Z",
+    "pass": true,
+    "batchId": "735",
+    "exactUploadedEncodings": 6,
+    "uploadBytes": 5862,
+    "createCount": 0,
+    "encodingSetCount": 6,
+    "actualInputBytesMatchFrozenFiles": true,
+    "actualReturnedChunkIdsBoundToCommit": true,
+    "onlyApprovedCreateAndSetOperations": true,
+    "noAdditionalCanisterCalls": true
+  },
+  "baselineKeys": 2724,
+  "baselineEncodings": 5353,
+  "finalKeys": 2771,
+  "finalEncodings": 5494,
+  "allOldKeysPropertiesUnplannedEncodingsPreserved": true,
+  "deletes": 0,
+  "unsets": 0,
+  "propertyChanges": 0,
+  "permissionChanges": 0,
+  "moduleControllersUnchanged": true,
+  "storedEncodingsReadBack": 147,
+  "ownerHttpChecks": 54,
+  "publicFeatureGraphBodies": 93,
+  "features": [
+    {
+      "route": "/stability-pool",
+      "component": "/_app/immutable/chunks/BUAMoDjT.js"
+    },
+    {
+      "route": "/liquidations",
+      "component": "/_app/immutable/chunks/BUAMoDjT.js"
+    }
+  ],
+  "preservedHeader": "/_app/immutable/nodes/0.D9HvU8ch.js",
+  "preservedExplorer": "/_app/immutable/nodes/26.CNpN-91a.js",
+  "actualCustomerPreferenceOrClaimMutationVerified": false,
+  "entryRollbackUsed": false,
+  "verificationProofSha256": "59bce1cc5532a7de6d7a501ac392815b36428c094f597a191285350538e2b917",
+  "featureGraphProofSha256": "d105747c5ef45598cd9a772c2c75417b97dcba6bc6665b0176ec0a4279ccb9b3",
+  "independentPublicHttpBodies": 18,
+  "independentPublicProofSha256": "b561a52e49150ce2dc9d40e930ca41379cfe01c75a7fa65b6cd924be8a7955e6",
+  "independentPreservationProofSha256": "601e0affe6979c07443586019b8bb486a9435b98fad504a29b775a21c358abaf"
+}

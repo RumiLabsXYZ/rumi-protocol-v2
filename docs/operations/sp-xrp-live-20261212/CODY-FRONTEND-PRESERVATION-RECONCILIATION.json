@@ -1,0 +1,19 @@
+{
+  "pass": true,
+  "at": "2026-12-13T05:20:30.206511+00:00",
+  "beforeInventorySHA256": "5d579fd9546792580456c590db460f374810b8792621c816191344951bd95f45",
+  "finalInventorySHA256": "59bce1cc5532a7de6d7a501ac392815b36428c094f597a191285350538e2b917",
+  "beforeKeys": 2724,
+  "finalKeys": 2771,
+  "finalEncodings": 5494,
+  "exact47PlannedNewKeys": true,
+  "allOldKeysPropertiesAndUnplannedEncodingsExact": true,
+  "actualChangedEntryKeys": [
+    "/_app/version.json",
+    "/index.html"
+  ],
+  "assetModuleControllersUnchanged": true,
+  "publicProofSHA256": "b561a52e49150ce2dc9d40e930ca41379cfe01c75a7fa65b6cd924be8a7955e6",
+  "grade": "Independent recomputation of owner certified inventory plus independent public HTTP readback",
+  "noWalletOrClaimAction": true
+}

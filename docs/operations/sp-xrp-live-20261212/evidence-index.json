@@ -1,0 +1,42 @@
+{
+  "grade": "Source/tests/CI/merge/backup/deployed module/served frontend independently verified; actual customer action and claim recovery unverified",
+  "files": [
+    {
+      "file": "CODY-FRONTEND-PRESERVATION-RECONCILIATION.json",
+      "bytes": 765,
+      "sha256": "601e0affe6979c07443586019b8bb486a9435b98fad504a29b775a21c358abaf"
+    },
+    {
+      "file": "CODY-INDEPENDENT-PUBLIC-FRONTEND-VERIFICATION.json",
+      "bytes": 4487,
+      "sha256": "b561a52e49150ce2dc9d40e930ca41379cfe01c75a7fa65b6cd924be8a7955e6"
+    },
+    {
+      "file": "backup-and-sp-verification.json",
+      "bytes": 2052,
+      "sha256": "86c5aaac36cca7961b3c720b19dbc7f5343eb9488212eb8ce7cfe5c5d2ccf8eb"
+    },
+    {
+      "file": "ci-and-source-preservation.json",
+      "bytes": 4653,
+      "sha256": "a49314c2ff78844b16a95431f516e9849a9317db4275664e1f03a4500dd54def"
+    },
+    {
+      "file": "claim-lock-diagnosis.json",
+      "bytes": 2861,
+      "sha256": "60f48e3c17a509d916e3ed7b5173bf3d24d2b0c55a0ef4df8fb43c492cdaa645"
+    },
+    {
+      "file": "frontend-verification.json",
+      "bytes": 2391,
+      "sha256": "57fd931f5853c559a6bd79260f93ec5a53fc041880ba7f202945b2743139409e"
+    },
+    {
+      "file": "release-summary.json",
+      "bytes": 857,
+      "sha256": "b757c7e0f04ebd70f96e6b35989fff468d43a7c90888eab83216562e5c949f9f"
+    }
+  ],
+  "customerDataIncluded": false,
+  "rawPrivateBackupIncluded": false
+}

@@ -1,0 +1,144 @@
+{
+  "originalHead": "953f4c13dcfd9fb5b45da55de24418d30582d9e6",
+  "firstCi": {
+    "frontendRun": 49066435421,
+    "releaseWasmRun": 49066435469,
+    "spProofRun": 49066435502,
+    "spNativePassed": 322,
+    "spNativeFailed": 2,
+    "spIgnored": 1,
+    "cause": "Four existing readiness fixtures assumed an unpaused fixed policy; two failed and two passed before reaching readiness checks."
+  },
+  "correction": {
+    "head": "0b7a394850baf15f4d02b7100d38c8759def11be",
+    "files": [
+      "src/stability_pool/src/lib.rs",
+      "src/stability_pool/src/liquidation.rs"
+    ],
+    "testOnly": true,
+    "productionPauseConstant": true,
+    "defaultTestPausePreserved": true,
+    "scopedThreadLocalGuardRestoresNestedState": true,
+    "dynamicEmergencyPauseStillApplies": true,
+    "actualReadinessCallsAsserted": true,
+    "noNewTestCases": true,
+    "preservationProofSha256": "3937b6671e03e132574d224fb3570941929075ed740026a31d5a8f25478940c9"
+  },
+  "focusedLocal": {
+    "nativePassed": 6,
+    "failed": 0,
+    "ignored": 0,
+    "intendedCases": 4,
+    "additionalUnchangedCases": 2,
+    "rawCountWrapperFailedPreserved": true,
+    "noReplayToFixCount": true
+  },
+  "requiredCi": {
+    "pass": true,
+    "at": "2026-12-13T05:04:10.877230+00:00",
+    "head": "0b7a394850baf15f4d02b7100d38c8759def11be",
+    "workflowCount": 3,
+    "jobCount": 4,
+    "allAttempt1": true,
+    "allStandardUbuntu2404": true,
+    "fullSpUnit": {
+      "passed": 324,
+      "failed": 0,
+      "ignored": 1
+    },
+    "pocketIc": {
+      "passed": 14,
+      "failed": 0,
+      "ignored": 6
+    },
+    "frontend": {
+      "passed": 22,
+      "files": 5
+    },
+    "logs": {
+      "frontend": {
+        "sha256": "89fbf2aa048ed865c28ce36ed99a705c4f9490fa0a5055ea8b9796e3c2e733f5",
+        "bytes": 383629
+      },
+      "sp-proof": {
+        "sha256": "2c6884fbd923bc4f0f265dde07c300ea3daf864c7fa3c1aa3709f7d14e81403a",
+        "bytes": 1089494
+      },
+      "release": {
+        "sha256": "764acbe61aeb0e39486e37bad8479a2d6c87ad2bd41a5cf83e8634fa8964544c",
+        "bytes": 147279
+      }
+    },
+    "artifact": {
+      "artifactId": 16657029348,
+      "runId": 49068842393,
+      "zipSHA256": "0ac07e51e2079946dd48afa4780853ea7224df615316c6e6094afdcd79c34aa8",
+      "zipMatchesGitHubDigest": true,
+      "sourceHeadVerified": true,
+      "wasmsVerified": [
+        {
+          "file": "stability_pool.wasm",
+          "bytes": 6487424,
+          "sha256": "4ed446aaf67a1e8fb1a4e6331ed967af306ce5016cfb10ee74944b720bbbdf84"
+        },
+        {
+          "file": "rumi_amm.wasm",
+          "bytes": 2835773,
+          "sha256": "9c88b1c3e90a707801aa770300f4410fb885edbb09c0c750f689d62a4a4e6cc9"
+        },
+        {
+          "file": "rumi_analytics.wasm",
+          "bytes": 3689980,
+          "sha256": "7f5b66eaecb4f1d0a60a4d3ebc26787182452850ad8b8d9879c55e67f992cf9c"
+        },
+        {
+          "file": "liquidation_bot.wasm",
+          "bytes": 2591606,
+          "sha256": "aae36707d4fdc56071ecce512b7f0f32715dae2d6021b9f3f993f325fd8f75c3"
+        },
+        {
+          "file": "rumi_protocol_backend.wasm",
+          "bytes": 16433343,
+          "sha256": "796746d260c4ff17179adfa48991e0acfa4de6aedc969158b64bbae38a54ffb6"
+        },
+        {
+          "file": "rumi_points.wasm",
+          "bytes": 3021812,
+          "sha256": "32330b97ad486162fa77b75ef96d67b0da842b99fc79b8050a14ce0cc46b052d"
+        },
+        {
+          "file": "rumi_treasury.wasm",
+          "bytes": 1564640,
+          "sha256": "e9188074ae45ead743427fb5c5457ca47275de114f5e8e75cb60b93592246216"
+        },
+        {
+          "file": "rumi_cycle_sentinel.wasm",
+          "bytes": 3456792,
+          "sha256": "6b0dbb213b643063124fc79090eabc179ae70f829f3965ce6ccbdde08be836e2"
+        }
+      ],
+      "allEightEqualOriginal953Reference": true,
+      "referenceOnlyNotDeploymentArtifacts": true
+    },
+    "productionArtifactsSubstituted": false
+  },
+  "actualCheckout": {
+    "mergeCheckoutSHA": "9c2d1b2dfd73b0cabdc3b21fae1839be2fc8be1c",
+    "orderedParents": [
+      "473878c6177ce49d4508d8d01288c42960394eae",
+      "0b7a394850baf15f4d02b7100d38c8759def11be"
+    ],
+    "tree": "2cfba0da20fd6fb99324fee8371e74de4ac89442",
+    "releaseWasmWorkflowHeadCheckout": "0b7a394850baf15f4d02b7100d38c8759def11be",
+    "sourceTreeEquivalent": true,
+    "notMergedIntoMain": true
+  },
+  "allEightCiWasmBytesEqualOriginalHead": true,
+  "ciArtifactsNotProductionPayloads": true,
+  "originalPrepGreens": {
+    "native": 32,
+    "renderedSynthetic": 4,
+    "twoIndependentSourceReviews": "PASS"
+  },
+  "rootCiProofSha256": "a7a46eaf32dd880f2ec2ced159aa34c28bbdc893fc4c68b774ccf0011537d12f"
+}

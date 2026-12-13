@@ -1,0 +1,68 @@
+{
+  "pass": true,
+  "at": "2026-12-13T05:18:28.371811+00:00",
+  "scope": "Read-only cause classification; no recovery or transaction",
+  "provenCategory": "One retained ordinary liquidation request is a sufficient global collateral-claim mutation hold",
+  "metrics": {
+    "op:liquidation:in_flight": 0,
+    "op:native_xrp_absorb:count": 0,
+    "op:ordinary_absorb:count": 1,
+    "op:three_usd_absorb:count": 0,
+    "op:depositors:count": 12,
+    "op:liquidation:count": 65,
+    "op:chain_absorb:count": 0
+  },
+  "legacyQuarantineVaults": [],
+  "interestRecoveryStatus": {
+    "nextPacket": 237,
+    "packetCount": 237,
+    "liveInterestOnly": true,
+    "bootstrapHoldFlagExposed": false
+  },
+  "sourceChain": [
+    {
+      "path": "src/stability_pool/src/deposits.rs",
+      "line": 1967,
+      "finding": "claim_collateral checks pool_balance_mutation_blocked before caller lookup, balance debit, or ledger dispatch"
+    },
+    {
+      "path": "src/stability_pool/src/lib.rs",
+      "line": 58,
+      "finding": "global mutation guard includes pending pool absorbs"
+    },
+    {
+      "path": "src/stability_pool/src/state.rs",
+      "line": 2230,
+      "finding": "pending pool absorbs includes ordinary requests"
+    },
+    {
+      "path": "src/stability_pool/src/state.rs",
+      "line": 2442,
+      "finding": "ordinary count is retained map length"
+    },
+    {
+      "path": "src/stability_pool/src/lib.rs",
+      "line": 453,
+      "finding": "ordinary recovery timer remains paused by fixed liquidation policy; no unpause requested"
+    },
+    {
+      "path": "src/stability_pool/src/lib.rs",
+      "line": 1063,
+      "finding": "read-only ordinary status requires exact known 32-byte request identity; current Candid offers no ordinary inventory query"
+    }
+  ],
+  "specificOrdinaryRequestId": "UNKNOWN",
+  "specificVaultId": "UNKNOWN",
+  "specificPhase": "UNKNOWN",
+  "externalApprovalPaymentOrSettlement": "UNKNOWN",
+  "linkedToAdrian175215Case": false,
+  "newNativePayoutPreferenceSafety": "RAM guard zero and legacy quarantine empty; future-only preference change no longer shares pending ordinary balance hold; actual customer Update/Disable not submitted",
+  "claimRecoveryPerformed": false,
+  "operatorPaymentOrRetryPerformed": false,
+  "customerWalletAction": false,
+  "rawBackupStateInspectedForDiagnosis": false,
+  "allEightSnapshotsUnchangedAfterUpgrade": true,
+  "nextSafeAction": "Locate the existing exact ordinary request identity from its authorized retained operation evidence, query its saved phase, and prepare a separate source-bound recovery decision. Do not allocate a new request, retry, clear quarantine, or unpause under this release authority.",
+  "operatorPayoutAddressAllocationBurnTupleMutationPerformed": false,
+  "individualExistingTuplePreservation": "Source/test verified; individual customer rows not inspected"
+}
