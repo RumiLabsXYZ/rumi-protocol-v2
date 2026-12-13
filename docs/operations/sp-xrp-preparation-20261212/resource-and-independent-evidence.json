@@ -1,0 +1,67 @@
+{
+  "independentRootProofs": [
+    {
+      "proof": "CODY-FIRST-NATIVE-FAILURE-AND-CLOSURE.json",
+      "sha256": "fd22ee7311ea36c97e0006f87f85852f90a461f6dbc86aea12597750c2ce12e6"
+    },
+    {
+      "proof": "CODY-FOCUSED-PASS-AND-CLOSURE.json",
+      "sha256": "b0b434335f7d5ce7252f4aafe8baee61338512b686009b92d805ab41303ca313"
+    },
+    {
+      "proof": "CODY-FOUR-RENDERED-PASS-AND-CLOSURE.json",
+      "sha256": "97d2891f943c1858499567386d832e700336dbb46d3de81a66de99ab21977da0"
+    },
+    {
+      "proof": "CODY-SP-ARTIFACT-AND-CLOSURE.json",
+      "sha256": "8200d100bb23447f400ca35bea7c255bddb4a498d921f8b0fe880316adeba59a"
+    },
+    {
+      "proof": "CODY-FRONTEND-BUILD-AND-CLOSURE.json",
+      "sha256": "e4f9783b018aa463073b35d67c95fd1e5559f826386f8640cab4dd2035c12fe8"
+    },
+    {
+      "proof": "CODY-FROZEN-FRONTEND-ARTIFACT-VERIFIED.json",
+      "sha256": "f1313902f5b1fd71dbb46ada8b4c2f531370fad4435aa2c12ff0e983f82b37e2"
+    }
+  ],
+  "spBuild": {
+    "nativePhases": [
+      0,
+      0,
+      0
+    ],
+    "logSHA256": [
+      "0062c35e1be8e9073314e83fb8b22adb39d75588d64a9f8dda6b2f4f7728a7dd",
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    ],
+    "seconds": 366.6282917498611,
+    "maximumOwnedRSSBytes": 2010890240,
+    "maximumOwnedPhysicalGrowthBytes": 765161472,
+    "minimumFreeBytes": 61782724608,
+    "onlyCreatedGroupsClosed": true
+  },
+  "frontendBuild": {
+    "native": 0,
+    "buildMarkerCount": 1,
+    "seconds": 21.51543170819059,
+    "ownedRssBytes": 2546728960,
+    "ownedPhysicalGrowthBytes": 43532288,
+    "minimumObservedFreeBytes": 61736247296,
+    "logSHA256": "30716d01c3c6cc002649020b7c0b091a3d8a91fa3423726d16ba6f0e6145208a"
+  },
+  "localAllocationState": "All native, rendered, SP artifact and frontend build allocations consumed, independently reconciled and released; no producer remains",
+  "noTestReplay": "Only two previously failed native cases and four synthetic fixture cases rerun; existing30native and eligible old frontend results retained",
+  "notPerformed": [
+    "Hosted CI",
+    "PR opening",
+    "Merge",
+    "SP/backend installation",
+    "Frontend upload or activation",
+    "Snapshot export",
+    "Wallet or settlement action",
+    "Permission change",
+    "Liquidation retry or unpause"
+  ]
+}

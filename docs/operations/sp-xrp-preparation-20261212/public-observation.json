@@ -1,0 +1,55 @@
+{
+  "at": "2026-12-12T23:35:06.717Z",
+  "target": "tmhzi-dqaaa-aaaap-qrd6q-cai",
+  "anonymousReadOnlyQueries": [
+    "cycle_manager_metrics",
+    "cycles_status",
+    "get_pool_status"
+  ],
+  "certificateVerifiedMetadata": true,
+  "moduleHash": "23c3a49226c757c633246f7bbd39afe59b05e518b947078ca5c0d90220337360",
+  "metrics": [
+    {
+      "key": "op:depositors:count",
+      "value": "12",
+      "count": "12",
+      "label": [
+        "stability pool depositor records"
+      ]
+    },
+    {
+      "key": "op:liquidation:count",
+      "value": "65",
+      "count": "65",
+      "label": [
+        "cumulative stability pool liquidations"
+      ]
+    },
+    {
+      "key": "op:chain_absorb:count",
+      "value": "0",
+      "count": "0",
+      "label": [
+        "pending native-chain absorbs"
+      ]
+    }
+  ],
+  "cycles": {
+    "idle_burn_cycles_per_day": [],
+    "stable_memory_bytes": [
+      "33619968"
+    ],
+    "low_watermark": "3000000000000",
+    "balance": "3591054761152",
+    "heap_memory_bytes": [],
+    "healthy": false,
+    "freeze_threshold_secs": "2592000"
+  },
+  "poolSummary": {
+    "emergencyPaused": false,
+    "totalDepositors": "12",
+    "cumulativeLiquidations": "65"
+  },
+  "noCustomerDataOrIdentityUsed": true,
+  "mutations": 0
+}

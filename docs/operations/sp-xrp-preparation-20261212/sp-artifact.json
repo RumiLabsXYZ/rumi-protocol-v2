@@ -1,0 +1,442 @@
+{
+  "source": "f4fb4dc8e029432dee28405853c272e573c7358e",
+  "moduleSHA256": "1442a5c0d1e02b6d44b144c5696c94fab1dd4584ba6133f75e38a204e69cab94",
+  "moduleBytes": 5480751,
+  "codeSectionBytes": 5149981,
+  "candidSHA256": "46b90cfbd25c3c1760dc1cd1e2d39a272ef9af587a1f3fae9092741eddb9b3d7",
+  "publicExports": [
+    [
+      "__data_end",
+      3
+    ],
+    [
+      "__heap_base",
+      3
+    ],
+    [
+      "canister_global_timer",
+      0
+    ],
+    [
+      "canister_init",
+      0
+    ],
+    [
+      "canister_inspect_message",
+      0
+    ],
+    [
+      "canister_post_upgrade",
+      0
+    ],
+    [
+      "canister_pre_upgrade",
+      0
+    ],
+    [
+      "canister_query admin_get_three_usd_absorb_inventory_page",
+      0
+    ],
+    [
+      "canister_query check_chain_absorb_capacity",
+      0
+    ],
+    [
+      "canister_query check_pool_capacity",
+      0
+    ],
+    [
+      "canister_query cycle_manager_metrics",
+      0
+    ],
+    [
+      "canister_query cycles_status",
+      0
+    ],
+    [
+      "canister_query get_3usd_conversion_next_seq",
+      0
+    ],
+    [
+      "canister_query get_3usd_conversion_status",
+      0
+    ],
+    [
+      "canister_query get_active_3usd_conversion",
+      0
+    ],
+    [
+      "canister_query get_active_3usd_conversion_v1",
+      0
+    ],
+    [
+      "canister_query get_chain_absorb_auto_status",
+      0
+    ],
+    [
+      "canister_query get_chain_collateral_sentinel",
+      0
+    ],
+    [
+      "canister_query get_completed_chain_absorbs",
+      0
+    ],
+    [
+      "canister_query get_interest_mint_receipt_capacity",
+      0
+    ],
+    [
+      "canister_query get_interest_recovery_status",
+      0
+    ],
+    [
+      "canister_query get_legacy_ambiguous_liquidation_vaults",
+      0
+    ],
+    [
+      "canister_query get_legacy_chain_burn_compensation_page",
+      0
+    ],
+    [
+      "canister_query get_liquidation_history",
+      0
+    ],
+    [
+      "canister_query get_my_completed_collateral_claims",
+      0
+    ],
+    [
+      "canister_query get_my_completed_collateral_claims_page",
+      0
+    ],
+    [
+      "canister_query get_my_native_xrp_payouts",
+      0
+    ],
+    [
+      "canister_query get_my_pending_collateral_claims",
+      0
+    ],
+    [
+      "canister_query get_my_pending_withdrawals",
+      0
+    ],
+    [
+      "canister_query get_ordinary_liquidation_status",
+      0
+    ],
+    [
+      "canister_query get_pending_chain_absorbs",
+      0
+    ],
+    [
+      "canister_query get_pending_refunds",
+      0
+    ],
+    [
+      "canister_query get_pending_unallocated_interest_forwards",
+      0
+    ],
+    [
+      "canister_query get_pool_event_count",
+      0
+    ],
+    [
+      "canister_query get_pool_events",
+      0
+    ],
+    [
+      "canister_query get_pool_status",
+      0
+    ],
+    [
+      "canister_query get_user_position",
+      0
+    ],
+    [
+      "canister_query icrc10_supported_standards",
+      0
+    ],
+    [
+      "canister_query legacy_chain_burn_compensation_source",
+      0
+    ],
+    [
+      "canister_query list_depositor_principals",
+      0
+    ],
+    [
+      "canister_query validate_pool_state",
+      0
+    ],
+    [
+      "canister_update <ic-cdk internal> timer_executor",
+      0
+    ],
+    [
+      "canister_update ack_native_xrp_payout_settled",
+      0
+    ],
+    [
+      "canister_update admin_acknowledge_three_usd_reserve_v2_client",
+      0
+    ],
+    [
+      "canister_update admin_compensate_legacy_ambiguous_chain_burn",
+      0
+    ],
+    [
+      "canister_update admin_correct_balance",
+      0
+    ],
+    [
+      "canister_update admin_correct_collateral_gain",
+      0
+    ],
+    [
+      "canister_update admin_reconcile_legacy_chain_burn_compensation",
+      0
+    ],
+    [
+      "canister_update admin_reconcile_quarantined_legacy_chain_burn",
+      0
+    ],
+    [
+      "canister_update admin_recover_ambiguous_chain_burn",
+      0
+    ],
+    [
+      "canister_update admin_recover_ambiguous_native_xrp_burn",
+      0
+    ],
+    [
+      "canister_update admin_release_legacy_liquidation_quarantine",
+      0
+    ],
+    [
+      "canister_update cancel_3usd_conversion",
+      0
+    ],
+    [
+      "canister_update cancel_ordinary_liquidation",
+      0
+    ],
+    [
+      "canister_update claim_all_collateral",
+      0
+    ],
+    [
+      "canister_update claim_cfx",
+      0
+    ],
+    [
+      "canister_update claim_collateral",
+      0
+    ],
+    [
+      "canister_update claim_pending_refund",
+      0
+    ],
+    [
+      "canister_update confirm_unallocated_interest_forward_transfer",
+      0
+    ],
+    [
+      "canister_update continue_interest_recovery",
+      0
+    ],
+    [
+      "canister_update deposit",
+      0
+    ],
+    [
+      "canister_update deposit_as_3usd",
+      0
+    ],
+    [
+      "canister_update deposit_with_intent",
+      0
+    ],
+    [
+      "canister_update emergency_pause",
+      0
+    ],
+    [
+      "canister_update execute_liquidation",
+      0
+    ],
+    [
+      "canister_update finish_interest_recovery",
+      0
+    ],
+    [
+      "canister_update get_deposit_intent",
+      0
+    ],
+    [
+      "canister_update get_interest_recovery_packet_receipt",
+      0
+    ],
+    [
+      "canister_update get_ledger_reconciliation",
+      0
+    ],
+    [
+      "canister_update icrc21_canister_call_consent_message",
+      0
+    ],
+    [
+      "canister_update notify_liquidatable_vaults",
+      0
+    ],
+    [
+      "canister_update opt_in_cfx",
+      0
+    ],
+    [
+      "canister_update opt_in_collateral",
+      0
+    ],
+    [
+      "canister_update opt_in_native_collateral",
+      0
+    ],
+    [
+      "canister_update opt_in_native_collateral_with_tag",
+      0
+    ],
+    [
+      "canister_update opt_out_cfx",
+      0
+    ],
+    [
+      "canister_update opt_out_collateral",
+      0
+    ],
+    [
+      "canister_update quote_3usd_conversion",
+      0
+    ],
+    [
+      "canister_update receive_interest_revenue",
+      0
+    ],
+    [
+      "canister_update receive_interest_revenue_v2",
+      0
+    ],
+    [
+      "canister_update reconcile_3usd_conversion_approval_v1",
+      0
+    ],
+    [
+      "canister_update reconcile_3usd_conversion_pool_input_v1",
+      0
+    ],
+    [
+      "canister_update reconcile_3usd_conversion_pull_v1",
+      0
+    ],
+    [
+      "canister_update reconcile_3usd_conversion_refund_v1",
+      0
+    ],
+    [
+      "canister_update reconcile_3usd_conversion_revoke_v1",
+      0
+    ],
+    [
+      "canister_update reconcile_collateral_claim",
+      0
+    ],
+    [
+      "canister_update reconcile_ordinary_liquidation_approval",
+      0
+    ],
+    [
+      "canister_update reconcile_withdrawal",
+      0
+    ],
+    [
+      "canister_update recredit_failed_cfx_claim_payout",
+      0
+    ],
+    [
+      "canister_update register_cfx_collateral",
+      0
+    ],
+    [
+      "canister_update register_collateral",
+      0
+    ],
+    [
+      "canister_update register_stablecoin",
+      0
+    ],
+    [
+      "canister_update resume_3usd_conversion",
+      0
+    ],
+    [
+      "canister_update resume_operations",
+      0
+    ],
+    [
+      "canister_update retry_ordinary_liquidation",
+      0
+    ],
+    [
+      "canister_update retry_unallocated_interest_forward",
+      0
+    ],
+    [
+      "canister_update scan_chain_absorb_candidates",
+      0
+    ],
+    [
+      "canister_update set_chain_absorb_auto_config",
+      0
+    ],
+    [
+      "canister_update set_interest_treasury",
+      0
+    ],
+    [
+      "canister_update sp_absorb_chain_vault",
+      0
+    ],
+    [
+      "canister_update stage_interest_recovery",
+      0
+    ],
+    [
+      "canister_update start_3usd_conversion",
+      0
+    ],
+    [
+      "canister_update update_pool_configuration",
+      0
+    ],
+    [
+      "canister_update withdraw",
+      0
+    ],
+    [
+      "memory",
+      2
+    ]
+  ],
+  "exportsEqualInstalledArtifact": true,
+  "candidEqualInstalledArtifactAndSource": true,
+  "installedBaselineModuleSHA256": "23c3a49226c757c633246f7bbd39afe59b05e518b947078ca5c0d90220337360",
+  "liquidationPauseSourcePreserved": true,
+  "buildNativePhases": [
+    0,
+    0,
+    0
+  ],
+  "buildResultSHA256": "4db24e035e27c77a498e2fbd595068e8953a794fb4603094ebeb558b9f6d88a0",
+  "frozenCopyByteVerified": true,
+  "productionInstallationPerformed": false,
+  "actualUpgradeRehearsalPerformed": false
+}

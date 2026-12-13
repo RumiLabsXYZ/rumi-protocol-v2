@@ -1,0 +1,103 @@
+{
+  "source": "f4fb4dc8e029432dee28405853c272e573c7358e",
+  "grade": "SOURCE_TEST_BUILD_VERIFIED_PREPARATION_ONLY",
+  "files": [
+    {
+      "path": "docs/operations/sp-xrp-preparation-20261212/frontend-artifact-manifest.json",
+      "bytes": 129400,
+      "sha256": "ed5a173740db4163e0c0e33713947755c5088437678beacd7bd2f89f2953245d"
+    },
+    {
+      "path": "docs/operations/sp-xrp-preparation-20261212/frontend-baseline.json",
+      "bytes": 2857,
+      "sha256": "261e0b1b4a488a82e2a4c267d09b7d77270213212f549ac5f2fbd44604ee913c"
+    },
+    {
+      "path": "docs/operations/sp-xrp-preparation-20261212/frontend-dispatch-manifest.json",
+      "bytes": 341034,
+      "sha256": "592da6aaa85e4e55377db36bf772ee2990b9ac116284b569ff4c5e1ad5edf3bb"
+    },
+    {
+      "path": "docs/operations/sp-xrp-preparation-20261212/frontend-local-feature-bindings.json",
+      "bytes": 6886,
+      "sha256": "b59a7e865a3a77440aad788be74b1c323ebe8ec05c7a40cfba0e57d454091422"
+    },
+    {
+      "path": "docs/operations/sp-xrp-preparation-20261212/frontend-rollback-manifest.json",
+      "bytes": 1887,
+      "sha256": "f080332500f405f53a11d44c5a4e7e81e92f605893a0b419f643971fe4cba9c0"
+    },
+    {
+      "path": "docs/operations/sp-xrp-preparation-20261212/public-observation.json",
+      "bytes": 1257,
+      "sha256": "cd27d85ae091fa4d9ce8c68fc2cbd213338a6334a660692cade63f4d74400520"
+    },
+    {
+      "path": "docs/operations/sp-xrp-preparation-20261212/resource-and-independent-evidence.json",
+      "bytes": 2364,
+      "sha256": "a0d0605b09d9432288769c54850ca791be84e051cc33188d49759dd1f04fb976"
+    },
+    {
+      "path": "docs/operations/sp-xrp-preparation-20261212/rollback-entry/20cf5e08f094e79e535b015e847b5f0e8bdcd36b9f18e478b614122371124d28.bin",
+      "bytes": 769,
+      "sha256": "21117651837e978873043535abc20b4d3e3f0090c2f9d108266f8dfae846e0aa"
+    },
+    {
+      "path": "docs/operations/sp-xrp-preparation-20261212/rollback-entry/5fc6affb70636a812e51e71e1137328fa176712076a2d326c8696c0f24748453.bin",
+      "bytes": 27,
+      "sha256": "8120410bf1243bef50adb31094403fb6831e735096b6459ad5e8f41d7e4a265d"
+    },
+    {
+      "path": "docs/operations/sp-xrp-preparation-20261212/rollback-entry/cbc23978e2b8d8518939c8b55df81d386291301456a149bda62f3abbeb230f8b.bin",
+      "bytes": 4042,
+      "sha256": "8900f2a42edbbd2c4449a60436f700550f0c4259225728c5a718c5e4de797d98"
+    },
+    {
+      "path": "docs/operations/sp-xrp-preparation-20261212/rollback-entry/cc417cfe27ac56a4eeb0c7ef3c3460985a1b2c9bd8f3e4469895ace5507a9def.bin",
+      "bytes": 951,
+      "sha256": "a83ab1e84244871b6bb719c45de696a692de3ead1ffbc697e50a8d3f76de1ad0"
+    },
+    {
+      "path": "docs/operations/sp-xrp-preparation-20261212/rollback-entry/d589742ef579812e89287f61a3e03c4b34482603928ad6f2be4c5d9efb5626fb.bin",
+      "bytes": 47,
+      "sha256": "3b3ad6f247ebdaf27dd117c439cda5cd24844ecfb8f54cc3dced4f076d244a06"
+    },
+    {
+      "path": "docs/operations/sp-xrp-preparation-20261212/rollback-entry/f768928d4125737b3f45b00437bcf64fcacd01787aef52fb5f65cbf4cb7f6534.bin",
+      "bytes": 29,
+      "sha256": "34bbd577c639b099df62d88bfa650e22037152288060b29adcb60140f7887d8a"
+    },
+    {
+      "path": "docs/operations/sp-xrp-preparation-20261212/source-preservation.json",
+      "bytes": 2709,
+      "sha256": "fbee3b6814adcc5d034bb75ec92db177932328840af6e32f51ec0799265238a2"
+    },
+    {
+      "path": "docs/operations/sp-xrp-preparation-20261212/source-review.json",
+      "bytes": 1461,
+      "sha256": "be0919e118e2cd66f527a01a69d7d82bbb6c7bdbc372737dd84930b98f680a52"
+    },
+    {
+      "path": "docs/operations/sp-xrp-preparation-20261212/sp-artifact.json",
+      "bytes": 8282,
+      "sha256": "9b64f71388e3eaaef77ae0a39f70ea49a51e0b213d8d75e3f166a33d20cebf51"
+    },
+    {
+      "path": "docs/operations/sp-xrp-preparation-20261212/sp-upgrade-args.json",
+      "bytes": 571,
+      "sha256": "1d471b09f30839182370082c78db3765aa9e540f8683022eeaba82b54c2edd6f"
+    },
+    {
+      "path": "docs/operations/sp-xrp-preparation-20261212/test-evidence.json",
+      "bytes": 8116,
+      "sha256": "f06a3dfa51ec9e722a11873d0def3db123170d54333a17b38e890c18695f6a91"
+    },
+    {
+      "path": "docs/operations/sp-xrp-preparation-20261212.md",
+      "bytes": 12180,
+      "sha256": "cad466a93bc20297312596af39543ef13450012daca9afdf7af151090f146c71"
+    }
+  ],
+  "customerOutcome": "Unknown; no upgrade/update/disable/settlement performed",
+  "productionMutations": 0
+}

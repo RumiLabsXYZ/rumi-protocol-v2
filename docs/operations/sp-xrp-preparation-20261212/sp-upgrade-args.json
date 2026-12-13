@@ -1,0 +1,12 @@
+{
+  "type": "StabilityPoolInitArgs",
+  "protocol_canister_id": "tfesu-vyaaa-aaaap-qrd7a-cai",
+  "authorized_admins": [],
+  "bytes": 36,
+  "sha256": "39bb871e25c4b86ac9520d2dced77e74ee7d7013836da4eced6cce0e3e849c1f",
+  "hex": "4449444c026d686c028c95b68c0e68e8bad9c50e000101010a0000000001f088fe010100",
+  "decodeRoundtripVerified": true,
+  "semantics": "post_upgrade(_args) ignores these decoded values and loads persisted configuration; no init/reinstall or admin change is proposed",
+  "sourceReference": "src/stability_pool/src/lib.rs:209-211",
+  "notSubmitted": true
+}
