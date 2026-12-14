@@ -8,7 +8,7 @@
   import { cubicOut } from 'svelte/easing';
   import type { CandidVault } from '$lib/services/types';
   import { walletOperations, isOisyWallet, captureActionBoundContext, assertActionBoundContextCurrent } from "$lib/services/protocol/walletOperations";
-  import { manualLiquidationReview } from '$lib/services/manualLiquidationGuard';
+  import { manualLiquidationReview, holdManualLiquidation } from '$lib/services/manualLiquidationGuard';
   import { CONFIG, CANISTER_IDS } from "$lib/config";
   import { collateralStore } from '$lib/stores/collateralStore';
   import { getLiquidationCR, getMinimumCR } from '$lib/protocol';
@@ -637,6 +637,9 @@
       try { sessionCurrent?.(); } catch {
         liquidationError = 'Wallet session changed. Check the original account outcome before another liquidation. No follow-up action was made.';
         reviewHeldVaultIds = new Set([...reviewHeldVaultIds, `${actionOwner}:${vault.vault_id}`]);
+        try { holdManualLiquidation(actionOwner, vault.vault_id); } catch {
+          liquidationError += ' Browser storage could not save this hold. Keep this page open and review the original account outcome before reloading.';
+        }
         return;
       }
       const msg = error instanceof Error ? error.message : String(error);

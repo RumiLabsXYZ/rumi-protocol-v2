@@ -107,4 +107,12 @@ it('does not report success or start follow-up actions after a session changes i
   await vi.waitFor(()=>expect(target.textContent).toContain('Wallet session changed'));
   expect(target.querySelector('.msg-success')).toBeNull();expect(fx.partial).toHaveBeenCalledOnce();
   expect(liquidate().disabled).toBe(true);
+  expect(localStorage.getItem('rumi_manual_liquidation_review_v1:owner:202')).toBe('pending');
+  // The original account must remain stopped after a real component remount.
+  await unmount(component);fx.current.mockReturnValue(true);
+  component=mount(Page,{target});await ready();await amount();
+  expect((target.querySelector('.liq-input') as HTMLInputElement).disabled).toBe(true);
+  expect(liquidate().disabled).toBe(true);
+  expect(target.textContent).toContain('Previous liquidation outcome needs review');
+  expect(fx.partial).toHaveBeenCalledOnce();expect(fx.approve).not.toHaveBeenCalled();
 });
