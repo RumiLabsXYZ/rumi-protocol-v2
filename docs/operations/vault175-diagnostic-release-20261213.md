@@ -1,8 +1,8 @@
 # Vault 175 bot diagnostic — exact release proposal, December 13, 2026
 
-**Preparation is complete; execution is not authorized.** The proposed release adds one private operator lookup needed to prepare the actual vault 175 recovery. It does not settle debt or release the vault lock. No personal payment amount or destination is proven, and Rob should not send funds based on the earlier conditional coverage estimate.
+**Approved and executed.** Rob approved the exact `bb71120e` packet in original reply `01a271ff-c3e5-7432-9407-f845fcd8e98f`. The frozen bot upgrade and one private lookup completed; the bot is Running and paused. [Verified live result](vault175-diagnostic-live-result-20261213.md). Financial recovery, allowance changes, clearance and unpause remain held. No personal payment amount or destination is proven.
 
-The existing approval covered source, validation, artifact and recovery preparation. Merritt's handoff explicitly retains installation, financial, replay, clearance and unpause holds. The following is the new bounded installation/read scope for Rob's decision through Merritt.
+The sections below retain the scope and historical preconditions of the approved packet; they are not a fresh request for approval. Its original text and hash remain immutable at `bb71120e`.
 
 ## Proposed action
 

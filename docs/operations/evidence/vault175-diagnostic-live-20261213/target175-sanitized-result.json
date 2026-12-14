@@ -1,0 +1,27 @@
+{
+  "at": "2026-12-14T00:55:16.789528+00:00",
+  "targetVault": 175,
+  "diagnosticQueryCount": 1,
+  "fullResponseKeptPrivate": true,
+  "claimPresent": true,
+  "claimPhase": "SwapMayHaveStarted",
+  "claimGenerationRetained": true,
+  "savedSwapIntentCount": 1,
+  "storedReturnTuplePresent": false,
+  "storedPaymentPresent": false,
+  "storedPaymentPhase": null,
+  "storedPaymentReceiptPresent": false,
+  "publicAnchorMatches": {
+    "debtMatchesPublicRecord": true,
+    "grossCollateralMatchesPublicRecord": true,
+    "netCollateralMatchesObservedClaim": true,
+    "oneSavedIntentMatchesPublicSwap": true
+  },
+  "exactOriginalIdentityNowRetainedPrivately": true,
+  "verifiedNetShortfall": null,
+  "paymentInstructionAvailable": false,
+  "financialActionPerformed": false,
+  "accountingOrVaultLockCleared": false,
+  "remainingNeed": "Reconcile the original ambiguous swap and close its future-debit permission path before any return/cancel or claim-bound funded-payment proposal. No recorded bot payment is not proof of insolvency or a personal obligation.",
+  "privateRawResponseSHA256": "106719a0981a3e485f9c4e9b213acde4ec9672b4077ad2242b22d5f45fecb959"
+}

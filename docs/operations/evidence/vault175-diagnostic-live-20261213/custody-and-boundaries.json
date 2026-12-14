@@ -1,0 +1,17 @@
+{
+  "fullResponsePublic": false,
+  "privateRawResponseSHA256": "106719a0981a3e485f9c4e9b213acde4ec9672b4077ad2242b22d5f45fecb959",
+  "privateDecodedResponseSHA256": "8856aec91d72fa2bb0894e8602bfdac1bca5b8ecedffa34fb738bd5f17271d16",
+  "executionAuthorityReceiptSHA256": "6429cec1cdf5c1915af3754ff47fbeaf32b00c4fe38d21addac3b8ce87dfa6a7",
+  "approvedPrivateCommandManifestSHA256": "46ee0f6d310dceba10f18575797105b3a0e0e9517496020c8fd752b2ac4ca074",
+  "privateResponseContainsOriginalClaimAndSwapIdentity": true,
+  "privateSnapshotIdWithheld": true,
+  "privateGenerationMemosMinOutAndPrebalanceWithheld": true,
+  "collectionEndpointReads": 0,
+  "priorDenied215HandoffUsedOrRelayed": false,
+  "localCorrections": [
+    "Principal JSON wrapper normalized from saved responses only, without repeating preflight queries.",
+    "Snapshot response field snapshot_id reconciled from saved create/list replies. Missing gate stopped local upgrade driver before any install dispatch; one subsequent actual install only."
+  ],
+  "newProducerOrTestCampaign": false
+}

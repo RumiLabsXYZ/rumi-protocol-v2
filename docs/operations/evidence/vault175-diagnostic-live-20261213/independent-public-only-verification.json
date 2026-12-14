@@ -1,0 +1,22 @@
+{
+  "pass": true,
+  "at": "2026-12-14T00:57:59.778Z",
+  "target": "nygob-3qaaa-aaaap-qttcq-cai",
+  "host": "https://icp-api.io",
+  "moduleHash": "2041657c769a5db1c2baee6e969ab0f568a96d987bdabae55c72dd90b8789f57",
+  "moduleIdentity": "MATCHES_FROZEN_GZIP_SUBMISSION",
+  "candidSHA256": "7842cb0d79006662912bff28ed3ec2281ab7e9b0bad20d41e6ad6728fbc88ef8",
+  "processingPaused": true,
+  "certifiedMetadataVerifiedByMainnetAgent": true,
+  "anonymous": true,
+  "logicalPublicPauseQueries": 1,
+  "metadataPaths": [
+    "module_hash",
+    "candid"
+  ],
+  "privateDiagnosticQueries": 0,
+  "collectionQueries": 0,
+  "privateTargetResponseFilesRead": false,
+  "mutations": 0,
+  "scope": "Only public certified module/Candid and one public pause query; Running management status and private lookup results are not independently checked here"
+}

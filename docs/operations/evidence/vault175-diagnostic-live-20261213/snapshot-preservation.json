@@ -1,0 +1,12 @@
+{
+  "pass": true,
+  "at": "2026-12-14T00:51:55.155410+00:00",
+  "originalHumanReply": "01a271ff-c3e5-7432-9407-f845fcd8e98f",
+  "oldSnapshotsPreserved": 5,
+  "newSnapshotCount": 1,
+  "totalSnapshots": 6,
+  "newSnapshotIdSHA256": "f624f5e5cf0362450b0b2c1c66b712023308eb48a352022622feddd0709929d3",
+  "snapshotContentsExported": false,
+  "snapshotReplacedOrDeleted": false,
+  "localAdapterCorrection": "Snapshot create/list use snapshot_id. Corrected saved-response parser; no snapshot retry. Install gate failed locally before attempt marker/CLI dispatch; no upgrade attempt yet."
+}

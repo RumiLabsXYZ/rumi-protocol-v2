@@ -1,0 +1,9 @@
+{
+  "at": "2026-12-14T00:53:07.370Z",
+  "mainnetRootVerified": true,
+  "timeVerificationEnabled": true,
+  "moduleHash": "2041657c769a5db1c2baee6e969ab0f568a96d987bdabae55c72dd90b8789f57",
+  "candidSHA256": "7842cb0d79006662912bff28ed3ec2281ab7e9b0bad20d41e6ad6728fbc88ef8",
+  "certificateSHA256": "2e8ea2fbc58a82ac3362d84071b83fa89b65b972d986907ddbbf01cfaf347e11",
+  "pass": true
+}
