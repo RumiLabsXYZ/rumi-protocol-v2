@@ -185,6 +185,12 @@ export interface CycleManagerMetric {
   'count' : bigint,
   'label' : [] | [string],
 }
+export type FencePhase = { 'ReceiptObserved' : null } |
+  { 'AllowanceZeroObserved' : null } |
+  { 'Dispatched' : null } |
+  { 'Ambiguous' : null } |
+  { 'Rejected' : null } |
+  { 'Preparing' : null };
 export interface LiquidatableVaultInfo {
   'collateral_amount' : bigint,
   'recommended_liquidation_amount' : bigint,
@@ -243,11 +249,13 @@ export interface ReserveAllocation {
 }
 export type Result = { 'Ok' : null } |
   { 'Err' : string };
-export type Result_1 = { 'Ok' : BotTreasuryIntentView } |
+export type Result_1 = { 'Ok' : Vault175PoolFence } |
   { 'Err' : string };
-export type Result_2 = { 'Ok' : SwapResult } |
+export type Result_2 = { 'Ok' : BotTreasuryIntentView } |
   { 'Err' : string };
-export type Result_3 = { 'Ok' : Vault175RecoveryDiagnostic } |
+export type Result_3 = { 'Ok' : SwapResult } |
+  { 'Err' : string };
+export type Result_4 = { 'Ok' : Vault175RecoveryDiagnostic } |
   { 'Err' : string };
 export interface SwapResult {
   'ckusdc_received_e6' : bigint,
@@ -288,6 +296,18 @@ export type Vault158RecoveryStatus = { 'PaymentConfirmed' : null } |
   { 'TreasurySettled' : null } |
   { 'PaymentPrepared' : null } |
   { 'EvidencePrepared' : null };
+export interface Vault175PoolFence {
+  'last_error' : [] | [string],
+  'block_index' : [] | [bigint],
+  'memo' : Uint8Array | number[],
+  'pool' : Principal,
+  'fee_e8s' : bigint,
+  'ledger' : Principal,
+  'claim_digest' : Uint8Array | number[],
+  'phase' : FencePhase,
+  'created_at_time' : bigint,
+  'expected_allowance' : [] | [bigint],
+}
 export interface Vault175RecoveryDiagnostic {
   'claim' : [] | [BotClaimJournal],
   'vault_id' : bigint,
@@ -302,6 +322,7 @@ export interface _SERVICE {
   >,
   'admin_execute_vault158_recovery' : ActorMethod<[], Result>,
   'admin_execute_vault202_recovery' : ActorMethod<[], Result>,
+  'admin_fence_vault175_pool' : ActorMethod<[], Result_1>,
   'admin_prepare_vault158_recovery' : ActorMethod<[], Result>,
   'admin_reconcile_payment_block' : ActorMethod<[bigint, bigint], Result>,
   'admin_reconcile_return_block' : ActorMethod<[bigint, bigint], Result>,
@@ -313,13 +334,13 @@ export interface _SERVICE {
   'admin_refresh_fees' : ActorMethod<[], [bigint, bigint]>,
   'admin_reissue_expired_treasury_intent' : ActorMethod<
     [BotTreasuryReissueRequest],
-    Result_1
+    Result_2
   >,
   'admin_resolve_pool_ordering' : ActorMethod<[], undefined>,
   'admin_retry_stuck_claim' : ActorMethod<[bigint], undefined>,
   'admin_set_operator_reserve_enabled' : ActorMethod<[boolean], Result>,
   'admin_sweep_ckusdc' : ActorMethod<[Principal, [] | [bigint]], undefined>,
-  'admin_test_swap' : ActorMethod<[bigint], Result_2>,
+  'admin_test_swap' : ActorMethod<[bigint], Result_3>,
   'cycle_manager_metrics' : ActorMethod<[], Array<CycleManagerMetric>>,
   'cycles_status' : ActorMethod<[], CycleManagerCyclesStatus>,
   'get_admin_event_count' : ActorMethod<[], bigint>,
@@ -346,7 +367,7 @@ export interface _SERVICE {
   'get_recovery_config' : ActorMethod<[], [] | [BotRecoveryConfigView]>,
   'get_stuck_liquidations' : ActorMethod<[], Array<LiquidationRecordVersioned>>,
   'get_vault158_recovery' : ActorMethod<[], [] | [Vault158RecoveryEvidence]>,
-  'get_vault175_recovery_diagnostic' : ActorMethod<[], Result_3>,
+  'get_vault175_recovery_diagnostic' : ActorMethod<[], Result_4>,
   'notify_liquidatable_vaults' : ActorMethod<
     [Array<LiquidatableVaultInfo>],
     undefined

@@ -191,6 +191,14 @@ type CycleManagerMetric = record {
   count : nat64;
   label : opt text;
 };
+type FencePhase = variant {
+  ReceiptObserved;
+  AllowanceZeroObserved;
+  Dispatched;
+  Ambiguous;
+  Rejected;
+  Preparing;
+};
 type LiquidatableVaultInfo = record {
   collateral_amount : nat64;
   recommended_liquidation_amount : nat64;
@@ -250,9 +258,10 @@ type ReserveAllocation = record {
   payment_created_at_time : nat64;
 };
 type Result = variant { Ok; Err : text };
-type Result_1 = variant { Ok : BotTreasuryIntentView; Err : text };
-type Result_2 = variant { Ok : SwapResult; Err : text };
-type Result_3 = variant { Ok : Vault175RecoveryDiagnostic; Err : text };
+type Result_1 = variant { Ok : Vault175PoolFence; Err : text };
+type Result_2 = variant { Ok : BotTreasuryIntentView; Err : text };
+type Result_3 = variant { Ok : SwapResult; Err : text };
+type Result_4 = variant { Ok : Vault175RecoveryDiagnostic; Err : text };
 type SwapResult = record {
   ckusdc_received_e6 : nat64;
   effective_price_e8s : nat64;
@@ -294,6 +303,18 @@ type Vault158RecoveryStatus = variant {
   PaymentPrepared;
   EvidencePrepared;
 };
+type Vault175PoolFence = record {
+  last_error : opt text;
+  block_index : opt nat;
+  memo : blob;
+  pool : principal;
+  fee_e8s : nat64;
+  ledger : principal;
+  claim_digest : blob;
+  phase : FencePhase;
+  created_at_time : nat64;
+  expected_allowance : opt nat;
+};
 type Vault175RecoveryDiagnostic = record {
   claim : opt BotClaimJournal;
   vault_id : nat64;
@@ -315,6 +336,8 @@ service : (BotInitArgs) -> {
   // Continue only the receipt-pinned202/generation3 payment and its treasury
   // residual. The existing worker stays paused; unknown outcomes remain held.
   admin_execute_vault202_recovery : () -> (Result);
+  // Bounded first recovery step. No caller-selected target, amount or fee.
+  admin_fence_vault175_pool : () -> (Result_1);
   // Verify and durably retain vault 158's already-observed swap receipts. This
   // performs read-only ledger calls and does not authorize a payment.
   admin_prepare_vault158_recovery : () -> (Result);
@@ -341,7 +364,7 @@ service : (BotInitArgs) -> {
   // The operator acknowledgement is exact-tuple bound and is durably archived;
   // dispatch remains the responsibility of the normal paused-aware worker.
   admin_reissue_expired_treasury_intent : (BotTreasuryReissueRequest) -> (
-      Result_1,
+      Result_2,
     );
   // One-time: fetch pool metadata to determine if ICP is token0 or token1.
   admin_resolve_pool_ordering : () -> ();
@@ -360,7 +383,7 @@ service : (BotInitArgs) -> {
   // 
   // The resulting ckUSDC stays in the bot canister; retrieve via
   // `admin_sweep_ckusdc`.
-  admin_test_swap : (nat64) -> (Result_2);
+  admin_test_swap : (nat64) -> (Result_3);
   cycle_manager_metrics : () -> (vec CycleManagerMetric) query;
   cycles_status : () -> (CycleManagerCyclesStatus) query;
   get_admin_event_count : () -> (nat64) query;
@@ -389,7 +412,7 @@ service : (BotInitArgs) -> {
   get_vault158_recovery : () -> (opt Vault158RecoveryEvidence) query;
   // Read only vault 175's exact saved claim/payment identity. No caller-supplied
   // ID, collection scan, external call or state change. Admin-only private data.
-  get_vault175_recovery_diagnostic : () -> (Result_3) query;
+  get_vault175_recovery_diagnostic : () -> (Result_4) query;
   notify_liquidatable_vaults : (vec LiquidatableVaultInfo) -> ();
   set_config : (BotConfig) -> ();
   // Pause/resume the timer-driven liquidation worker. Pausing is refused while

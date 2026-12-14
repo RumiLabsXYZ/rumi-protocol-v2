@@ -16,8 +16,8 @@ use sha2::{Digest, Sha256};
 
 const FEE: u64 = 10_000;
 const CLAIM_DIGEST: [u8; 32] = [
-    0x87, 0xf2, 0xbf, 0x41, 0xd9, 0x7e, 0xad, 0xc6, 0xb5, 0x83, 0xf4, 0xd3, 0xd9, 0x64, 0x55, 0x60,
-    0x38, 0x18, 0xa7, 0xa2, 0x39, 0x9b, 0x7a, 0x75, 0x48, 0x92, 0xf3, 0xb2, 0xbf, 0xf0, 0x79, 0x29,
+    0x9f, 0x54, 0x2a, 0x5b, 0xdc, 0x06, 0x62, 0xd2, 0x3f, 0xed, 0x53, 0x2a, 0x8a, 0x4a, 0xde, 0x8f,
+    0xc0, 0xe7, 0xdb, 0xc3, 0x51, 0x8e, 0xc7, 0x7b, 0x64, 0x2e, 0x3a, 0x94, 0x2d, 0x93, 0xe1, 0xe8,
 ];
 
 #[derive(CandidType, Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -48,11 +48,60 @@ pub fn blocks_pool_reapproval_or_unpause(fence: Option<&Vault175PoolFence>) -> b
     fence.is_some()
 }
 
+// Explicit domain, lengths and field order; Candid type-table layout is not
+// a canonical fingerprint. Phase and empty return fields are checked separately.
 fn digest(claim: &BotClaimJournal) -> Result<Vec<u8>, String> {
-    candid::encode_one(claim)
-        .map(|b| Sha256::digest(b).to_vec())
-        .map_err(|e| format!("claim fingerprint encoding failed: {e}"))
+    fn bytes(h: &mut Sha256, value: &[u8]) {
+        h.update((value.len() as u64).to_be_bytes());
+        h.update(value);
+    }
+    let mut h = Sha256::new();
+    h.update(b"RUMI-V175-FENCE-CLAIM-V1");
+    for value in [
+        claim.vault_id,
+        claim.claim_generation,
+        claim.debt_covered_e8s,
+        claim.collateral_amount_e8s,
+        claim.collateral_price_e8s,
+    ] {
+        h.update(value.to_be_bytes());
+    }
+    for value in [
+        claim.collateral_received_amount_e8s,
+        claim.collateral_outbound_fee_e8s,
+    ] {
+        h.update([u8::from(value.is_some())]);
+        if let Some(value) = value {
+            h.update(value.to_be_bytes());
+        }
+    }
+    bytes(&mut h, &claim.payment_memo);
+    bytes(&mut h, &claim.collateral_return_memo);
+    h.update((claim.swap_intents.len() as u64).to_be_bytes());
+    for i in &claim.swap_intents {
+        for principal in [
+            i.pool_principal,
+            i.input_ledger_principal,
+            i.output_ledger_principal,
+        ] {
+            bytes(&mut h, principal.to_text().as_bytes());
+        }
+        for value in [
+            i.amount_in_e8s,
+            i.amount_out_minimum_e6,
+            i.input_fee_e8s,
+            i.output_fee_e6,
+            i.created_at_time,
+            i.pre_swap_ckusdc_balance_e6,
+        ] {
+            h.update(value.to_be_bytes());
+        }
+        h.update(i.attempt_ordinal.to_be_bytes());
+        h.update([u8::from(i.zero_for_one)]);
+    }
+    Ok(h.finalize().to_vec())
 }
+
 fn p(text: &str) -> Principal {
     Principal::from_text(text).expect("constant principal")
 }
@@ -310,6 +359,14 @@ mod tests {
     fn vault175_fence_binds_exact_private_identity_and_paused_obligations() {
         let mut s = fixture();
         let d = digest(&s.pending_claims[&175]).unwrap();
+        assert_eq!(
+            d,
+            vec![
+                0x0a, 0x8e, 0xf4, 0xe6, 0x16, 0x23, 0x74, 0xed, 0x8b, 0x45, 0x86, 0xa4, 0x30, 0x93,
+                0xee, 0x43, 0x32, 0x3c, 0xe3, 0x76, 0x3f, 0xcd, 0xae, 0x63, 0x2b, 0x6f, 0x32, 0x65,
+                0x26, 0x25, 0xb1, 0xd1
+            ]
+        ); // Independent Python byte-format vector, synthetic values only.
         assert!(validate(&s, &d, bot()).is_ok());
         s.processing_paused = false;
         assert!(validate(&s, &d, bot()).is_err());

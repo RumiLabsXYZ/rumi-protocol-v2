@@ -22,6 +22,27 @@ export const idlFactory = ({ IDL }) => {
     'protected_balance_e6' : IDL.Nat64,
     'budget_e6' : IDL.Nat64,
   });
+  const FencePhase = IDL.Variant({
+    'ReceiptObserved' : IDL.Null,
+    'AllowanceZeroObserved' : IDL.Null,
+    'Dispatched' : IDL.Null,
+    'Ambiguous' : IDL.Null,
+    'Rejected' : IDL.Null,
+    'Preparing' : IDL.Null,
+  });
+  const Vault175PoolFence = IDL.Record({
+    'last_error' : IDL.Opt(IDL.Text),
+    'block_index' : IDL.Opt(IDL.Nat),
+    'memo' : IDL.Vec(IDL.Nat8),
+    'pool' : IDL.Principal,
+    'fee_e8s' : IDL.Nat64,
+    'ledger' : IDL.Principal,
+    'claim_digest' : IDL.Vec(IDL.Nat8),
+    'phase' : FencePhase,
+    'created_at_time' : IDL.Nat64,
+    'expected_allowance' : IDL.Opt(IDL.Nat),
+  });
+  const Result_1 = IDL.Variant({ 'Ok' : Vault175PoolFence, 'Err' : IDL.Text });
   const BotTreasuryReissueRequest = IDL.Record({
     'gross_amount_e8s' : IDL.Nat64,
     'expected_attempt_generation' : IDL.Nat32,
@@ -68,7 +89,7 @@ export const idlFactory = ({ IDL }) => {
     'record_id' : IDL.Nat64,
     'sender_principal' : IDL.Principal,
   });
-  const Result_1 = IDL.Variant({
+  const Result_2 = IDL.Variant({
     'Ok' : BotTreasuryIntentView,
     'Err' : IDL.Text,
   });
@@ -76,7 +97,7 @@ export const idlFactory = ({ IDL }) => {
     'ckusdc_received_e6' : IDL.Nat64,
     'effective_price_e8s' : IDL.Nat64,
   });
-  const Result_2 = IDL.Variant({ 'Ok' : SwapResult, 'Err' : IDL.Text });
+  const Result_3 = IDL.Variant({ 'Ok' : SwapResult, 'Err' : IDL.Text });
   const CycleManagerMetric = IDL.Record({
     'key' : IDL.Text,
     'value' : IDL.Nat,
@@ -296,7 +317,7 @@ export const idlFactory = ({ IDL }) => {
     'vault_id' : IDL.Nat64,
     'payment' : IDL.Opt(BotPaymentJournal),
   });
-  const Result_3 = IDL.Variant({
+  const Result_4 = IDL.Variant({
     'Ok' : Vault175RecoveryDiagnostic,
     'Err' : IDL.Text,
   });
@@ -322,6 +343,7 @@ export const idlFactory = ({ IDL }) => {
       ),
     'admin_execute_vault158_recovery' : IDL.Func([], [Result], []),
     'admin_execute_vault202_recovery' : IDL.Func([], [Result], []),
+    'admin_fence_vault175_pool' : IDL.Func([], [Result_1], []),
     'admin_prepare_vault158_recovery' : IDL.Func([], [Result], []),
     'admin_reconcile_payment_block' : IDL.Func(
         [IDL.Nat64, IDL.Nat64],
@@ -346,7 +368,7 @@ export const idlFactory = ({ IDL }) => {
     'admin_refresh_fees' : IDL.Func([], [IDL.Nat64, IDL.Nat64], []),
     'admin_reissue_expired_treasury_intent' : IDL.Func(
         [BotTreasuryReissueRequest],
-        [Result_1],
+        [Result_2],
         [],
       ),
     'admin_resolve_pool_ordering' : IDL.Func([], [], []),
@@ -357,7 +379,7 @@ export const idlFactory = ({ IDL }) => {
         [],
         [],
       ),
-    'admin_test_swap' : IDL.Func([IDL.Nat64], [Result_2], []),
+    'admin_test_swap' : IDL.Func([IDL.Nat64], [Result_3], []),
     'cycle_manager_metrics' : IDL.Func(
         [],
         [IDL.Vec(CycleManagerMetric)],
@@ -423,7 +445,7 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Opt(Vault158RecoveryEvidence)],
         ['query'],
       ),
-    'get_vault175_recovery_diagnostic' : IDL.Func([], [Result_3], ['query']),
+    'get_vault175_recovery_diagnostic' : IDL.Func([], [Result_4], ['query']),
     'notify_liquidatable_vaults' : IDL.Func(
         [IDL.Vec(LiquidatableVaultInfo)],
         [],
