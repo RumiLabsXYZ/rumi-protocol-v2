@@ -1581,6 +1581,14 @@ impl StabilityPoolState {
 
     // ─── Collateral Registry ───
 
+    /// Keep the ledger metadata for historical payouts. Never rewrite deposit
+    /// preferences or receipts used to settle already accepted liquidations.
+    pub fn retire_ckdoge(&mut self) {
+        if let Some(info) = self.collateral_registry.get_mut(&ckdoge_collateral()) {
+            info.status = CollateralStatus::Deprecated;
+        }
+    }
+
     pub fn register_collateral(&mut self, info: CollateralInfo) {
         self.collateral_registry.insert(info.ledger_id, info);
     }
@@ -3998,6 +4006,13 @@ impl StabilityPoolState {
 
     // ─── Effective Pool Computation ───
 
+    /// Fresh capacity must exclude retired ledgers, even for a zero-sized query.
+    /// Recovery of pending liquidations still uses the original participant set.
+    pub fn has_pool_capacity(&self, collateral_type: &Principal, debt_amount_e8s: u64) -> bool {
+        *collateral_type != ckdoge_collateral()
+            && self.effective_pool_for_collateral(collateral_type) >= debt_amount_e8s
+    }
+
     /// Compute total opted-in stablecoin value (e8s) for a given collateral type.
     pub fn effective_pool_for_collateral(&self, collateral_type: &Principal) -> u64 {
         let vps = self.virtual_prices();
@@ -5404,6 +5419,7 @@ impl StabilityPoolState {
     fn eligible_icusd_per_collateral(&self) -> Vec<(Principal, u64)> {
         self.collateral_registry
             .keys()
+            .filter(|ct| **ct != ckdoge_collateral())
             .map(|ct| {
                 let eligible: u64 = self
                     .deposits
@@ -5422,6 +5438,7 @@ impl StabilityPoolState {
         let virtual_prices = self.virtual_prices();
         self.collateral_registry
             .keys()
+            .filter(|ct| **ct != ckdoge_collateral())
             .map(|ct| {
                 let eligible: u64 = self
                     .deposits
@@ -5443,7 +5460,8 @@ impl StabilityPoolState {
             eligible_interest_collateral: Some(
                 self.collateral_registry
                     .keys()
-                    .filter(|collateral| self.position_opted_in_for(pos, collateral))
+                    .filter(|collateral| **collateral != ckdoge_collateral()
+                        && self.position_opted_in_for(pos, collateral))
                     .copied()
                     .collect(),
             ),
@@ -7263,7 +7281,7 @@ mod tests {
     }
 
     #[test]
-    fn legacy_ckdoge_participant_can_exit_but_cannot_reenter() {
+    fn retired_ckdoge_keeps_legacy_claims_without_advertising_capacity() {
         let mut state = test_state();
         add_deposit_direct(&mut state, user_a(), icusd_ledger(), 10_00000000);
         let ckdoge = crate::types::ckdoge_collateral();
@@ -7274,7 +7292,26 @@ mod tests {
             .unwrap()
             .opted_out_collateral
             .remove(&ckdoge);
+        state.register_collateral(CollateralInfo {
+            ledger_id: ckdoge,
+            symbol: "ckDOGE".into(),
+            decimals: 8,
+            status: CollateralStatus::Active,
+        });
+        state.deposits.get_mut(&user_a()).unwrap().collateral_gains.insert(ckdoge, 123);
+        state.retire_ckdoge();
+        state.retire_ckdoge();
+        assert_eq!(state.collateral_registry[&ckdoge].status, CollateralStatus::Deprecated);
+        assert!(!state.has_pool_capacity(&ckdoge, 0));
+        assert!(!state.has_pool_capacity(&ckdoge, 1));
+        assert!(state.has_pool_capacity(&icp_ledger(), 10_00000000));
         assert_eq!(state.effective_pool_for_collateral(&ckdoge), 10_00000000);
+        let status = state.get_pool_status();
+        assert!(!status.eligible_icusd_per_collateral.iter().any(|(id, _)| *id == ckdoge));
+        assert!(!status.eligible_usd_per_collateral.unwrap().iter().any(|(id, _)| *id == ckdoge));
+        let position = state.get_user_position(&user_a()).unwrap();
+        assert!(!position.eligible_interest_collateral.unwrap().contains(&ckdoge));
+        assert_eq!(state.get_claimable_icrc_collateral_gains(&user_a())[&ckdoge], 123);
 
         state.opt_out_collateral(&user_a(), ckdoge).unwrap();
         assert_eq!(state.effective_pool_for_collateral(&ckdoge), 0);

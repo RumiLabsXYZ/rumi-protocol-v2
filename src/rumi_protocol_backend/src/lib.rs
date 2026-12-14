@@ -3329,6 +3329,19 @@ fn note_pending_payout_failure(
     }
 }
 
+fn pending_gross_fee(gross: u64, net: u64, pinned: bool) -> Result<Option<u64>, ()> {
+    if !pinned { return Ok(None); }
+    gross.checked_sub(net).filter(|_| net > 0).map(Some).ok_or(())
+}
+
+#[test]
+fn owner_withdrawal_queue_preserves_legacy_tuple_and_pins_new_fees() {
+    assert_eq!(pending_gross_fee(100, 98, false), Ok(None));
+    assert_eq!(pending_gross_fee(100, 98, true), Ok(Some(2)));
+    assert_eq!(pending_gross_fee(100, 101, true), Err(()));
+    assert_eq!(pending_gross_fee(100, 0, true), Err(()));
+}
+
 fn pending_payout_is_dispatchable(transfer: &crate::state::PendingMarginTransfer) -> bool {
     !transfer.held_for_manual_retry
         && !transfer.reconciliation_required
@@ -3351,6 +3364,14 @@ pub async fn process_one_pending_payout(operation_id: u128) {
             return None;
         };
         if !pending_payout_is_dispatchable(&transfer) {
+            return None;
+        }
+        if pending_gross_fee(transfer.margin.to_u64(), transfer.transfer_amount_raw.unwrap_or_default(),
+            transfer.bind_gross_fee).is_err() {
+            s.mutate_pending_payout(operation_id, |row| {
+                row.held_for_manual_retry = true;
+                row.reconciliation_required = true;
+            });
             return None;
         }
         if let Some(key) = s.three_usd_reserve_payout_operation_keys.get(&operation_id) {
@@ -3415,7 +3436,8 @@ pub async fn process_one_pending_payout(operation_id: u128) {
     });
     let result = crate::management::transfer_collateral_with_nonce_and_fee_status(
         amount,
-        reserve_fee_arg.flatten(),
+        reserve_fee_arg.unwrap_or_else(|| pending_gross_fee(transfer.margin.to_u64(), amount, transfer.bind_gross_fee)
+            .expect("validated gross payout budget")),
         transfer.owner,
         ledger,
         transfer.op_nonce,
@@ -3920,7 +3942,7 @@ mod three_usd_reserve_candidate_recovery_tests {
             in_flight: false,
             too_old_confirmed: false,
             history_start_index: None,
-            rearm_schema_version: 1,
+            bind_gross_fee: false, rearm_schema_version: 1,
             history_scan: None,
             history_candidate_seen: false,
             no_effect_proof: None,

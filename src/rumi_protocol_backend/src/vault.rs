@@ -5,7 +5,7 @@ use crate::guard::{GuardPrincipal, VaultLiquidationGuard};
 use crate::logs::INFO;
 use crate::management;
 use crate::management::{
-    transfer_collateral, transfer_collateral_from, transfer_icusd_from, transfer_stable_from,
+    transfer_collateral_from, transfer_icusd_from, transfer_stable_from,
 };
 use crate::numeric::{Ratio, UsdIcp, ICP, ICUSD};
 use crate::state::{
@@ -3112,10 +3112,10 @@ pub async fn open_vault(
                             .unwrap_or(10_000)
                     });
                     if collateral_amount_raw > ledger_fee {
-                        match transfer_collateral(
-                            collateral_amount_raw - ledger_fee,
+                        match management::transfer_collateral_with_nonce_and_fee_status(
+                            collateral_amount_raw - ledger_fee, Some(ledger_fee),
                             caller,
-                            config_ledger,
+                            config_ledger, mutate_state(|s| s.next_op_nonce()),
                         )
                         .await
                         {
@@ -3496,7 +3496,7 @@ pub async fn add_margin_to_vault_v2(args: AddMarginV2Args) -> Result<u64, Protoc
                 owner: caller, margin: ICP::new(args.amount), collateral_type, retry_count: 0, op_nonce: nonce,
                 ledger: Some(journal.ledger), transfer_amount_raw: None, held_for_manual_retry: true,
                 reconciliation_required: true, in_flight: false, too_old_confirmed: false,
-                history_start_index: None, rearm_schema_version: 0, history_scan: None,
+                history_start_index: None, bind_gross_fee: false, rearm_schema_version: 0, history_scan: None,
                 history_candidate_seen: false, no_effect_proof: None, history_log_length: None,
                 history_cursor: 0, min_net_collateral_raw: None,
             })
@@ -4258,7 +4258,7 @@ pub(crate) fn queue_collateral_payout_linked_with_receipt_and_fee(
                 in_flight: false,
                 too_old_confirmed: false,
                 history_start_index: None,
-                rearm_schema_version: 0,
+                bind_gross_fee: false, rearm_schema_version: 0,
                 history_scan: None,
                 history_candidate_seen: false,
                 no_effect_proof: None,
@@ -11361,6 +11361,178 @@ mod close_vault_request_guard_tests {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum OwnerExit { Full, Partial, Close }
+
+/// Amounts use the ledger's native integer precision, including 18-decimal tokens.
+/// The nonce determines the exact memo and created_at_time. Both accounts are default.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OwnerWithdrawal {
+    pub vault_id: u64,
+    pub nonce: u128,
+    pub owner: Principal,
+    pub ledger: Principal,
+    pub gross: u64,
+    pub fee: u64,
+    pub net: u64,
+    pub exit: OwnerExit,
+}
+
+#[cfg(test)]
+mod owner_withdrawal_tests {
+    use super::*;
+    use management::DurableTransferError::*;
+    use icrc_ledger_types::icrc1::transfer::TransferError;
+
+    #[test]
+    fn owner_withdrawal_native_units_and_fee_changes() {
+        for (gross, fee) in [(1_000_000, 10), (100_000_000, 1_000_000),
+            (1_000_000_000, 5_000), (1_000_000_000_000_000_000, 2_000_000_000_000)] {
+            assert_eq!(withdrawal_net(gross, fee).unwrap() + fee, gross);
+            assert_eq!(withdrawal_net(gross, fee / 2).unwrap() + fee / 2, gross);
+            assert!(withdrawal_net(fee, fee).is_err());
+            assert!(withdrawal_net(fee - 1, fee).is_err());
+        }
+    }
+
+    #[test]
+    fn owner_withdrawal_failed_ambiguous_and_success() {
+        let mut state = State::default();
+        let row = OwnerWithdrawal { vault_id: 203, owner: Principal::from_slice(&[1]),
+            ledger: Principal::from_slice(&[2]), gross: 100_000_000, net: 99_000_000,
+            fee: 1_000_000, nonce: 1u128 << 100, exit: OwnerExit::Close };
+        for err in [TransferError::BadFee { expected_fee: 2_000_000u64.into() },
+            TransferError::InsufficientFunds { balance: 99_000_000u64.into() }] {
+            state.owner_withdrawals.insert(203, row.clone());
+            assert!(finish_owner_withdrawal(&mut state, &row, Err(LedgerNoEffect(err))).is_err());
+            assert!(!state.has_unresolved_sp_liquidation_for_vault(203));
+        }
+        state.owner_withdrawals.insert(203, row.clone());
+        for err in [AmbiguousCall { code: 5, message: "lost callback".into() },
+            AmbiguousResponse("unrepresentable block".into())] {
+            assert!(finish_owner_withdrawal(&mut state, &row, Err(err)).is_err());
+            assert_eq!(state.owner_withdrawals[&203], row);
+            assert!(state.has_unresolved_sp_liquidation_for_vault(203));
+        }
+        assert_eq!(finish_owner_withdrawal(&mut state, &row, Ok(186)).unwrap(), 186);
+        assert!(finish_owner_withdrawal(&mut state, &row, Ok(186)).is_err());
+    }
+}
+
+fn withdrawal_net(gross: u64, fee: u64) -> Result<u64, ProtocolError> {
+    gross.checked_sub(fee).filter(|n| *n > 0).ok_or_else(||
+        ProtocolError::GenericError("Withdrawal must exceed the ledger fee".into()))
+}
+
+fn finish_owner_withdrawal(
+    state: &mut State,
+    row: &OwnerWithdrawal,
+    result: Result<u64, management::DurableTransferError>,
+) -> Result<u64, ProtocolError> {
+    use management::DurableTransferError;
+    let id = row.vault_id;
+    if state.owner_withdrawals.get(&id) != Some(row) {
+        return Err(ProtocolError::TemporarilyUnavailable("Withdrawal journal changed".into()));
+    }
+    let settled = match result {
+        Ok(block) => Ok(block),
+        // No redispatch is allowed. Only a typed failure of this first attempt
+        // can release the reservation without a settlement block.
+        Err(DurableTransferError::LedgerNoEffect(error)) => Err(ProtocolError::TransferError(error)),
+        Err(_) => return Err(ProtocolError::TemporarilyUnavailable(format!(
+            "Withdrawal {} has an unknown outcome. Do not retry until reconciled.", row.nonce))),
+    };
+    crate::event::journal_owner_withdrawal(state, crate::event::PendingPayoutEvent::OwnerWithdrawalFinished {
+        vault_id: id, nonce: row.nonce, block: settled.as_ref().ok().copied(),
+    });
+    settled
+}
+
+async fn dispatch_owner_withdrawal(
+    vault_id: u64, owner: Principal, ledger: Principal, configured_fee: u64,
+    gross: u64, exit: OwnerExit,
+) -> Result<u64, ProtocolError> {
+    // BadFee refreshes the cache in the durable transfer helper. Never silently
+    // increase the fee beyond the configured budget or retry from this callback.
+    let fee = management::cached_fee_for(ledger).unwrap_or(configured_fee).min(configured_fee);
+    let net = withdrawal_net(gross, fee)?;
+    let row = mutate_state(|s| {
+        let row = OwnerWithdrawal { vault_id, nonce: s.next_op_nonce(), owner, ledger, gross, fee, net, exit };
+        crate::event::journal_owner_withdrawal(s, crate::event::PendingPayoutEvent::OwnerWithdrawalStarted {
+            withdrawal: row.clone(),
+        });
+        row
+    });
+    let result = management::transfer_collateral_with_nonce_and_fee_status(
+        net, Some(fee), owner, ledger, row.nonce,
+    ).await;
+    // Synchronous with the enclosing close event. A callback trap rolls back
+    // this whole commit, leaving the pre-dispatch durable lock intact.
+    mutate_state(|s| commit_owner_withdrawal(s, &row, result))
+}
+
+fn commit_owner_withdrawal(
+    s: &mut State,
+    row: &OwnerWithdrawal,
+    result: Result<u64, management::DurableTransferError>,
+) -> Result<u64, ProtocolError> {
+    let vault_id = row.vault_id;
+    if !s.vault_id_to_vaults.get(&vault_id).is_some_and(|v| {
+        v.owner == row.owner && v.collateral_amount >= row.gross
+            && (row.exit == OwnerExit::Partial || (v.collateral_amount == row.gross && v.borrowed_icusd_amount.0 == 0))
+    }) {
+        return Err(ProtocolError::TemporarilyUnavailable("Withdrawal vault changed".into()));
+    }
+    let block = finish_owner_withdrawal(s, row, result)?;
+    let amount = ICP::new(row.gross);
+    match row.exit {
+        OwnerExit::Partial => crate::event::record_partial_collateral_withdrawn(s, vault_id, amount, block),
+        OwnerExit::Full | OwnerExit::Close => {
+            s.remove_margin_from_vault(vault_id, amount);
+            crate::event::record_collateral_withdrawn(s, vault_id, amount, block);
+        }
+    }
+    Ok(block)
+}
+
+/// Receipt-only recovery. Never dispatch a second payout. The durable row
+/// excludes conflicting operations while the original caller supplies proof.
+pub async fn reconcile_owner_withdrawal(vault_id: u64, block: u64) -> Result<u64, ProtocolError> {
+    use crate::{icrc3_proof, native_icp_proof};
+    use icrc_ledger_types::icrc1::account::Account;
+    let owner = ic_cdk::caller();
+    let _guard = GuardPrincipal::new(owner, "reconcile_owner_withdrawal")?;
+    let row = read_state(|s| s.owner_withdrawals.get(&vault_id).cloned())
+        .filter(|r| r.owner == owner && r.vault_id == vault_id)
+        .ok_or(ProtocolError::CallerNotOwner)?;
+    if crate::guard::is_vault_liquidating(vault_id) {
+        return Err(ProtocolError::TemporarilyUnavailable("Withdrawal in progress".into()));
+    }
+    let memo = row.nonce.to_be_bytes();
+    let time = management::nonce_to_created_at_time(row.nonce);
+    let source = ic_cdk::id();
+    let fee = if native_icp_proof::is_native_icp_ledger(row.ledger) {
+        let proof = native_icp_proof::query_block(row.ledger, block).await.map_err(ProtocolError::GenericError)?;
+        native_icp_proof::verify_transfer_block(&proof, source, owner, row.net, &memo, time)
+            .map_err(ProtocolError::GenericError)?
+    } else {
+        let proof = icrc3_proof::fetch_icrc3_block(row.ledger, block).await.map_err(ProtocolError::GenericError)?;
+        icrc3_proof::validate_icrc3_transfer_block(&proof, Some(Account::from(source)),
+            Account::from(owner), row.net, Some(&memo), Some(time)).map_err(ProtocolError::GenericError)?;
+        proof.fee.ok_or_else(|| ProtocolError::GenericError("Missing withdrawal fee".into()))?
+    };
+    if fee != row.fee || row.net.checked_add(fee) != Some(row.gross) {
+        return Err(ProtocolError::GenericError("Withdrawal fee does not match".into()));
+    }
+    mutate_state(|s| {
+        let confirmed = commit_owner_withdrawal(s, &row, Ok(block))?;
+        if row.exit == OwnerExit::Close {
+            crate::event::record_withdraw_and_close_vault(s, vault_id, ICP::new(row.gross), Some(confirmed));
+        }
+        Ok(confirmed)
+    })
+}
+
 pub async fn withdraw_collateral(vault_id: u64) -> Result<u64, ProtocolError> {
     let caller = ic_cdk::caller();
     let _guard_principal =
@@ -11455,22 +11627,14 @@ pub async fn withdraw_collateral(vault_id: u64) -> Result<u64, ProtocolError> {
         vault_id
     );
 
-    // Set margin to zero in vault BEFORE transferring to avoid reentrancy issues
-    mutate_state(|state| {
-        if let Some(vault) = state.vault_id_to_vaults.get_mut(&vault_id) {
-            vault.collateral_amount = 0;
-        }
-        // Wave-8b LIQ-002: collateral changed → re-key the index entry.
-        state.reindex_vault_cr(vault_id);
-    });
-
     // P4: native-XRP collateral leaves the vault into an XrpClaim (settled later via
     // settle_xrp_claim, signed from the vault's custody address) instead of an ICRC
-    // transfer. Collateral is already zeroed above; the XRPL fee is taken at settle
+    // transfer. Collateral is debited with the claim; the XRPL fee is taken at settle
     // time (claimant-bears-fee), so the full amount becomes the claim.
     if is_native_xrp {
         let now_ns = ic_cdk::api::time();
         let claim_id = mutate_state(|s| {
+            s.remove_margin_from_vault(vault_id, amount_to_transfer);
             crate::event::record_collateral_withdrawn(s, vault_id, amount_to_transfer, 0);
             record_xrp_claim(
                 s,
@@ -11490,64 +11654,10 @@ pub async fn withdraw_collateral(vault_id: u64) -> Result<u64, ProtocolError> {
         return Ok(claim_id);
     }
 
-    // Make the collateral transfer with appropriate fee deduction
-    let fee = ICP::from(ledger_fee);
-    let transfer_amount = amount_to_transfer - fee;
-
-    log!(
-        INFO,
-        "[withdraw_collateral] Transferring {} (after fee deduction) to {}",
-        transfer_amount,
-        caller
-    );
-
-    match management::transfer_collateral(transfer_amount.to_u64(), caller, ledger_canister_id)
-        .await
-    {
-        Ok(block_index) => {
-            // Fix for the lifetime issue - we need to use a separate mutate_state call
-            // Rather than passing a mutable reference to the state
-            mutate_state(|s| {
-                crate::event::record_collateral_withdrawn(
-                    s,
-                    vault_id,
-                    amount_to_transfer,
-                    block_index,
-                )
-            });
-
-            log!(
-                INFO,
-                "[withdraw_collateral] Successfully withdrew {} from vault #{}, transfer block_index: {}",
-                amount_to_transfer,
-                vault_id,
-                block_index
-            );
-
-            Ok(block_index)
-        }
-        Err(error) => {
-            // If the transfer fails, we need to restore the collateral in the vault
-            mutate_state(|state| {
-                if let Some(vault) = state.vault_id_to_vaults.get_mut(&vault_id) {
-                    vault.collateral_amount = amount_to_transfer.to_u64();
-                }
-                // Wave-8b LIQ-002: rollback restores collateral → re-key.
-                state.reindex_vault_cr(vault_id);
-            });
-
-            log!(
-                DEBUG,
-                "[withdraw_collateral] Failed to transfer {} to {}, error: {}",
-                transfer_amount,
-                caller,
-                error
-            );
-
-            Err(ProtocolError::TransferError(error))
-        }
-    }
+    dispatch_owner_withdrawal(vault_id, caller, ledger_canister_id, ledger_fee,
+        vault.collateral_amount, OwnerExit::Full).await
 }
+
 /// Only an owned, exact-zero-debt native-XRP vault can skip oracle validation.
 pub fn native_xrp_withdrawal_without_oracle(
     state: &State,
@@ -11855,54 +11965,8 @@ pub async fn withdraw_partial_collateral(vault_id: u64, amount: u64) -> Result<u
         return Ok(claim_id);
     }
 
-    let fee = ICP::from(ledger_fee);
-    let transfer_amount = withdraw_amount - fee;
-
-    log!(
-        INFO,
-        "[withdraw_partial_collateral] Transferring {} (after fee) to {}",
-        transfer_amount,
-        caller
-    );
-
-    match management::transfer_collateral(transfer_amount.to_u64(), caller, ledger_canister_id)
-        .await
-    {
-        Ok(block_index) => {
-            mutate_state(|s| {
-                crate::event::record_partial_collateral_withdrawn(
-                    s,
-                    vault_id,
-                    withdraw_amount,
-                    block_index,
-                )
-            });
-
-            log!(
-                INFO,
-                "[withdraw_partial_collateral] Successfully withdrew {} from vault #{}, block_index: {}",
-                withdraw_amount,
-                vault_id,
-                block_index
-            );
-
-            Ok(block_index)
-        }
-        Err(error) => {
-            // No need to restore vault state — collateral is only deducted on success
-            // (in record_partial_collateral_withdrawn via remove_margin_from_vault).
-
-            log!(
-                DEBUG,
-                "[withdraw_partial_collateral] Failed to transfer {} to {}, error: {}",
-                transfer_amount,
-                caller,
-                error
-            );
-
-            Err(ProtocolError::TransferError(error))
-        }
-    }
+    dispatch_owner_withdrawal(vault_id, caller, ledger_canister_id, ledger_fee,
+        amount, OwnerExit::Partial).await
 }
 
 /// Internal withdraw-collateral-and-close logic without guard management.
@@ -11911,8 +11975,8 @@ pub async fn withdraw_partial_collateral(vault_id: u64, amount: u64) -> Result<u
 /// `withdraw_and_close_{id}` guard) and `repay_and_close_vault` (which holds
 /// a single `repay_and_close_{id}` guard spanning repay + withdraw + close).
 ///
-/// Forgives dust debt, validates collateral status, optimistically zeroes the
-/// vault's collateral, and transfers it out. ICRC collateral closes the vault
+/// Forgives dust debt, validates collateral status, reserves the
+/// exact ICRC transfer until the ledger confirms its outcome. ICRC collateral closes the vault
 /// after transfer; native-XRP collateral creates a claim and leaves the vault
 /// open because the XRPL account reserve stays locked.
 async fn withdraw_and_close_vault_internal(
@@ -12023,19 +12087,11 @@ async fn withdraw_and_close_vault_internal(
             vault_id
         );
 
-        // Set margin to zero in vault BEFORE transferring to avoid reentrancy issues
-        mutate_state(|state| {
-            if let Some(vault) = state.vault_id_to_vaults.get_mut(&vault_id) {
-                vault.collateral_amount = 0;
-            }
-            // Wave-8b LIQ-002: collateral changed → re-key.
-            state.reindex_vault_cr(vault_id);
-        });
-
         // P4: native-XRP collateral leaves into an XrpClaim, not an ICRC transfer.
         if is_native_xrp {
             let now_ns = ic_cdk::api::time();
             let claim_id = mutate_state(|s| {
+                s.remove_margin_from_vault(vault_id, amount_to_transfer);
                 crate::event::record_collateral_withdrawn(s, vault_id, amount_to_transfer, 0);
                 record_xrp_claim(
                     s,
@@ -12054,66 +12110,10 @@ async fn withdraw_and_close_vault_internal(
             );
             block_index = Some(claim_id);
         } else {
-            // Make the collateral transfer with appropriate fee deduction
-            let fee = ICP::from(ledger_fee);
-            let transfer_amount = amount_to_transfer - fee;
-
-            log!(
-                INFO,
-                "[withdraw_and_close] Transferring {} (after fee deduction) to {}",
-                transfer_amount,
-                caller
-            );
-
-            match management::transfer_collateral(
-                transfer_amount.to_u64(),
-                caller,
-                ledger_canister_id,
-            )
-            .await
-            {
-                Ok(idx) => {
-                    // Record the withdrawal event
-                    mutate_state(|s| {
-                        crate::event::record_collateral_withdrawn(
-                            s,
-                            vault_id,
-                            amount_to_transfer,
-                            idx,
-                        )
-                    });
-
-                    log!(
-                    INFO,
-                    "[withdraw_and_close] Successfully withdrew {} from vault #{}, block_index: {}",
-                    amount_to_transfer,
-                    vault_id,
-                    idx
-                );
-
-                    block_index = Some(idx);
-                }
-                Err(error) => {
-                    // CRITICAL: If the transfer fails, restore the collateral and exit WITHOUT closing the vault
-                    mutate_state(|state| {
-                        if let Some(vault) = state.vault_id_to_vaults.get_mut(&vault_id) {
-                            vault.collateral_amount = amount_to_transfer.to_u64();
-                        }
-                        // Wave-8b LIQ-002: rollback restores collateral → re-key.
-                        state.reindex_vault_cr(vault_id);
-                    });
-
-                    log!(
-                        DEBUG,
-                        "[withdraw_and_close] Failed to transfer {} to {}, error: {}",
-                        transfer_amount,
-                        caller,
-                        error
-                    );
-
-                    return Err(ProtocolError::TransferError(error));
-                }
-            }
+            block_index = Some(dispatch_owner_withdrawal(
+                vault_id, caller, ledger_canister_id, ledger_fee,
+                vault.collateral_amount, OwnerExit::Close,
+            ).await?);
         } // end native-XRP `else` (the ICRC transfer path)
     } else {
         log!(
@@ -14354,7 +14354,7 @@ pub async fn liquidate_vault(vault_id: u64) -> Result<SuccessWithFee, ProtocolEr
                         in_flight: false,
                         too_old_confirmed: false,
                 history_start_index: None,
-                rearm_schema_version: 0,
+                bind_gross_fee: false, rearm_schema_version: 0,
                 history_scan: None,
                 history_candidate_seen: false,
                 no_effect_proof: None,

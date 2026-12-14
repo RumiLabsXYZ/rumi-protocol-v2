@@ -72,6 +72,29 @@ export const idlFactory = ({ IDL }) => {
     'Ok' : IDL.Opt(WithdrawalIntentStatusView),
     'Err' : IDL.Text,
   });
+  const RepairStatus = IDL.Variant({
+    'Confirmed' : IDL.Nat,
+    'Ambiguous' : IDL.Null,
+    'Rejected' : IDL.Text,
+    'Submitted' : IDL.Null,
+  });
+  const CkDogeRepair = IDL.Record({
+    'fee' : IDL.Nat64,
+    'controller' : IDL.Principal,
+    'status' : RepairStatus,
+    'deposit_id' : IDL.Nat64,
+    'memo' : IDL.Vec(IDL.Nat8),
+    'recipient' : IDL.Principal,
+    'ledger' : IDL.Principal,
+    'event_id' : IDL.Nat64,
+    'created_at_time' : IDL.Nat64,
+    'reversed_icp_e8s' : IDL.Nat64,
+    'amount' : IDL.Nat64,
+  });
+  const Result_4 = IDL.Variant({
+    'Ok' : IDL.Opt(CkDogeRepair),
+    'Err' : IDL.Text,
+  });
   const DepositRecord = IDL.Record({
     'id' : IDL.Nat64,
     'asset_type' : AssetType,
@@ -124,7 +147,7 @@ export const idlFactory = ({ IDL }) => {
     'is_paused' : IDL.Bool,
     'balances' : IDL.Vec(IDL.Tuple(AssetType, AssetBalance)),
   });
-  const Result_4 = IDL.Variant({
+  const Result_5 = IDL.Variant({
     'Ok' : IDL.Vec(IDL.Principal),
     'Err' : IDL.Text,
   });
@@ -145,6 +168,7 @@ export const idlFactory = ({ IDL }) => {
     'ledger' : IDL.Principal,
     'amount' : IDL.Nat64,
   });
+  const Result_6 = IDL.Variant({ 'Ok' : CkDogeRepair, 'Err' : IDL.Text });
   const WithdrawArgs = IDL.Record({
     'to' : IDL.Principal,
     'request_id' : IDL.Opt(IDL.Nat64),
@@ -152,7 +176,7 @@ export const idlFactory = ({ IDL }) => {
     'memo' : IDL.Opt(IDL.Text),
     'amount' : IDL.Nat64,
   });
-  const Result_5 = IDL.Variant({ 'Ok' : WithdrawResult, 'Err' : IDL.Text });
+  const Result_7 = IDL.Variant({ 'Ok' : WithdrawResult, 'Err' : IDL.Text });
   return IDL.Service({
     'bind_external_token_ledger_once' : IDL.Func(
         [AssetType, IDL.Principal],
@@ -171,6 +195,7 @@ export const idlFactory = ({ IDL }) => {
     'deposit_borrowing_fee_once' : IDL.Func([DepositArgs], [Result_2], []),
     'deposit_interest_revenue_once' : IDL.Func([DepositArgs], [Result_2], []),
     'get_active_withdrawal_intent_status' : IDL.Func([], [Result_3], ['query']),
+    'get_ckdoge_207_repair' : IDL.Func([], [Result_4], ['query']),
     'get_deposits' : IDL.Func(
         [IDL.Opt(IDL.Nat64), IDL.Opt(IDL.Nat64)],
         [IDL.Vec(DepositRecord)],
@@ -188,7 +213,7 @@ export const idlFactory = ({ IDL }) => {
         ['query'],
       ),
     'get_status' : IDL.Func([], [TreasuryStatus], ['query']),
-    'get_transfer_reporters' : IDL.Func([], [Result_4], ['query']),
+    'get_transfer_reporters' : IDL.Func([], [Result_5], ['query']),
     'get_withdrawal_intent_status' : IDL.Func(
         [IDL.Nat64],
         [Result_3],
@@ -210,6 +235,7 @@ export const idlFactory = ({ IDL }) => {
         [Result_2],
         [],
       ),
+    'repair_ckdoge_207' : IDL.Func([], [Result_6], []),
     'set_paused' : IDL.Func([IDL.Bool], [Result], []),
     'set_stability_pool_reporter' : IDL.Func(
         [IDL.Opt(IDL.Principal)],
@@ -217,7 +243,7 @@ export const idlFactory = ({ IDL }) => {
         [],
       ),
     'set_transfer_reporter' : IDL.Func([IDL.Principal, IDL.Bool], [Result], []),
-    'withdraw' : IDL.Func([WithdrawArgs], [Result_5], []),
+    'withdraw' : IDL.Func([WithdrawArgs], [Result_7], []),
   });
 };
 export const init = ({ IDL }) => {

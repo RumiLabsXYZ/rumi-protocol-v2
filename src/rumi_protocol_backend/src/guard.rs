@@ -342,6 +342,11 @@ impl VaultLiquidationGuard {
         respect_xrpl_exclusion: bool,
         three_usd_retry: Option<(Principal, u64)>,
     ) -> Result<Self, crate::ProtocolError> {
+        if let Some(nonce) = read_state(|s| s.owner_withdrawals.get(&vault_id).map(|w| w.nonce)) {
+            return Err(crate::ProtocolError::TemporarilyUnavailable(format!(
+                "Vault #{vault_id} withdrawal {nonce} requires ledger reconciliation"
+            )));
+        }
         let pending_three_usd = read_state(|s| s.three_usd_repayments.values().filter(|j| j.request.vault_id == vault_id && j.blocks_vault()).map(|j| (j.owner, j.request.operation_id)).collect::<Vec<_>>());
         if !pending_three_usd.is_empty() && !(pending_three_usd.len() == 1 && three_usd_retry == Some(pending_three_usd[0])) {
             return Err(crate::ProtocolError::TemporarilyUnavailable(format!("Vault #{vault_id} has an unresolved 3USD repayment; reconcile its exact payment")));

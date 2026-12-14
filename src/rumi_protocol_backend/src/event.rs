@@ -1321,6 +1321,8 @@ pub enum BorrowInterestCheckpointKey {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PendingPayoutEvent {
+    OwnerWithdrawalStarted { withdrawal: crate::vault::OwnerWithdrawal },
+    OwnerWithdrawalFinished { vault_id: u64, nonce: u128, block: Option<u64> },
     BorrowerThreeUsdRepayment { journal: crate::three_usd_repayment::Journal },
     /// Legacy timestamp-only accrual emitted by an unshipped remediation
     /// predecessor. Keep this variant decodeable so staging or recovery state
@@ -2071,8 +2073,22 @@ fn apply_bot_proof_audit_event(state: &mut State, event: BotProofAuditEvent) {
     }
 }
 
+pub(crate) fn journal_owner_withdrawal(state: &mut State, event: PendingPayoutEvent) {
+    crate::storage::record_pending_payout_event(&event);
+    apply_pending_payout_event(state, event);
+}
+
 fn apply_pending_payout_event(state: &mut State, event: PendingPayoutEvent) {
     match event {
+        PendingPayoutEvent::OwnerWithdrawalStarted { withdrawal } => {
+            state.op_nonce_counter = state.op_nonce_counter.max((withdrawal.nonce as u64).wrapping_add(1));
+            state.owner_withdrawals.insert(withdrawal.vault_id, withdrawal);
+        }
+        PendingPayoutEvent::OwnerWithdrawalFinished { vault_id, nonce, .. } => {
+            if state.owner_withdrawals.get(&vault_id).is_some_and(|w| w.nonce == nonce) {
+                state.owner_withdrawals.remove(&vault_id);
+            }
+        }
         PendingPayoutEvent::BorrowerThreeUsdRepayment { journal } => {
             state.op_nonce_counter = state.op_nonce_counter.max((journal.tuple.op_nonce as u64).wrapping_add(1));
             state.three_usd_repayments.insert(journal.owner, journal);
@@ -2942,7 +2958,7 @@ pub(crate) fn replay_with_nonce_time_and_payout_events(
                             in_flight: false,
                             too_old_confirmed: false,
                             history_start_index: None,
-                            rearm_schema_version: 0,
+                            bind_gross_fee: false, rearm_schema_version: 0,
                             history_scan: None,
                             history_candidate_seen: false,
                             no_effect_proof: None,
@@ -3858,6 +3874,7 @@ pub(crate) fn record_margin_transfer_at(
 
 pub fn record_pending_payout(state: &mut State, transfer: PendingMarginTransfer) {
     let mut transfer = transfer;
+    transfer.bind_gross_fee = true;
     transfer.rearm_schema_version = 1;
     crate::storage::record_pending_payout_event(&PendingPayoutEvent::Queued {
         kind: transfer.payout_kind,
@@ -3965,6 +3982,7 @@ pub fn record_pending_redemption(
         transfer.ledger,
         transfer.transfer_amount_raw,
     ));
+    transfer.bind_gross_fee = true;
     transfer.rearm_schema_version = 1;
     crate::storage::record_pending_payout_event(&PendingPayoutEvent::Queued {
         kind: transfer.payout_kind,
@@ -4785,7 +4803,7 @@ fn record_redemption_on_vault_run_with(
             in_flight: false,
             too_old_confirmed: false,
             history_start_index: None,
-            rearm_schema_version: 0,
+            bind_gross_fee: false, rearm_schema_version: 0,
             history_scan: None,
             history_candidate_seen: false,
             no_effect_proof: None,
@@ -6015,6 +6033,40 @@ mod filter_tests {
     }
 
     #[test]
+    fn owner_withdrawal_lock_and_full_close_replay() {
+        let owner = caller_a();
+        let ledger = icp_token();
+        let mut events = vec![Event::Init(payout_init_args(ledger)), open_vault_event(1, owner, ledger)];
+        let nonce = (1u128 << 100) | 23;
+        let withdrawal = crate::vault::OwnerWithdrawal { vault_id: 1, owner, ledger, nonce,
+            gross: 1_000_000_000, fee: 10_000, net: 999_990_000, exit: crate::vault::OwnerExit::Close };
+        let started = crate::storage::PendingPayoutJournalEntry { after_event_count: 2,
+            event: PendingPayoutEvent::OwnerWithdrawalStarted { withdrawal: withdrawal.clone() } };
+        let mut bytes = Vec::new();
+        ciborium::ser::into_writer(&started, &mut bytes).unwrap();
+        let restored = replay_with_pending_payout_events(events.clone().into_iter(),
+            vec![ciborium::de::from_reader(bytes.as_slice()).unwrap()].into_iter()).unwrap();
+        assert_eq!(restored.owner_withdrawals[&1], withdrawal);
+        assert_eq!(restored.total_collateral_for(&ledger), 0);
+        let released = crate::storage::PendingPayoutJournalEntry { after_event_count: 2,
+            event: PendingPayoutEvent::OwnerWithdrawalFinished { vault_id: 1, nonce, block: None } };
+        let unheld = replay_with_pending_payout_events(events.clone().into_iter(),
+            vec![started.clone(), released].into_iter()).unwrap();
+        assert_eq!(unheld.total_collateral_for(&ledger), withdrawal.gross);
+        assert_eq!(restored.vault_id_to_vaults[&1].collateral_amount, withdrawal.gross);
+        let finished = crate::storage::PendingPayoutJournalEntry { after_event_count: 2,
+            event: PendingPayoutEvent::OwnerWithdrawalFinished { vault_id: 1, nonce, block: Some(186) } };
+        let amount = crate::numeric::ICP::new(withdrawal.gross);
+        events.push(Event::CollateralWithdrawn { vault_id: 1, caller: Some(owner), amount,
+            timestamp: Some(1001), block_index: 186 });
+        events.push(Event::WithdrawAndCloseVault { vault_id: 1, caller: Some(owner), amount,
+            timestamp: Some(1001), block_index: Some(186) });
+        let restored = replay_with_pending_payout_events(events.into_iter(), vec![started, finished].into_iter()).unwrap();
+        assert!(restored.owner_withdrawals.is_empty());
+        assert!(!restored.vault_id_to_vaults.contains_key(&1));
+    }
+
+    #[test]
     fn three_usd_repayment_public_and_private_replay_preserves_backing_and_exact_lock() {
         let owner = caller_a();
         let collateral = icp_token();
@@ -6092,7 +6144,7 @@ mod filter_tests {
             margin: ICP::new(200), collateral_type: ledger, retry_count: 0, op_nonce: 99,
             ledger: Some(ledger), transfer_amount_raw: None, held_for_manual_retry: true,
             reconciliation_required: true, in_flight: false, too_old_confirmed: false,
-            history_start_index: None, rearm_schema_version: 0, history_scan: None,
+            history_start_index: None, bind_gross_fee: false, rearm_schema_version: 0, history_scan: None,
             history_candidate_seen: false, no_effect_proof: None, history_log_length: None,
             history_cursor: 0, min_net_collateral_raw: None,
         }
@@ -6309,7 +6361,7 @@ mod filter_tests {
             in_flight: false,
             too_old_confirmed: false,
             history_start_index: None,
-            rearm_schema_version: 1,
+            bind_gross_fee: false, rearm_schema_version: 1,
             history_scan: None,
             history_candidate_seen: false,
             no_effect_proof: None,
@@ -6434,7 +6486,7 @@ mod filter_tests {
             in_flight: false,
             too_old_confirmed: false,
             history_start_index: None,
-            rearm_schema_version: 1,
+            bind_gross_fee: false, rearm_schema_version: 1,
             history_scan: None,
             history_candidate_seen: false,
             no_effect_proof: None,
@@ -6516,7 +6568,7 @@ mod filter_tests {
             in_flight: false,
             too_old_confirmed: false,
             history_start_index: None,
-            rearm_schema_version: 0,
+            bind_gross_fee: false, rearm_schema_version: 0,
             history_scan: None,
             history_candidate_seen: false,
             no_effect_proof: None,
@@ -7190,7 +7242,7 @@ mod three_usd_reserve_payout_replay_tests {
             in_flight: false,
             too_old_confirmed: false,
             history_start_index: None,
-            rearm_schema_version: 1,
+            bind_gross_fee: false, rearm_schema_version: 1,
             history_scan: None,
             history_candidate_seen: false,
             no_effect_proof: None,
@@ -7277,7 +7329,7 @@ mod three_usd_reserve_payout_replay_tests {
             retry_count: 0, op_nonce: operation_id, ledger: Some(ledger),
             transfer_amount_raw: Some(100), held_for_manual_retry: false,
             reconciliation_required: false, in_flight: false, too_old_confirmed: false,
-            history_start_index: None, rearm_schema_version: 1, history_scan: None,
+            history_start_index: None, bind_gross_fee: false, rearm_schema_version: 1, history_scan: None,
             history_candidate_seen: false, no_effect_proof: None, history_log_length: None,
             history_cursor: 0, min_net_collateral_raw: None,
         };
@@ -7362,7 +7414,7 @@ mod three_usd_reserve_payout_replay_tests {
             owner: pool, margin: crate::numeric::ICP::new(110), collateral_type: ledger,
             retry_count: 0, op_nonce: operation_id, ledger: Some(ledger), transfer_amount_raw: Some(100),
             held_for_manual_retry: false, reconciliation_required: false, in_flight: false,
-            too_old_confirmed: false, history_start_index: None, rearm_schema_version: 1,
+            too_old_confirmed: false, history_start_index: None, bind_gross_fee: false, rearm_schema_version: 1,
             history_scan: None, history_candidate_seen: false, no_effect_proof: None,
             history_log_length: None, history_cursor: 0, min_net_collateral_raw: None,
         };
@@ -7465,7 +7517,7 @@ mod three_usd_reserve_payout_replay_tests {
                 in_flight: false,
                 too_old_confirmed: true,
                 history_start_index: Some(10),
-                rearm_schema_version: 1,
+                bind_gross_fee: false, rearm_schema_version: 1,
                 history_scan: Some(PendingPayoutHistoryScan {
                     operation_id,
                     payout_kind: PendingPayoutKind::Margin,
@@ -8216,7 +8268,7 @@ mod redemption_replay_tests {
             in_flight: false,
             too_old_confirmed: false,
             history_start_index: None,
-            rearm_schema_version: 1,
+            bind_gross_fee: false, rearm_schema_version: 1,
             history_scan: None,
             history_candidate_seen: false,
             no_effect_proof: None,

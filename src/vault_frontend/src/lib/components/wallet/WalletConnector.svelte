@@ -48,7 +48,7 @@
     const meta: Record<string, TokenMeta> = { ...STATIC_TOKEN_META };
     for (const c of $collateralStore.collaterals) {
       // Skip if we already have static metadata for this symbol
-      if (meta[c.symbol]) continue;
+      if (meta[c.symbol] || c.ledgerCanisterId === CANISTER_IDS.CKDOGE_LEDGER) continue;
       meta[c.symbol] = {
         name: c.symbol,
         symbol: c.symbol,

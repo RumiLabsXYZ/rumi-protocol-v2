@@ -73,7 +73,9 @@ async function fetchCollateralBalances(
   const balances: Record<string, TokenBalance> = {};
 
   // Fetch all non-ICP collateral balances in parallel
-  const nonIcp = collaterals.filter(c => c.ledgerCanisterId !== CANISTER_IDS.ICP_LEDGER);
+  const nonIcp = collaterals.filter(c =>
+    c.ledgerCanisterId !== CANISTER_IDS.ICP_LEDGER && c.ledgerCanisterId !== CANISTER_IDS.CKDOGE_LEDGER
+  );
   const results = await Promise.allSettled(
     nonIcp.map(async (c) => {
       const raw = await TokenService.getTokenBalance(c.ledgerCanisterId, ownerPrincipal, opts);

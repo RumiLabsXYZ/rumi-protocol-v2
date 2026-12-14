@@ -451,3 +451,20 @@ it('rejects one raw stable unit above Max even when Number cannot distinguish it
  submit().click(); await tick();
  expect(fx.stable).toHaveBeenCalledWith(expect.anything(),33,891_801_906_410_000_000n,'CKUSDC');
 });
+
+it('keeps a debt-free ckDOGE vault exit available without offering deposit or borrow', async () => {
+ const ledger = 'efmc5-wyaaa-aaaar-qb3wa-cai';
+ vaultInput.set({...base, vaultId:203, borrowedIcusd:0, collateralAmount:1, collateralType:ledger,
+   collateralSymbol:'ckDOGE', collateralDecimals:8});
+ await show();
+ expect([...target.querySelectorAll('.pill')].map(button => button.textContent?.trim())).toEqual(['Withdraw', 'Repay']);
+ await selectVaultAction('Withdraw');
+ max().click();
+ await tick();
+ const button = target.querySelector<HTMLButtonElement>('.btn-submit-collateral')!;
+ expect(button.textContent?.trim()).toBe('Withdraw & Close');
+ button.click();
+ await tick();
+ expect(fx.withdrawAndClose).toHaveBeenCalledWith(expect.objectContaining({assertCurrent:expect.any(Function)}), 203, ledger);
+ expect(fx.withdraw).not.toHaveBeenCalled();
+});

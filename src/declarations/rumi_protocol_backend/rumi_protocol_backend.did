@@ -3448,6 +3448,7 @@ service : (ProtocolArg) -> {
       Result_1,
     );
   reconcile_liquidity_withdrawal_from_block : (nat, nat64) -> (Result);
+  reconcile_owner_withdrawal : (nat64, nat64) -> (Result);
   // Reconcile an ambiguous borrowing-fee mint from an exact ICRC-3 block.
   reconcile_pending_borrow_fee_mint_from_block : (nat, nat64) -> (Result_1);
   // Reconcile an ambiguous borrow only from a positive, exact ICRC-3 mint
@@ -3539,13 +3540,7 @@ service : (ProtocolArg) -> {
   // Retry or reconcile exact compensation for a Stability Pool icUSD burn.
   refund_stability_pool_burn : (nat64, nat64, SpWritedownProof) -> (Result_48);
   register_chain : (RegisterChainArg) -> (Result_1);
-  // Register mainnet ckDOGE as ordinary ICRC collateral with the established XRP
-  // risk envelope. Unlike native XRP, ckDOGE is held entirely on its ICRC ledger,
-  // so the generic registration path queries the ledger's live decimals, fee, and
-  // symbol and uses standard ICRC-2 custody flows.
-  //
-  // This source endpoint does not itself register ckDOGE anywhere until an
-  // authorized developer calls it on an installed canister.
+  // Retain the original Candid method for historical clients.
   register_ckdoge_collateral : () -> (Result_1);
   // Register mainnet ckSOL as ordinary ICRC collateral. Risk terms are copied
   // from the current live ckETH configuration, while token precision and the

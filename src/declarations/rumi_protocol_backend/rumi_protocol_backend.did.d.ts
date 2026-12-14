@@ -3219,6 +3219,7 @@ export interface _SERVICE {
     [bigint, bigint],
     Result
   >,
+  'reconcile_owner_withdrawal' : ActorMethod<[bigint, bigint], Result>,
   'reconcile_pending_borrow_fee_mint_from_block' : ActorMethod<
     [bigint, bigint],
     Result_1

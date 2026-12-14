@@ -2301,6 +2301,9 @@ pub struct PendingMarginTransfer {
     /// row. Missing/defaulted legacy rows cannot use history-based rearming.
     #[serde(default)]
     pub rearm_schema_version: u8,
+    /// Existing retries must retain fee=None. New obligations pin gross minus net.
+    #[serde(default)]
+    pub bind_gross_fee: bool,
     #[serde(default)]
     pub history_scan: Option<PendingPayoutHistoryScan>,
     #[serde(default)]
@@ -4184,6 +4187,9 @@ pub struct State {
     pub protocol_3usd_reserves: u64,
     #[serde(default)]
     pub borrower_3usd_reserves_by_ledger: BTreeMap<Principal, u64>,
+    /// Unresolved owner payouts remain locked across upgrades.
+    #[serde(default)]
+    pub owner_withdrawals: BTreeMap<u64, crate::vault::OwnerWithdrawal>,
     /// One retained monotonically identified borrower repayment per owner.
     #[serde(default)]
     pub three_usd_repayments: BTreeMap<Principal, crate::three_usd_repayment::Journal>,
@@ -4997,6 +5003,7 @@ impl Default for State {
             icpswap_routing_enabled: false,
             protocol_3usd_reserves: 0,
             borrower_3usd_reserves_by_ledger: BTreeMap::new(),
+            owner_withdrawals: BTreeMap::new(),
             three_usd_repayments: BTreeMap::new(),
             last_admin_mint_time: 0,
             collateral_configs: BTreeMap::new(),
@@ -5220,6 +5227,7 @@ impl From<InitArg> for State {
             icpswap_routing_enabled: false,
             protocol_3usd_reserves: 0,
             borrower_3usd_reserves_by_ledger: BTreeMap::new(),
+            owner_withdrawals: BTreeMap::new(),
             three_usd_repayments: BTreeMap::new(),
 
             // Admin mint cooldown
@@ -6245,6 +6253,7 @@ impl State {
         self.sp_liquidation_journals
             .values()
             .any(|journal| journal.vault_id == vault_id && journal.phase.blocks_vault())
+            || self.owner_withdrawals.contains_key(&vault_id)
             || self.three_usd_repayments.values().any(|j| j.request.vault_id == vault_id && j.blocks_vault())
     }
 
@@ -6769,6 +6778,13 @@ impl State {
         ICP::from(self.total_collateral_for(&self.icp_ledger_principal))
     }
 
+    // An uncertain payout may already have left custody. Keep the owner's
+    // original ledger claim locked, but never use it as backing for new debt.
+    fn unreserved_collateral(&self, vault: &Vault) -> u64 {
+        let held = self.owner_withdrawals.get(&vault.vault_id).map_or(0, |row| row.gross);
+        vault.collateral_amount.checked_sub(held).unwrap_or(0)
+    }
+
     pub fn compute_total_collateral_ratio(&self, _rate: UsdIcp) -> Ratio {
         let total_debt = self.total_borrowed_icusd_amount();
         if total_debt == ICUSD::new(0) {
@@ -6790,7 +6806,7 @@ impl State {
                     total_value = crate::numeric::checked_icusd_add(
                         total_value,
                         crate::numeric::collateral_usd_value(
-                            vault.collateral_amount,
+                            self.unreserved_collateral(vault),
                             price_dec,
                             config.decimals,
                         ),
@@ -7862,7 +7878,7 @@ impl State {
                 .iter()
                 .filter_map(|id| self.vault_id_to_vaults.get(id))
                 .filter(|vault| !self.has_pending_nicp_claim(vault.vault_id))
-                .map(|v| v.collateral_amount)
+                .map(|v| self.unreserved_collateral(v))
                 .sum(),
             None => 0,
         }
@@ -15248,7 +15264,7 @@ mod tests {
                 in_flight: false,
                 too_old_confirmed: false,
                 history_start_index: None,
-                rearm_schema_version: 0,
+                bind_gross_fee: false, rearm_schema_version: 0,
                 history_scan: None,
                 history_candidate_seen: false,
                 no_effect_proof: None,
@@ -15284,7 +15300,7 @@ mod tests {
             in_flight: true,
             too_old_confirmed: false,
                 history_start_index: None,
-                rearm_schema_version: 0,
+                bind_gross_fee: false, rearm_schema_version: 0,
                 history_scan: None,
                 history_candidate_seen: false,
                 no_effect_proof: None,
@@ -15339,7 +15355,7 @@ mod tests {
                 in_flight: false,
                 too_old_confirmed: false,
                 history_start_index: None,
-                rearm_schema_version: 0,
+                bind_gross_fee: false, rearm_schema_version: 0,
                 history_scan: None,
                 history_candidate_seen: false,
                 no_effect_proof: None,
@@ -15385,7 +15401,7 @@ mod tests {
                 in_flight: false,
                 too_old_confirmed: false,
                 history_start_index: None,
-                rearm_schema_version: 0,
+                bind_gross_fee: false, rearm_schema_version: 0,
                 history_scan: None,
                 history_candidate_seen: false,
                 no_effect_proof: None,
@@ -15434,7 +15450,7 @@ mod tests {
                 in_flight: false,
                 too_old_confirmed: false,
                 history_start_index: None,
-                rearm_schema_version: 0,
+                bind_gross_fee: false, rearm_schema_version: 0,
                 history_scan: None,
                 history_candidate_seen: false,
                 no_effect_proof: None,
@@ -15481,7 +15497,7 @@ mod tests {
             in_flight: false,
             too_old_confirmed: false,
                 history_start_index: None,
-                rearm_schema_version: 0,
+                bind_gross_fee: false, rearm_schema_version: 0,
                 history_scan: None,
                 history_candidate_seen: false,
                 no_effect_proof: None,
@@ -15518,7 +15534,7 @@ mod tests {
             in_flight: false,
             too_old_confirmed: false,
             history_start_index: None,
-            rearm_schema_version: 0,
+            bind_gross_fee: false, rearm_schema_version: 0,
             history_scan: None,
             history_candidate_seen: false,
             no_effect_proof: None,
@@ -15806,7 +15822,7 @@ mod tests {
             in_flight: false,
             too_old_confirmed: false,
                 history_start_index: None,
-                rearm_schema_version: 0,
+                bind_gross_fee: false, rearm_schema_version: 0,
                 history_scan: None,
                 history_candidate_seen: false,
                 no_effect_proof: None,

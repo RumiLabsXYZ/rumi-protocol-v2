@@ -673,6 +673,12 @@ fn generate_consent_message_for_caller(
             }
         }
         
+        "reconcile_owner_withdrawal" => {
+            let (vault_id, block) = candid::decode_args::<(u64, u64)>(arg)
+                .map_err(|_| "Invalid withdrawal receipt arguments".to_string())?;
+            Ok(format!("## Verify withdrawal for vault #{vault_id}\n\nCheck ledger block {block} against your pending withdrawal. A matching receipt records the withdrawal and closes the vault if originally requested. No new transfer is sent."))
+        }
+
         "withdraw_and_close_vault" => {
             match try_decode_u64(arg, "withdraw_and_close_vault")? {
                 Some(vault_id) => Ok(format!(
@@ -680,7 +686,7 @@ fn generate_consent_message_for_caller(
                     You are withdrawing all collateral and closing vault #{}.\n\n\
                     **Requirements:**\n\
                     - All borrowed icUSD must be repaid first\n\n\
-                    All collateral will be returned to your wallet.",
+                    For ICRC collateral, the ledger fee is deducted from the amount returned to your wallet.",
                     vault_id
                 )),
                 None => Ok(
@@ -688,7 +694,7 @@ fn generate_consent_message_for_caller(
                     You are withdrawing all collateral and closing your vault.\n\n\
                     **Requirements:**\n\
                     - All borrowed icUSD must be repaid first\n\n\
-                    All collateral will be returned to your wallet.".to_string()
+                    For ICRC collateral, the ledger fee is deducted from the amount returned to your wallet.".to_string()
                 ),
             }
         }

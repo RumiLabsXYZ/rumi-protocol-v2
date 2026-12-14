@@ -2,7 +2,7 @@ import type { CollateralInfo } from '../../services/stabilityPoolService';
 
 const BOB_COLLATERAL_PRINCIPAL = '7pail-xaaaa-aaaas-aabmq-cai';
 const EXE_COLLATERAL_PRINCIPAL = 'rh2pm-ryaaa-aaaan-qeniq-cai';
-const CKDOGE_COLLATERAL_PRINCIPAL = 'efmc5-wyaaa-aaaar-qb3wa-cai';
+export const CKDOGE_COLLATERAL_PRINCIPAL = 'efmc5-wyaaa-aaaar-qb3wa-cai';
 // Sunset collaterals in one-way wind-down. Add to this set (not the call
 // sites) when another collateral is sunset.
 const SUNSET_COLLATERAL_PRINCIPALS = new Set([
@@ -32,6 +32,7 @@ export function liquidationPreferenceCollaterals(
 	optedOut: Set<string>
 ): CollateralInfo[] {
 	return gainCollaterals(collaterals).filter(
-		(collateral) => !isSunsetCollateral(collateral) || !optedOut.has(collateral.ledger_id.toText())
+		(collateral) => collateral.ledger_id.toText() !== CKDOGE_COLLATERAL_PRINCIPAL &&
+			(!isSunsetCollateral(collateral) || !optedOut.has(collateral.ledger_id.toText()))
 	);
 }

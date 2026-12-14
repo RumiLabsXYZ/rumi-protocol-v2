@@ -41,6 +41,8 @@ const MEM_WITHDRAWAL_INTENTS: u8 = 15; // StableBTreeMap<request ID, durable wit
 const MEM_REPORTED_TRANSFER_OPS: u8 = 16; // StableBTreeMap<(reporter, operation ID), deposit ID>
 const MEM_TRANSFER_RECEIPT_INDEX_VERSION: u8 = 17; // StableCell<u8> (non-ICUSD block index schema)
 
+const MEM_CKDOGE_207_REPAIR: u8 = 18; // StableCell<Vec<u8>> (one Candid receipt)
+
 const PRINCIPAL_KEY_MAX_BYTES: usize = 29;
 const EXTERNAL_RECEIPT_KEY_BYTES: usize = 1 + PRINCIPAL_KEY_MAX_BYTES + 8;
 
@@ -55,6 +57,7 @@ const MAX_WITHDRAWAL_INTENTS: u64 = 10_000;
 /// Every stable memory slot this canister owns, paired with a human label.
 /// Single source of truth for the layout; iterated by the uniqueness test.
 const MEMORY_LAYOUT: &[(u8, &str)] = &[
+    (MEM_CKDOGE_207_REPAIR, "ckdoge_207_repair"),
     (MEM_DEPOSITS, "deposits"),
     (MEM_CONFIG, "config"),
     (MEM_BALANCES, "balances"),
@@ -324,6 +327,7 @@ impl ic_stable_structures::Storable for WithdrawalIntent {
 
 /// Treasury state that persists across upgrades
 pub struct TreasuryState {
+    pub ckdoge_207_repair: StableCell<Vec<u8>, Memory>,
     /// All deposit records, indexed by deposit ID
     pub deposits: StableBTreeMap<u64, DepositRecord, Memory>,
     /// Current balances by asset type (in-memory mirror of balances_cell)
@@ -505,6 +509,11 @@ impl TreasuryState {
             let balances = empty_balances();
 
             Self {
+                ckdoge_207_repair: StableCell::init(
+                    memory_manager.get(MemoryId::new(MEM_CKDOGE_207_REPAIR)),
+                    Vec::new(),
+                )
+                .expect("open ckDOGE liquidation repair receipt"),
                 deposits: StableBTreeMap::init(memory_manager.get(MemoryId::new(MEM_DEPOSITS))),
                 balances_cell: StableCell::init(
                     memory_manager.get(MemoryId::new(MEM_BALANCES)),
@@ -1818,6 +1827,11 @@ pub fn restore_state() {
             }
 
             *s.borrow_mut() = Some(TreasuryState {
+                ckdoge_207_repair: StableCell::init(
+                    memory_manager.get(MemoryId::new(MEM_CKDOGE_207_REPAIR)),
+                    Vec::new(),
+                )
+                .expect("open ckDOGE liquidation repair receipt"),
                 deposits,
                 balances,
                 balances_cell,

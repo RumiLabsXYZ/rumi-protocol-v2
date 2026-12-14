@@ -9,8 +9,7 @@ import { idlFactory as threePoolIDL } from '$declarations/rumi_3pool/rumi_3pool.
 import { idlFactory as rumiAmmIDL } from '$declarations/rumi_amm/rumi_amm.did.js';
 import { idlFactory as icpswapPoolIDL } from '$declarations/icpswap_pool/icpswap_pool.did.js';
 import { idlFactory as ckbtcMinterIDL } from '../idls/ckbtc_minter.idl.js';
-import { idlFactory as ckdogeMinterIDL } from '../idls/ckdoge_minter.idl.js';
-import { idlFactory as ckdogeLedgerIDL } from '../idls/ledger.idl.js';
+import { idlFactory as ckbtcLedgerIDL } from '../idls/ledger.idl.js';
 import { createPNP, type PNP, ConfigBuilder, BaseSignerAdapter } from '@windoge98/plug-n-play';
 
 // Define types for supported canisters
@@ -22,8 +21,6 @@ export type CanisterType =
   | "three_pool"
   | "rumi_amm"
   | "icpswap_pool"
-  | "ckdoge_minter"
-  | "ckdoge_ledger"
   | "ckbtc_minter"
   | "ckbtc_ledger";
 
@@ -36,10 +33,8 @@ export const canisterIDLs = {
   three_pool: threePoolIDL,
   rumi_amm: rumiAmmIDL,
   icpswap_pool: icpswapPoolIDL,
-  ckdoge_minter: ckdogeMinterIDL,
-  ckdoge_ledger: ckdogeLedgerIDL,
   ckbtc_minter: ckbtcMinterIDL,
-  ckbtc_ledger: ckdogeLedgerIDL,
+  ckbtc_ledger: ckbtcLedgerIDL,
 };
 
 let globalPnp: PNP | null = null;
@@ -70,8 +65,6 @@ export const getAllDelegationTargets = (): string[] => {
     CANISTER_IDS.CKSOL_MINTER,
     CANISTER_IDS.CKSOL_LEDGER,
     CANISTER_IDS.CYCLES_LEDGER,
-    CANISTER_IDS.CKDOGE_MINTER,             // ckDOGE minter
-    CANISTER_IDS.CKDOGE_LEDGER,             // ckDOGE Ledger
     CANISTER_IDS.CKBTC_MINTER,              // DFINITY ckBTC minter
     CANISTER_IDS.CKBTC_LEDGER,              // DFINITY ckBTC Ledger
     CANISTER_IDS.CKERC20_MINTER,            // ckERC20 minter (shared with ckETH)
