@@ -1,0 +1,10 @@
+{
+  "state": "PREPARED_ONLY_NOT_EXECUTION_AUTHORIZED",
+  "target": "nygob-3qaaa-aaaap-qttcq-cai",
+  "A": "Exact bot upgrade, one additional snapshot preserving all six, start paused; no fence invocation or token fee.",
+  "B": "Separate one admin_fence_vault175_pool invocation, durable whole-bot guard, at most10000 ICP e8s from eligible authorized fee float, no return or cancellation.",
+  "recommendation": "Do not activate B as complete recovery. Prepare a narrow bot-only return continuation and explicit guard policy first; A alone does not unlock vault175.",
+  "privateExactCommandManifestSHA256": "69dea2bcde539292898c02fb89a325468a5cf611bd9ae5c0993231e12f83ee7c",
+  "noNewPrivateLookup": true,
+  "noMutation": true
+}

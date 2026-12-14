@@ -1,0 +1,10 @@
+{
+  "retainedDecodedReplySHA256": "8856aec91d72fa2bb0894e8602bfdac1bca5b8ecedffa34fb738bd5f17271d16",
+  "matchesFrozenSourceConstant": true,
+  "claimPhaseAtRetainedRead": "SwapMayHaveStarted",
+  "swapIntentCountAtRetainedRead": 1,
+  "returnTupleAtRetainedRead": false,
+  "freshPrivateLookupCount": 0,
+  "generationMemosLimitsPrebalanceAndRawReplyPublished": false,
+  "currentIdentityCheck": "B validates the complete current claim against this retained fingerprint before any fence state or fee; this preflight does not reread private state."
+}

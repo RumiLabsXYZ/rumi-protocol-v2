@@ -1,5 +1,7 @@
 # Vault 175 swap reconciliation and pool-debit fence — December 13, 2026
 
+> Superseded status: the newly approved offline build has completed and closed. The prior denied handoff remains historical. See the [current release/fence decision and fresh preflight](vault175-bot-release-and-fence-decision-20261213.md), which separates upgrade and fee scope and identifies the missing return continuation. The original proposal at commit `74b10bd9` is preserved unchanged in Git history.
+
 **No swap principal loss is observed through the synced ledger tips. All 0.77971928 ICP received by the bot remains unspent in the observed account history. The claim is still held, and the pool can still spend under its existing allowance.**
 
 This serves the borrower waiting to regain access to vault 175 and Rob as protocol operator. The expected diagnostic outcome was to recover the exact original claim/swap identity. That happened: the approved diagnostic is deployed, its one private read succeeded, and its original identity now matches the retained public anchors. The next investment is a narrowly scoped allowance fence, rather than a ckUSDC payment. If post-fence ledger evidence shows a debit or output, stop and reconcile that actual leg before choosing any return path.

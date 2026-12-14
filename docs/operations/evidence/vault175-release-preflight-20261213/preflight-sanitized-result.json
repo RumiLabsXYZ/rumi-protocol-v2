@@ -1,0 +1,17 @@
+{
+  "asOfUtc": "2026-12-14T07:49:16.035153+00:00",
+  "operatorControllerAndOldModulePass": true,
+  "botAndSpPauseTrue": true,
+  "allSixSnapshotsPreservedAndOneSlotAvailable": true,
+  "noNewLedgerEffectObserved": true,
+  "retainedIdentityFingerprintMatchesFrozenSource": true,
+  "currentPrivateIdentityNotRefreshed": true,
+  "eligibleFeeFloatConditionalOnRuntimeObligationChecks": true,
+  "frozenArtifactsAndArgsPass": true,
+  "A_upgradeOnlyTechnicallyPrepared": true,
+  "B_fenceOnlyWithPermanentWholeBotGuardPreparedNotRecommendedAsCompleteRecovery": true,
+  "endToEnd175RecoveryReady": false,
+  "actualObstacle": "Frozen package has no checked exit from whole-bot guard and no path to create the missing return tuple for an already-dispatched ambiguous swap.",
+  "productionFeeReturnRetryOrUnpausePerformed": false,
+  "privateCommandManifestSHA256": "69dea2bcde539292898c02fb89a325468a5cf611bd9ae5c0993231e12f83ee7c"
+}

@@ -1,0 +1,21 @@
+{
+  "source": "71cc7642a7fad323c886a2b95f0ee6a9a55c9226",
+  "oneBuildNativeExit": 0,
+  "durationSeconds": 25.306,
+  "peakOwnedRssBytes": 642793472,
+  "positiveGrowthBytes": 3706880,
+  "minimumFreeBytes": 43401216000,
+  "independentArtifactAndOwnedClosureVerified": true,
+  "localAllocationReleased": true,
+  "testsReplayed": false,
+  "sourceAndElevenDataFingerprintsPreserved": true,
+  "monitorLimitation": "Truncated ps comm paths prevented reliable live compiler classification. Empty observedCompilerCrates is not an exclusion proof. Bounded retrospective owned Cargo fingerprint evidence found only five bot entries changed inside the run window; no argv was reconstructed. No rerun.",
+  "independentNativeClosureProofSHA256": "48519fb78c5ff393b0f2ee638e64f622ef90c1c63b03c7f36025e018ff3f864a",
+  "independentArtifactInterfacePackagingProofSHA256": "2a5e3800885f7ca60c43aa4525d79f7cb450181676c9b25180d8a8551eace732",
+  "ownedCargoFingerprintWindowProofSHA256": "def27faf9bea0d3f01232211ba8d7a9aff0b00d5e735e2448f6b45e080066182",
+  "declaredMethods": 39,
+  "newExportOnly": "canister_update admin_fence_vault175_pool",
+  "unchangedOldMethods": 38,
+  "codeSectionBytes": 1983915,
+  "ciMergeOrProductionReadinessClaim": false
+}

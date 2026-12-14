@@ -1,0 +1,23 @@
+{
+  "asOfUtc": "2026-12-14T07:49:16.035153+00:00",
+  "target": "nygob-3qaaa-aaaap-qttcq-cai",
+  "status": "Running",
+  "operatorPrincipal": "fd7h3-mgmok-dmojz-awmxl-k7eqn-37mcv-jjkxp-parnt-ehngl-l2z3m-kae",
+  "operatorIsCurrentController": true,
+  "currentControllerCount": 3,
+  "configuredAdminRole": "Retained prior authenticated config read; not freshly queried. Any B call authenticates again before mutation.",
+  "moduleHash": "2041657c769a5db1c2baee6e969ab0f568a96d987bdabae55c72dd90b8789f57",
+  "moduleHashMatchesCertifiedRead": true,
+  "backendCertifiedModuleHash": "157cb8321100b7656106a50254c7629a0b08916e928a5d9a9b5e54a584edbc21",
+  "snapshotCount": 6,
+  "allSixExistingSnapshotMetadataUnchanged": true,
+  "snapshotContentsRead": false,
+  "networkSnapshotLimit": 10,
+  "roomForOneAdditionalSnapshot": true,
+  "plannedSnapshotCountAfterA": 7,
+  "cyclesObserved": "4505273040907",
+  "memoryBytesObserved": "199662317",
+  "idleCyclesPerDayObserved": "5964981034",
+  "freezingThresholdSeconds": "2592000",
+  "backupCostLimit": "Capacity is metadata/slot proof; actual creation consumes existing canister cycles and must succeed before upgrade. No top-up/delete/replace fallback."
+}

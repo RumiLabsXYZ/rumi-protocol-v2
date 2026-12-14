@@ -1,0 +1,14 @@
+{
+  "approvalFeeCapIcpE8": "10000",
+  "approvalFeeCapIcp": "0.0001",
+  "ledgerFeeObservedIcpE8": "10000",
+  "protectedNetClaimIcpE8": "77971928",
+  "observedBalanceCoversProtectedNetPlusOneApprovalFee": true,
+  "observedBalanceCoversConditionalGrossReturnAndAllThreeFees": true,
+  "privateOtherObligationMapsRefreshed": false,
+  "unencumberedEligibility": "Conditional, not established by shared balance alone. B must find exactly the bound claim and no pending payment/treasury obligations; it rejects before first fence persistence otherwise.",
+  "eligibilityBeforeFeeDispatch": "B rechecks exact fee10000 and balance>=net+fee; fee/allowance/timestamp/memo persisted before one approval dispatch.",
+  "feeSourceProposed": "At most10000e8s from eligible existing bot default-account fee float, never from protected claim net or personal top-up.",
+  "personalPaymentInstruction": false,
+  "feeOrAllowanceActionExecuted": false
+}

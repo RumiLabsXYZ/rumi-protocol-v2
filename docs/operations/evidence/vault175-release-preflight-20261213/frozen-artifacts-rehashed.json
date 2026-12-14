@@ -1,0 +1,14 @@
+{
+  "source": "71cc7642a7fad323c886a2b95f0ee6a9a55c9226",
+  "sourceCleanBeforeDocumentation": true,
+  "rawCanonicalWasmSHA256": "5612a3aeba038c24a61834d791c74450bd11c36b5f6327cb19b2f9b3ba35beb8",
+  "gzipPackageSHA256ExpectedManagementModule": "40a2da0ab9c128b96d3d7d57958111003d5cfe091bbc6bd25a8cc8f104e8955b",
+  "candidSHA256": "a5aafdb036a81304d777e5e68c3019edefb2d74a04c7ad28fd154566e23298e0",
+  "gzipBytes": 712863,
+  "rawBytes": 2538751,
+  "bothFrozen0444": true,
+  "upgradeArgsSHA256": "7df4a0c1f5847c8634347c8b49036b5908f77fa3a94b6c3a661adb2e67448add",
+  "upgradeArgsBytes": 128,
+  "newBuildOrTestRun": false,
+  "newPackageInstalled": false
+}
