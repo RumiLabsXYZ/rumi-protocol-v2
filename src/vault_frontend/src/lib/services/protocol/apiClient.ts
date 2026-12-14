@@ -27,11 +27,14 @@ import {
   isOisyWallet,
   largeApprovalExpiry,
   assertActionBoundContextCurrent,
+  captureActionBoundContext,
   StaleActionSessionError,
   type ActionBoundContext,
 } from './walletOperations';
 import { pnp } from '../pnp';
 import { createOisyActor } from '../oisySigner';
+import { beginSwapOisyAction as beginOwnedOisyAction, OisySwapOwnerMismatchError, isOisySenderMismatch } from '../swapOisySigner';
+import { manualLiquidationReview, holdManualLiquidation, clearManualLiquidationHold, MANUAL_LIQUIDATION_REVIEW } from '../manualLiquidationGuard';
 import { getRepaymentOisySignerAgent } from '../repaymentOisySigner';
 import {
   readThreeUsdRepayment, saveThreeUsdRepayment, clearThreeUsdRepayment,
@@ -4109,15 +4112,115 @@ static async withdrawCollateralAndCloseVault(vaultId: number): Promise<VaultOper
      * @param vaultId The ID of the vault to liquidate
      * @param icusdAmount The amount of icUSD to liquidate
      */
+    /** One click, one captured owner, one signer shared by approval and liquidation. */
+    private static async liquidateVaultOisy(
+      vaultId: number, mode: 'full' | 'partial' | 'stable', amount?: number, token?: 'CKUSDT' | 'CKUSDC'
+    ): Promise<VaultOperationResult> {
+      // A queued popup would lose the initiating click. Never wait and silently use another session.
+      if (ApiClient.operationInProgress) return { success: false, error: 'Another operation is active. Wait for its result.' };
+      let action: ReturnType<typeof beginOwnedOisyAction> | undefined;
+      let owner = '';
+      let mayHaveMutated = false;
+      try {
+        const ctx = captureActionBoundContext();
+        owner = ctx.expectedPrincipalText;
+        const current = () => {
+          assertActionBoundContextCurrent(ctx);
+          if (get(currentWalletType) !== WALLET_TYPES.OISY) throw new StaleActionSessionError('Wallet changed. Reconnect the original OISY account.');
+        };
+        current();
+        const held = manualLiquidationReview(owner, vaultId);
+        if (held) return { success: false, error: held, manualLiquidationNeedsReview: true };
+        if (!Number.isSafeInteger(vaultId) || vaultId < 0 || (mode !== 'full' && (!Number.isFinite(amount) || amount! <= 0))) {
+          return { success: false, error: 'Invalid liquidation amount or vault.' };
+        }
+        // This opens the installed transport synchronously, before any queue or network await.
+        action = beginOwnedOisyAction(Principal.fromText(owner), current);
+        const owned = action;
+        return await ApiClient.executeSequentialOperation(async () => {
+          await owned.ready;
+          current();
+          await owned.verifyOwner();
+          current();
+          const ledgerId = mode === 'stable' ? CONFIG.getStableLedgerId(token!) : CONFIG.currentIcusdLedgerId;
+          // Anonymous queries need no consent and cannot borrow a stale signer identity.
+          const readLedger = Actor.createActor(CONFIG.icusd_ledgerIDL, { agent: anonymousAgent, canisterId: ledgerId }) as any;
+          let required: bigint;
+          if (mode === 'full') {
+            const vault = (await ApiClient.getLiquidatableVaults()).find(v => Number(v.vault_id) === vaultId);
+            if (!vault) return { success: false, error: 'Vault not found or is not liquidatable' };
+            required = BigInt(Math.floor(Number(vault.borrowed_icusd_amount) * 1.5));
+          } else if (mode === 'stable') {
+            const stableRaw = Math.floor(Math.floor(amount! * E8S) / 100);
+            const status = await QueryOperations.getProtocolStatus();
+            required = BigInt(stableRaw) + BigInt(Math.ceil(stableRaw * (status.ckstableRepayFee || 0))) + 20_000n;
+          } else required = BigInt(Math.floor(amount! * 1.2 * E8S));
+          current();
+          const allowance = await readLedger.icrc2_allowance({
+            account: { owner: Principal.fromText(owner), subaccount: [] },
+            spender: { owner: Principal.fromText(CONFIG.currentCanisterId), subaccount: [] }
+          });
+          current();
+          if (!allowance || typeof allowance.allowance !== 'bigint' || allowance.allowance < 0n) throw new Error('Could not verify token allowance. Nothing was submitted.');
+          const ledger = createOisyActor(ledgerId, CONFIG.icusd_ledgerIDL, owned.agent) as any;
+          const backend = createOisyActor(CONFIG.currentCanisterId, rumi_backendIDL, owned.agent) as any;
+          if (allowance.allowance < required) {
+            await owned.verifyOwner(); current();
+            holdManualLiquidation(owner, vaultId);
+            mayHaveMutated = true;
+            const approved = await ledger.icrc2_approve({
+              amount: mode === 'stable' ? 1_000_000_000_000_000n : 100_000_000_000_000_000n,
+              spender: { owner: Principal.fromText(CONFIG.currentCanisterId), subaccount: [] },
+              expires_at: largeApprovalExpiry(), expected_allowance: [], memo: [], fee: [],
+              from_subaccount: [], created_at_time: []
+            });
+            current();
+            if (approved && 'Err' in approved) {
+              // A typed ledger rejection is definitive; no backend call has been made.
+              clearManualLiquidationHold(owner, vaultId); mayHaveMutated = false;
+              return { success: false, error: 'Token approval was rejected. No liquidation was submitted.' };
+            }
+            if (!approved || !('Ok' in approved) || typeof approved.Ok !== 'bigint') throw new Error('Token approval outcome is unknown.');
+          }
+          await owned.verifyOwner(); current();
+          holdManualLiquidation(owner, vaultId);
+          mayHaveMutated = true;
+          const raw = mode === 'full'
+            ? await backend.liquidate_vault(BigInt(vaultId))
+            : mode === 'partial'
+              ? await backend.liquidate_vault_partial({ vault_id: BigInt(vaultId), amount: BigInt(Math.floor(amount! * E8S)) })
+              : await backend.liquidate_vault_partial_with_stable({ vault_id: BigInt(vaultId), amount: BigInt(Math.floor(amount! * E8S)), token_type: token === 'CKUSDT' ? { CKUSDT: null } : { CKUSDC: null } });
+          current();
+          if (raw && 'Ok' in raw && raw.Ok && typeof raw.Ok.block_index === 'bigint' &&
+              typeof raw.Ok.fee_amount_paid === 'bigint') {
+            const result = mapLiquidationSuccessWithFee(vaultId, raw.Ok);
+            clearManualLiquidationHold(owner, vaultId); mayHaveMutated = false;
+            return result;
+          }
+          // A backend error can follow a token pull. Reconciliation, never a blind replay.
+          return { success: false, manualLiquidationNeedsReview: true,
+            error: `${raw && 'Err' in raw ? ApiClient.formatProtocolError(raw.Err) : 'Liquidation outcome is unknown.'} ${MANUAL_LIQUIDATION_REVIEW}` };
+        }, vaultId, { refreshBefore: false, refreshAfter: false });
+      } catch (error) {
+        const mismatch = error instanceof OisySwapOwnerMismatchError || isOisySenderMismatch(error);
+        const detail = mismatch
+          ? 'OISY is using a different account from the connected Rumi account. Reconnect the same account. No other signer was substituted.'
+          : error instanceof Error ? error.message : 'Could not complete the manual liquidation.';
+        return { success: false, error: mayHaveMutated ? `${detail} ${MANUAL_LIQUIDATION_REVIEW}` : detail,
+          manualLiquidationNeedsReview: mayHaveMutated };
+      } finally {
+        try { await action?.close(); } catch { /* Cleanup must not replace the recorded action outcome. */ }
+      }
+    }
+
     static async liquidateVaultPartial(vaultId: number, icusdAmount: number): Promise<VaultOperationResult> {
+      if (isOisyWallet()) return ApiClient.liquidateVaultOisy(vaultId, 'partial', icusdAmount);
       return ApiClient.executeSequentialOperation(async () => {
         try {
           console.log(`Partially liquidating vault #${vaultId} with ${icusdAmount} icUSD`);
           
-          // Non-Oisy: pre-validate against the liquidatable set. Oisy skips this
-          // network query to preserve the gesture window — the backend
-          // re-validates and the UI already validated against its loaded list.
-          if (!isOisyWallet()) {
+          // Standard-wallet path: validate against the current liquidatable set.
+          {
             const vaults = await ApiClient.getLiquidatableVaults();
             const vault = vaults.find(v => Number(v.vault_id) === vaultId);
 
@@ -4154,39 +4257,6 @@ static async withdrawCollateralAndCloseVault(vaultId: number): Promise<VaultOper
           const spenderCanisterId = CONFIG.currentCanisterId;
           const icusdAmountE8s = BigInt(Math.floor(icusdAmount * E8S));
 
-          // ─── Oisy ICRC-112 batched path ───
-          // Always batch approve+liquidate — skip allowance check to preserve gesture context.
-          const signerAgent = isOisyWallet() ? await pnp.getSignerAgent() : null;
-          if (signerAgent) {
-            console.log(`[Oisy] Sequential icUSD approve + liquidate_vault_partial`);
-            const LARGE_APPROVAL = BigInt(100_000_000_000_000_000);
-            const icusdLedgerActor = await walletStore.getActor(
-              CONFIG.currentIcusdLedgerId, CONFIG.icusd_ledgerIDL
-            ) as any;
-            const actor = await ApiClient.getAuthenticatedActor();
-
-            // 1) Approve icUSD (first consent screen, Tier 1 native).
-            const approveResult = await icusdLedgerActor.icrc2_approve({
-              amount: LARGE_APPROVAL,
-              spender: { owner: Principal.fromText(spenderCanisterId), subaccount: [] },
-              expires_at: largeApprovalExpiry(), expected_allowance: [], memo: [], fee: [],
-              from_subaccount: [], created_at_time: []
-            });
-            if (approveResult && 'Err' in approveResult) {
-              return { success: false, error: `icUSD approval failed: ${JSON.stringify(approveResult.Err)}` };
-            }
-
-            // 2) liquidate_vault_partial (second consent screen).
-            const result = await actor.liquidate_vault_partial({ vault_id: BigInt(vaultId), amount: icusdAmountE8s });
-
-            if ('Ok' in result) {
-              return mapLiquidationSuccessWithFee(vaultId, result.Ok);
-            } else {
-              return { success: false, error: ApiClient.formatProtocolError(result.Err) };
-            }
-          }
-
-          // ─── Standard path ───
           const currentAllowance = await walletOperations.checkIcusdAllowance(spenderCanisterId);
           console.log(`Current icUSD allowance: ${Number(currentAllowance) / E8S}`);
 
@@ -4249,6 +4319,7 @@ static async withdrawCollateralAndCloseVault(vaultId: number): Promise<VaultOper
       icusdAmount: number,
       tokenType: 'CKUSDT' | 'CKUSDC'
     ): Promise<VaultOperationResult> {
+      if (isOisyWallet()) return ApiClient.liquidateVaultOisy(vaultId, 'stable', icusdAmount, tokenType);
       return ApiClient.executeSequentialOperation(async () => {
         try {
           console.log(`Partially liquidating vault #${vaultId} with ${icusdAmount} ${tokenType}`);
@@ -4260,12 +4331,9 @@ static async withdrawCollateralAndCloseVault(vaultId: number): Promise<VaultOper
           const stableE6s = Math.floor(amountE8s / 100);
           const spenderCanisterId = CONFIG.currentCanisterId;
 
-          // Non-Oisy: pre-validate + compute the approval buffer (needs the
-          // protocol fee rate). Oisy skips both network queries to preserve the
-          // gesture window — it approves a fixed LARGE_APPROVAL and never uses
-          // bufferedE6s; the backend re-validates.
+          // Standard-wallet path: validate and compute the existing protocol-fee buffer.
           let bufferedE6s = 0n;
-          if (!isOisyWallet()) {
+          {
             const vaults = await ApiClient.getLiquidatableVaults();
             const vault = vaults.find(v => Number(v.vault_id) === vaultId);
             if (!vault) {
@@ -4291,40 +4359,6 @@ static async withdrawCollateralAndCloseVault(vaultId: number): Promise<VaultOper
             token_type: liq_token_type
           };
 
-          // ─── Oisy ICRC-112 batched path ───
-          // Always batch approve+liquidate — skip allowance check to preserve gesture context.
-          const signerAgent = isOisyWallet() ? await pnp.getSignerAgent() : null;
-          if (signerAgent) {
-            console.log(`[Oisy] Sequential ${tokenType} approve + liquidate_vault_partial_with_stable`);
-            const LARGE_APPROVAL = BigInt(1_000_000_000_000_000);
-            const stableLedgerId = CONFIG.getStableLedgerId(tokenType);
-            const stableLedgerActor = await walletStore.getActor(
-              stableLedgerId, CONFIG.icusd_ledgerIDL
-            ) as any;
-            const actor = await ApiClient.getAuthenticatedActor();
-
-            // 1) Approve stable token (first consent screen, Tier 1 native).
-            const approveResult = await stableLedgerActor.icrc2_approve({
-              amount: LARGE_APPROVAL,
-              spender: { owner: Principal.fromText(spenderCanisterId), subaccount: [] },
-              expires_at: largeApprovalExpiry(), expected_allowance: [], memo: [], fee: [],
-              from_subaccount: [], created_at_time: []
-            });
-            if (approveResult && 'Err' in approveResult) {
-              return { success: false, error: `${tokenType} approval failed: ${JSON.stringify(approveResult.Err)}` };
-            }
-
-            // 2) liquidate_vault_partial_with_stable (second consent screen).
-            const result = await actor.liquidate_vault_partial_with_stable(vaultArgWithToken);
-
-            if ('Ok' in result) {
-              return mapLiquidationSuccessWithFee(vaultId, result.Ok);
-            } else {
-              return { success: false, error: ApiClient.formatProtocolError(result.Err) };
-            }
-          }
-
-          // ─── Standard path ───
           const currentAllowance = await walletOperations.checkStableAllowance(spenderCanisterId, tokenType);
           if (currentAllowance < bufferedE6s) {
             const LARGE_APPROVAL = BigInt(1_000_000_000_000_000);
@@ -4362,17 +4396,15 @@ static async withdrawCollateralAndCloseVault(vaultId: number): Promise<VaultOper
      * @param vaultId The ID of the vault to liquidate
      */
     static async liquidateVault(vaultId: number): Promise<VaultOperationResult> {
+      if (isOisyWallet()) return ApiClient.liquidateVaultOisy(vaultId, 'full');
       return ApiClient.executeSequentialOperation(async () => {
         try {
           console.log(`Liquidating vault #${vaultId}`);
           
-          // Non-Oisy: pre-validate + compute the allowance buffer. Oisy skips
-          // the getLiquidatableVaults query to preserve the gesture window (it
-          // approves a fixed LARGE_APPROVAL and never uses bufferedDebt; the
-          // backend re-validates).
+          // Standard-wallet path: validate and compute the existing allowance buffer.
           const spenderCanisterId = CONFIG.currentCanisterId;
           let bufferedDebt = 0n;
-          if (!isOisyWallet()) {
+          {
             const vaults = await ApiClient.getLiquidatableVaults();
             const vault = vaults.find(v => Number(v.vault_id) === vaultId);
 
@@ -4391,39 +4423,6 @@ static async withdrawCollateralAndCloseVault(vaultId: number): Promise<VaultOper
             bufferedDebt = BigInt(Math.floor((icusdDebt * 1.5) * E8S));
           }
 
-          // ─── Oisy ICRC-112 batched path ───
-          // Always batch approve+liquidate — skip allowance check to preserve gesture context.
-          const signerAgent = isOisyWallet() ? await pnp.getSignerAgent() : null;
-          if (signerAgent) {
-            console.log(`[Oisy] Sequential icUSD approve + liquidate_vault`);
-            const LARGE_APPROVAL = BigInt(100_000_000_000_000_000);
-            const icusdLedgerActor = await walletStore.getActor(
-              CONFIG.currentIcusdLedgerId, CONFIG.icusd_ledgerIDL
-            ) as any;
-            const actor = await ApiClient.getAuthenticatedActor();
-
-            // 1) Approve icUSD (first consent screen, Tier 1 native).
-            const approveResult = await icusdLedgerActor.icrc2_approve({
-              amount: LARGE_APPROVAL,
-              spender: { owner: Principal.fromText(spenderCanisterId), subaccount: [] },
-              expires_at: largeApprovalExpiry(), expected_allowance: [], memo: [], fee: [],
-              from_subaccount: [], created_at_time: []
-            });
-            if (approveResult && 'Err' in approveResult) {
-              return { success: false, error: `icUSD approval failed: ${JSON.stringify(approveResult.Err)}` };
-            }
-
-            // 2) liquidate_vault (second consent screen).
-            const result = await actor.liquidate_vault(BigInt(vaultId));
-
-            if ('Ok' in result) {
-              return mapLiquidationSuccessWithFee(vaultId, result.Ok);
-            } else {
-              return { success: false, error: ApiClient.formatProtocolError(result.Err) };
-            }
-          }
-
-          // ─── Standard path ───
           const currentAllowance = await walletOperations.checkIcusdAllowance(spenderCanisterId);
           console.log(`Current icUSD allowance: ${Number(currentAllowance) / E8S}`);
 

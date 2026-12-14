@@ -19,6 +19,8 @@ export interface FeesInfo {
 // Results from vault operations
 export interface VaultOperationResult {
   success: boolean;
+  /** Do not retry approval or liquidation until the original outcome is reconciled. */
+  manualLiquidationNeedsReview?: boolean;
   vaultId?: number;
   error?: string;
   blockIndex?: number;

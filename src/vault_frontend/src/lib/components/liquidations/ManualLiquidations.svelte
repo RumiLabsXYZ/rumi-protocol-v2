@@ -7,7 +7,8 @@
   import { tweened } from 'svelte/motion';
   import { cubicOut } from 'svelte/easing';
   import type { CandidVault } from '$lib/services/types';
-  import { walletOperations, isOisyWallet } from "$lib/services/protocol/walletOperations";
+  import { walletOperations, isOisyWallet, captureActionBoundContext, assertActionBoundContextCurrent } from "$lib/services/protocol/walletOperations";
+  import { manualLiquidationReview, holdManualLiquidation } from '$lib/services/manualLiquidationGuard';
   import { CONFIG, CANISTER_IDS } from "$lib/config";
   import { collateralStore } from '$lib/stores/collateralStore';
   import { getLiquidationCR, getMinimumCR } from '$lib/protocol';
@@ -128,8 +129,13 @@
   let botClaimedVaultIds = new Set<string>();
   let lockRejectedVaultIds = new Set<string>();
   let queueReadGeneration = 0;
+  let reviewHeldVaultIds = new Set<string>();
 
   function manualAvailability(vaultId: number): string {
+    const owner = $wallet.principal?.toText() ?? '';
+    const persistedReview = owner ? manualLiquidationReview(owner, vaultId) : '';
+    if (persistedReview) return persistedReview;
+    if (reviewHeldVaultIds.has(`${owner}:${vaultId}`)) return 'Previous liquidation outcome needs review. Do not submit another attempt.';
     if (isLoading) return 'Checking liquidation availability. Please wait.';
     if (availabilityReadError) return availabilityReadError;
     if (botClaimedVaultIds.has(String(vaultId)) || lockRejectedVaultIds.has(String(vaultId))) {
@@ -439,7 +445,7 @@
 
   async function loadLiquidatableVaults() {
     const generation = ++queueReadGeneration;
-    isLoading = true; liquidationError = ""; availabilityReadError = '';
+    isLoading = true; availabilityReadError = '';
     try {
       const [vaults, claims] = await Promise.allSettled([
         protocolService.getLiquidatableVaults(),
@@ -520,7 +526,12 @@
     const isFullLiquidation = token === 'icUSD' && effectiveAmount >= vaultDebt;
 
     liquidationError = ""; liquidationSuccess = ""; processingVaultId = vault.vault_id;
+    let sessionCurrent: (() => void) | undefined;
+    const actionOwner = $wallet.principal?.toText() ?? "";
     try {
+      const actionContext = captureActionBoundContext();
+      const assertCurrent = () => assertActionBoundContextCurrent(actionContext);
+      sessionCurrent = assertCurrent;
       const bal = getActiveBalance(vault.vault_id);
       if (bal < effectiveAmount) {
         liquidationError = `Insufficient ${token}. Need ${formatStableTx(effectiveAmount)}, have ${formatStableTx(bal)}.`;
@@ -538,6 +549,7 @@
       if (!isOisyWallet()) {
         await loadLiquidatableVaults();
       }
+      assertCurrent();
       const unavailableNow = manualAvailability(vault.vault_id);
       if (unavailableNow) { liquidationError = unavailableNow; return; }
       if (!liquidatableVaults.find(v => v.vault_id === vault.vault_id)) {
@@ -558,6 +570,13 @@
         result = await protocolService.partialLiquidateVaultWithStable(vault.vault_id, effectiveAmount, token);
       }
 
+      if (result.manualLiquidationNeedsReview) {
+        reviewHeldVaultIds = new Set([...reviewHeldVaultIds, `${actionOwner}:${vault.vault_id}`]);
+        liquidationError = result.error || 'Previous liquidation outcome needs review. Do not submit another attempt.';
+        return;
+      }
+      // Never settle an XRP claim or display success for a replacement wallet session.
+      assertCurrent();
       if (result.success) {
         const seizure = calculateSeizure(vault, effectiveAmount);
         if (isXrp && xrpPayout?.ok) {
@@ -615,6 +634,14 @@
         }
       }
     } catch (error) {
+      try { sessionCurrent?.(); } catch {
+        liquidationError = 'Wallet session changed. Check the original account outcome before another liquidation. No follow-up action was made.';
+        reviewHeldVaultIds = new Set([...reviewHeldVaultIds, `${actionOwner}:${vault.vault_id}`]);
+        try { holdManualLiquidation(actionOwner, vault.vault_id); } catch {
+          liquidationError += ' Browser storage could not save this hold. Keep this page open and review the original account outcome before reloading.';
+        }
+        return;
+      }
       const msg = error instanceof Error ? error.message : String(error);
       rememberBotLock(vault.vault_id, msg);
       if (isXrp && isAmbiguousLiquidationError(msg)) {
@@ -690,7 +717,7 @@
   {#if !isConnected}
     <div class="msg msg-warn">Connect wallet to liquidate. You'll need icUSD to pay vault debt.</div>
   {/if}
-  {#if liquidationError}<div class="msg msg-error">{liquidationError}</div>{/if}
+  {#if liquidationError}<div class="msg msg-error" role="alert">{liquidationError}</div>{/if}
   {#if liquidationSuccess}<div class="msg msg-success">{liquidationSuccess}</div>{/if}
   {#if availabilityReadError}<div class="msg msg-warn" role="status">{availabilityReadError}</div>{/if}
 
@@ -726,7 +753,8 @@
     <div class="liq-list">
       {#each sortedVaults as vault (vault.vault_id)}
         {@const reserved = botClaimedVaultIds.has(String(vault.vault_id)) || lockRejectedVaultIds.has(String(vault.vault_id))}
-        {@const manualUnavailable = isLoading || !!availabilityReadError || reserved}
+        {@const reviewHeld = reviewHeldVaultIds.has(`${$wallet.principal?.toText() ?? ''}:${vault.vault_id}`) || !!($wallet.principal && manualLiquidationReview($wallet.principal.toText(), vault.vault_id))}
+        {@const manualUnavailable = isLoading || !!availabilityReadError || reserved || reviewHeld}
         {@const cr = calculateCollateralRatio(vault)}
         {@const debt = getVaultDebt(vault)}
         {@const capParams = getLiquidationCapParams(vault)}
@@ -776,7 +804,8 @@
             </div>
 
             <div class="card-right">
-              {#if reserved}<p class="availability-note" role="status">Reserved for bot liquidation. Refresh to check manual availability.</p>
+              {#if reviewHeld}<p class="availability-note" role="status">Previous liquidation outcome needs review. Do not submit another attempt.</p>
+              {:else if reserved}<p class="availability-note" role="status">Reserved for bot liquidation. Refresh to check manual availability.</p>
               {:else if isLoading}<p class="availability-note" role="status">Checking liquidation availability…</p>{/if}
               {#if isXrp}
                 <div class="xrp-payout-fields">
