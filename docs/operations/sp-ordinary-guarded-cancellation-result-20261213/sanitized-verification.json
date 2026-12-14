@@ -1,0 +1,72 @@
+{
+  "pass": true,
+  "at": "2026-12-14T00:51:01.084549+00:00",
+  "oneExternalCancellationUpdate": true,
+  "native": 0,
+  "typedReplyOk": true,
+  "sameOriginalRequestTerminalCancelled": true,
+  "backendDispositionEvidence": "SP source-verified identity-matched terminal backend check from the retained admitted branch; no direct protected backend query/impersonation",
+  "ordinaryCountBefore": 1,
+  "ordinaryCountAfter": 0,
+  "allOtherReportedGuardCountsZero": true,
+  "operationalHealthAfter": true,
+  "stateValidationAfter": "consistent",
+  "stableBooksAndAllFourPoolStableBalancesUnchanged": true,
+  "selectedPoolCollateralBalanceUnchanged": true,
+  "selectedPoolBackendAllowanceUnchanged": true,
+  "selectedVaultDebtCollateralAccruedInterestUnchanged": true,
+  "noApprovalFeeOrLiquidationHistoryEntryAdded": true,
+  "all11CapacityStillFalse": true,
+  "liquidationPausePreserved": true,
+  "privateHandoffParked": true,
+  "manualReadOnly": {
+    "economicCandidatePresent": true,
+    "collateralActive": true,
+    "globalFreeze": false,
+    "liquidationFreeze": false,
+    "breakerTripped": false,
+    "fullTransactionAdmissionProved": false,
+    "sourceLimitations": [
+      "Candidate is cached-price economic eligibility, not transaction admission",
+      "SP-only backend reservation projection and hidden bot flags are not directly exposed",
+      "No freshness-refresh update, wallet, claim or liquidation attempted"
+    ]
+  },
+  "customerClaimOrManualLiquidationAttempted": false,
+  "operatorPaymentTransferApprovalRevokeReplayForceclearUnpauseInstallOrSnapshotAction": false,
+  "terminalProjectionFlagsAreNotDispatchEvidence": true,
+  "evidenceGrade": "Operator reconciled exact private preflight, one saved native/typed reply, terminal status, before/after balances/allowance and aggregate health. Private identifiers and raw receipts excluded; no independent customer settlement claimed.",
+  "approvedProposalCommit": "f77187e86a7276d3abb26426d28e890d9e2c1c0f",
+  "approvedProposalSha256": "c8b7dcf977e3874dafed78c95d9bf27881036cdb4d6d9a44ec429d3c8a7acb57",
+  "publicManualEconomicObservation": {
+    "observedAtUtc": "2026-12-14T00:49:07.739Z",
+    "observedAtPacific": "2026-12-13 16:49:07 PST",
+    "grade": "Already-observed public cached economic candidate; not executable wallet quote",
+    "debtPrincipalIcusd": "1.00608713",
+    "recommendedDebtLiquidationIcusd": "1.00608713",
+    "availableCollateralAsset": "ckSOL",
+    "availableCollateral": "0.017959199",
+    "cachedUsdPrice": "57.54800233",
+    "grossCollateralUsdValue": "1.03351602589693367",
+    "grossHeadroomBeforeFeesUsd": "0.02742889589693367",
+    "grossBackingShortfallAtCachedPriceUsd": "0",
+    "sixDecimalStablePrincipalCeiling": "1.006088",
+    "stableSurchargeRate": "NOT_QUOTED",
+    "ledgerApprovalPullAndCollateralPayoutFees": "NOT_QUOTED",
+    "netCollateralToManualLiquidator": "NOT_QUOTED",
+    "guaranteedProfit": false,
+    "walletSpendAuthorization": false,
+    "paymentDestinationProvided": false
+  },
+  "productionRequestVaultAccountCanisterLedgerTransactionIdentifiersPublished": false,
+  "observedRegistriesAutoConfigurationModulesInterfacesControllersUnchanged": true,
+  "sourceDocumentArithmeticReviews": {
+    "reviewers": 2,
+    "verdicts": [
+      "PASS",
+      "PASS"
+    ],
+    "privateEvidenceOrLiveCallsUsed": false,
+    "independentTransactionVerificationClaimed": false
+  }
+}
