@@ -498,6 +498,9 @@ pub enum BotAdminAction {
 
 #[derive(Serialize, Deserialize, Default)]
 pub struct BotState {
+    /// Durable pool-debit fence; old snapshots default to no recovery. Never reset by generic admin paths.
+    #[serde(default)]
+    pub vault175_pool_fence: Option<crate::vault175_pool_fence::Vault175PoolFence>,
     /// Explicitly funded operator reserve. Absent legacy snapshots are inert.
     #[serde(default)]
     pub operator_reserve: Option<crate::reserve::OperatorReserve>,

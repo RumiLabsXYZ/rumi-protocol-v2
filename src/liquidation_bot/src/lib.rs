@@ -11,6 +11,7 @@ mod native_icp_blocks;
 mod process;
 mod reserve;
 mod recovery_diagnostic;
+mod vault175_pool_fence;
 mod state;
 mod swap;
 
@@ -158,7 +159,7 @@ fn inspect_message() {
     let method = ic_cdk::api::call::method_name();
     match method.as_str() {
         // Admin/auth methods: reject anonymous to save cycles on Candid decoding
-        "set_config" | "admin_resolve_pool_ordering" | "admin_approve_pool"
+        "set_config" | "admin_resolve_pool_ordering" | "admin_approve_pool" | "admin_fence_vault175_pool"
         | "admin_sweep_ckusdc" | "admin_retry_stuck_claim"
         | "set_processing_paused" | "admin_reconcile_payment_block" | "admin_reconcile_return_block"
         | "admin_authorize_shortfall_topup" | "admin_reconcile_shortfall_topup_block"
@@ -207,6 +208,9 @@ fn set_processing_paused(paused: bool) -> Result<(), String> {
     require_admin();
     if paused && PROCESSING.with(|p| *p.borrow()) {
         return Err("cannot pause while a liquidation or admin operation is in flight".into());
+    }
+    if !paused && state::read_state(|s| vault175_pool_fence::blocks_pool_reapproval_or_unpause(s.vault175_pool_fence.as_ref())) {
+        return Err("Keep processing paused until the original vault 175 pool attempt is terminal; the debit fence cannot be reset here".into());
     }
     if !paused && state::read_state(|s| {
         s.vault158_recovery.as_ref().is_some_and(|evidence| {
@@ -299,6 +303,10 @@ fn trim_admin_events(events: &mut Vec<BotAdminEvent>) {
 #[update]
 fn set_config(config: BotConfig) {
     require_admin();
+    if state::read_state(|s| vault175_pool_fence::blocks_pool_reapproval_or_unpause(s.vault175_pool_fence.as_ref())) {
+        log!(INFO, "Rejected config change while the vault 175 pool fence is retained");
+        return;
+    }
     let (has_payment, has_claim, has_treasury) = state::read_state(|s| (
         !s.pending_payments.is_empty(), !s.pending_claims.is_empty(), !s.pending_treasury.is_empty(),
     ));
@@ -526,6 +534,9 @@ async fn admin_resolve_pool_ordering() {
 #[update]
 async fn admin_approve_pool() {
     require_admin();
+    if state::read_state(|s| vault175_pool_fence::blocks_pool_reapproval_or_unpause(s.vault175_pool_fence.as_ref())) {
+        ic_cdk::trap("Pool reapproval is blocked by the retained vault 175 debit fence");
+    }
     let _guard = ProcessingGuard::acquire()
         .unwrap_or_else(|_| ic_cdk::trap("Another operation is in progress"));
     let (icp_ledger, pool) = state::read_state(|s| {
@@ -538,6 +549,15 @@ async fn admin_approve_pool() {
         .unwrap_or_else(|e| ic_cdk::trap(&format!("Approve failed: {}", e)));
 
     log!(INFO, "Infinite approve set: ICP ledger {} -> pool {}", icp_ledger, pool);
+}
+
+/// Bounded first recovery step. No caller-selected target, amount or fee.
+#[update]
+async fn admin_fence_vault175_pool() -> Result<vault175_pool_fence::Vault175PoolFence, String> {
+    if ic_cdk::api::caller() == Principal::anonymous() { return Err("Anonymous caller is not an operator".into()); }
+    require_admin();
+    let _guard = ProcessingGuard::acquire().map_err(str::to_string)?;
+    vault175_pool_fence::execute().await
 }
 
 /// Emergency: transfer all bot ckUSDC to a target principal.
