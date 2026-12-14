@@ -1,0 +1,8 @@
+{
+  "claimDigestSHA256": "9f542a5bdc0662d23fed532a8a4ade8fc0e7dbc3518ec77b642e3a942d93e1e8",
+  "syntheticRustTestVectorSHA256": "0a8ef4e6162374ed8b4586a43093ee43323ce3763fcdae632b6f32652625b1d1",
+  "encoding": "SHA256 domain RUMI-V175-FENCE-CLAIM-V1, fixed field order, big-endian u64 lengths/numbers, u32 ordinal, u8 option/bool, canonical principal UTF8; excludes only already-required empty return fields and phase checked separately",
+  "previousCandidFingerprintWithdrawn": true,
+  "reason": "Equivalent Candid type tables are not a canonical byte representation across tools",
+  "privateValuesExported": false
+}

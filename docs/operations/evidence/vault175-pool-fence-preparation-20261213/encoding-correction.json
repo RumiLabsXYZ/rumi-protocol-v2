@@ -1,0 +1,12 @@
+{
+  "pass": true,
+  "semanticRoundtripTextEqual": true,
+  "wireBytesEqual": false,
+  "jsEncodedBytes": 512,
+  "rustToolEncodedBytes": 512,
+  "jsWireSHA256": "87f2bf41d97eadc6b583f4d3d96455603818a7a2399b7a754892f3b2bff07929",
+  "rustToolWireSHA256": "4850a5d441b60b8a34faeae4594fec0b9deabc5ec89dfcfeb4699106813f6354",
+  "privateValuesPublished": false,
+  "newEndpointRead": false,
+  "resolution": "Explicit byte-format identity replaces noncanonical wire hash; no live action used the withdrawn fingerprint."
+}

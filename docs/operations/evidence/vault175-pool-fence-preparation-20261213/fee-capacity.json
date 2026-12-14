@@ -1,0 +1,5 @@
+{
+  "excessOverClaimNetCoversOneResetFee": true,
+  "excessOverClaimNetCoversConditionalThreeFeeBudget": true,
+  "notAnAllocation": true
+}

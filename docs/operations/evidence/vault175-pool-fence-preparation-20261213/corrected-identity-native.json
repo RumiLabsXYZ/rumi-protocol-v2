@@ -1,0 +1,17 @@
+{
+  "sourceHead": "71cc7642a7fad323c886a2b95f0ee6a9a55c9226",
+  "native": 0,
+  "exactCase": "vault175_pool_fence::tests::vault175_fence_binds_exact_private_identity_and_paused_obligations",
+  "passedCases": 1,
+  "logSHA256": "5c903b4dff1e7ee1c50211f6d5c107dc7c32d3188b0ae75224d62df2b61266ab",
+  "seconds": 9.911829374730587,
+  "peakRSSBytes": 652034048,
+  "positiveOwnedGrowthBytes": 12988416,
+  "remainingOwnedProcesses": [],
+  "dependencyRebuild": false,
+  "exportGeneratedThisRun": false,
+  "reusedExportSHA256": "caab334169b7e25f7e670409fc7f835617be44067a101666c38d9ca4eb42453b",
+  "independentClosureProofSHA256": "f875ad74dd6e2f76f89cac2f5f5cd5c100d93f6b35a9fe4e0c874029519f6e87",
+  "independentSyntheticVectorSHA256": "0a8ef4e6162374ed8b4586a43093ee43323ce3763fcdae632b6f32652625b1d1",
+  "privateIdentitySharedWithReviewer": false
+}

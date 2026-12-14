@@ -1,0 +1,59 @@
+{
+  "sourceHead": "71cc7642a7fad323c886a2b95f0ee6a9a55c9226",
+  "sourceTree": "5467a3894c6679af7972ea0b6e0052c2768b5964",
+  "deployedDiagnosticSourceBase": "547452b2509ca0eb3a5e0b9ea60671a6bc7236c4",
+  "onlySevenBotAndGeneratedInterfacePathsChanged": true,
+  "changedPaths": [
+    "src/declarations/liquidation_bot/liquidation_bot.did",
+    "src/declarations/liquidation_bot/liquidation_bot.did.d.ts",
+    "src/declarations/liquidation_bot/liquidation_bot.did.js",
+    "src/liquidation_bot/liquidation_bot.did",
+    "src/liquidation_bot/src/lib.rs",
+    "src/liquidation_bot/src/state.rs",
+    "src/liquidation_bot/src/vault175_pool_fence.rs"
+  ],
+  "unchangedTrees": {
+    "src/rumi_protocol_backend": "9b262a85f7b721b6b70a10e0e8b2345451b446c8",
+    "src/stability_pool": "353f0478fe067d56960481efe3f240f2a6f98bb8",
+    "src/vault_frontend": "d966253ffc80f5571bd4672ce20d806fbd878336",
+    "src/rumi_cycle_manager": "7268aac0122f61e75af005c4ef7f97281176c872"
+  },
+  "unchangedBuildManifests": [
+    "Cargo.toml",
+    "Cargo.lock",
+    "icp.yaml",
+    "src/liquidation_bot/Cargo.toml"
+  ],
+  "sourceFiles": [
+    {
+      "path": "src/declarations/liquidation_bot/liquidation_bot.did",
+      "sha256": "a5aafdb036a81304d777e5e68c3019edefb2d74a04c7ad28fd154566e23298e0"
+    },
+    {
+      "path": "src/declarations/liquidation_bot/liquidation_bot.did.d.ts",
+      "sha256": "890b2ae98b26be7f52a955a3f18ed246efdf3981a14d0412241308e2dad76c67"
+    },
+    {
+      "path": "src/declarations/liquidation_bot/liquidation_bot.did.js",
+      "sha256": "2ffb401129d669257124954f04d0238777d8d8fef3aae04b5b9b0578a286f5a6"
+    },
+    {
+      "path": "src/liquidation_bot/liquidation_bot.did",
+      "sha256": "a5aafdb036a81304d777e5e68c3019edefb2d74a04c7ad28fd154566e23298e0"
+    },
+    {
+      "path": "src/liquidation_bot/src/lib.rs",
+      "sha256": "e9b2ffafb283dc485583b2ea5ca503446422c81390c86e61ae43cd2538a7fb45"
+    },
+    {
+      "path": "src/liquidation_bot/src/state.rs",
+      "sha256": "9f31e5e8e41da9ab3582a54ef12d28dfb957611c711d75e4684702e24cf0d509"
+    },
+    {
+      "path": "src/liquidation_bot/src/vault175_pool_fence.rs",
+      "sha256": "0f253bb90f027e82cb57a2f5c060aaa95164fc3e8cde527f85bcd11d0da6bc73"
+    }
+  ],
+  "noFenceWasmBuilt": true,
+  "noDeployment": true
+}

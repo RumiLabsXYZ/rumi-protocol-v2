@@ -1,0 +1,37 @@
+{
+  "nativeExportSource": "6b09ed4d86dac063a14017ed7378451ced81baa7",
+  "nativeExportSHA256": "caab334169b7e25f7e670409fc7f835617be44067a101666c38d9ca4eb42453b",
+  "addedMethods": [
+    "admin_fence_vault175_pool"
+  ],
+  "removedMethods": [],
+  "existingMethodCount": 38,
+  "oldMethodsStrictWireEquivalent": true,
+  "officialBindingsGenerated": true,
+  "checks": [
+    {
+      "native": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "native": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "generatedFiles": [
+    {
+      "name": "liquidation_bot.did",
+      "sha256": "a5aafdb036a81304d777e5e68c3019edefb2d74a04c7ad28fd154566e23298e0"
+    },
+    {
+      "name": "liquidation_bot.did.d.ts",
+      "sha256": "890b2ae98b26be7f52a955a3f18ed246efdf3981a14d0412241308e2dad76c67"
+    },
+    {
+      "name": "liquidation_bot.did.js",
+      "sha256": "2ffb401129d669257124954f04d0238777d8d8fef3aae04b5b9b0578a286f5a6"
+    }
+  ]
+}

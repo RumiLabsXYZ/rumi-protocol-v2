@@ -1,0 +1,17 @@
+{
+  "at": "2026-12-14T01:54:06.323884+00:00",
+  "state": "BUILD_COORDINATION_REJECTED_NOT_STARTED",
+  "reportingOwner": "Cody",
+  "reasonReportedByCody": "Available approvals do not explicitly cover the Vault 175 destination or exact disclosure/execution scope for the fresh warm-build handoff.",
+  "deniedPayloadReadOrRetrieved": false,
+  "noAlternateSenderExecutorOrRoute": true,
+  "freshBuildStartMarkerAbsent": true,
+  "canonicalCacheStillOldDiagnosticArtifact": true,
+  "oldImmutableArtifactsPreserved": true,
+  "unusedReservationReleaseReportedByCody": true,
+  "currentSource": "71cc7642a7fad323c886a2b95f0ee6a9a55c9226",
+  "nativeValidationAlreadyPassed": true,
+  "newWasmArtifactAvailable": false,
+  "buildScopeApprovalOwner": "Merritt consolidates; Cody supplies the exact approval question",
+  "productionAndFinancialHoldsRemain": true
+}

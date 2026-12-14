@@ -1,0 +1,24 @@
+{
+  "sourceHead": "6b09ed4d86dac063a14017ed7378451ced81baa7",
+  "nativeCounts": [
+    4,
+    1
+  ],
+  "nativeCodes": [
+    0,
+    0
+  ],
+  "logSHA256": [
+    "5d1807a0a21fddcbeb64dae3321e37ebe086331dc66c5f1f2c9d751cb6f37153",
+    "4bde64b78935a2404dfce2bfb463fe19d1ec3c9a96bdaa7b611fe8a6cf590076"
+  ],
+  "nativeExportSHA256": "caab334169b7e25f7e670409fc7f835617be44067a101666c38d9ca4eb42453b",
+  "seconds": 268.55894595896825,
+  "peakRSSBytes": 2529607680,
+  "ownedGrowthBytes": 1744859136,
+  "minimumFreeBytes": 47913754624,
+  "productionIdentityReadiness": false,
+  "withdrawnFingerprintKnownDefect": true,
+  "unchangedCasesReusedAfterCorrection": 3,
+  "independentClosureProofSHA256": "1eb6222fe83b850b4cd75738b483ec6a4fc44f215bff45f768dbff12806038e4"
+}

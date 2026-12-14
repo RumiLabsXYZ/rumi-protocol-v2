@@ -1,5 +1,8 @@
 # Vault 175 targeted recovery preparation — December 13, 2026
 
+> Historical preparation record: the [approved diagnostic deployment and one private lookup completed](vault175-diagnostic-live-result-20261213.md). The [current source/test reconciliation proposal](vault175-pool-fence-proposal-20261213.md) supersedes the installation/identity status below. Financial execution and the new fence build remain held.
+
+
 > Update: the source-matched bot Wasm is now built and independently verified. See the [exact diagnostic release proposal](vault175-diagnostic-release-20261213.md); installation and financial actions remain held.
 
 **There is no proven personal-payment amount or destination yet.** A direct transfer would not release the held claim. The narrow operator diagnostic is implemented and passes three focused tests plus the canonical bot Candid-export check. It is not installed, and this is not an installation-ready packet. No financial transition, permission, processing pause or claim has been changed.

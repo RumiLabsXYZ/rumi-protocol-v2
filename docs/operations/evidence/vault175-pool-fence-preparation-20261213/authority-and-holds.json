@@ -1,0 +1,20 @@
+{
+  "currentTask": "Continue vault175 read-only reconciliation and prepare source/tests/readable recovery proposal",
+  "originalHumanContinuation": "01a27216-fc74-7130-b131-62e31c8d7e98",
+  "namedSharingOriginalApproval": "01a26c75-7805-70e0-ad4c-ba1a270347f8",
+  "namedSharingQuestionAndAnswerIndependentlyReread": true,
+  "sourceNativeAndBindingPreparationComplete": true,
+  "freshWarmBuildHandoffRejectedAndUnstarted": true,
+  "deniedHandoffPayloadNotReadRetriedRelayedOrPublished": true,
+  "unusedReservationReleaseReportedByCody": true,
+  "newExplicitCoordinationBuildDecisionRequired": true,
+  "decisionConsolidationOwner": "Merritt with Cody",
+  "noRepeatedPrivateQuery": true,
+  "noAllClaimsReadRepeated": true,
+  "noPrivate215Disclosure": true,
+  "noLiveMutation": true,
+  "noAllowanceOrPermissionChange": true,
+  "noSpendingPaidFallbackOrFundedAction": true,
+  "noReplayClearanceOrUnpause": true,
+  "noDeployment": true
+}
