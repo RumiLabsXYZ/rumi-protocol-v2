@@ -339,11 +339,20 @@ pub enum DeficitSource {
 /// Live pre-settlement values pin the debt and interest that repayment observed.
 /// Optional on the event so historical records retain their original replay semantics.
 #[derive(CandidType, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ThreeUsdRepaymentPayment {
+    pub ledger: Principal,
+    pub amount_e8s: u64,
+    pub operation_id: u64,
+}
+
+#[derive(CandidType, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RepaymentSettlement {
     pub debt_before: ICUSD,
     pub interest_before: ICUSD,
     pub last_accrual_time: u64,
     pub forgiven: ICUSD,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub three_usd_payment: Option<ThreeUsdRepaymentPayment>,
 }
 
 #[derive(CandidType, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1312,6 +1321,7 @@ pub enum BorrowInterestCheckpointKey {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PendingPayoutEvent {
+    BorrowerThreeUsdRepayment { journal: crate::three_usd_repayment::Journal },
     /// Legacy timestamp-only accrual emitted by an unshipped remediation
     /// predecessor. Keep this variant decodeable so staging or recovery state
     /// created by that build cannot trap while scanning the private journal.
@@ -2063,6 +2073,10 @@ fn apply_bot_proof_audit_event(state: &mut State, event: BotProofAuditEvent) {
 
 fn apply_pending_payout_event(state: &mut State, event: PendingPayoutEvent) {
     match event {
+        PendingPayoutEvent::BorrowerThreeUsdRepayment { journal } => {
+            state.op_nonce_counter = state.op_nonce_counter.max((journal.tuple.op_nonce as u64).wrapping_add(1));
+            state.three_usd_repayments.insert(journal.owner, journal);
+        }
         PendingPayoutEvent::BorrowInterestAccrued { vault_id, timestamp_ns } => {
             // Compatibility-only replay for private rows created by the
             // predecessor remediation build. Production never ran that build;
@@ -2960,6 +2974,12 @@ pub(crate) fn replay_with_nonce_time_and_payout_events(
                 ..
             } => {
                 if let Some(settlement) = settlement {
+                    if let Some(payment) = &settlement.three_usd_payment {
+                        state.protocol_3usd_reserves = state.protocol_3usd_reserves.checked_add(payment.amount_e8s)
+                            .ok_or_else(|| ReplayLogError::InconsistentLog("3USD repayment reserve overflow".into()))?;
+                        let backing = state.borrower_3usd_reserves_by_ledger.entry(payment.ledger).or_default();
+                        *backing = backing.checked_add(payment.amount_e8s).ok_or_else(|| ReplayLogError::InconsistentLog("3USD borrower backing overflow".into()))?;
+                    }
                     if let Some(vault) = state.vault_id_to_vaults.get_mut(&vault_id) {
                         vault.borrowed_icusd_amount = settlement.debt_before;
                         vault.accrued_interest = settlement.interest_before;
@@ -4464,7 +4484,16 @@ pub fn record_repayed_to_vault(
     repayed_amount: ICUSD,
     block_index: u64,
 ) -> ICUSD {
-    let timestamp = now();
+    record_repayment_with_three_usd(state, vault_id, repayed_amount, block_index, None, ic_cdk::caller(), now())
+}
+
+pub fn record_three_usd_repayed_to_vault(state: &mut State, vault_id: u64, paid: ICUSD, block: u64,
+    ledger: Principal, amount_e8s: u64, operation_id: u64, owner: Principal, timestamp: u64) -> ICUSD {
+    record_repayment_with_three_usd(state, vault_id, paid, block, Some(ThreeUsdRepaymentPayment { ledger, amount_e8s, operation_id }), owner, timestamp)
+}
+
+fn record_repayment_with_three_usd(state: &mut State, vault_id: u64, repayed_amount: ICUSD,
+    block_index: u64, three_usd_payment: Option<ThreeUsdRepaymentPayment>, owner: Principal, timestamp: u64) -> ICUSD {
     // Interest may accrue while the ledger call is in flight.
     state.accrue_single_vault(vault_id, timestamp);
     let vault = state.vault_id_to_vaults.get(&vault_id).expect("repayment vault exists");
@@ -4474,11 +4503,16 @@ pub fn record_repayed_to_vault(
         interest_before: vault.accrued_interest,
         last_accrual_time: vault.last_accrual_time,
         forgiven,
+        three_usd_payment: three_usd_payment.clone(),
     };
-    record_event(&Event::RepayToVault {
+    if let Some(payment) = &three_usd_payment {
+        state.protocol_3usd_reserves = state.protocol_3usd_reserves.checked_add(payment.amount_e8s).expect("3USD reserve capacity checked before repayment commit");
+        *state.borrower_3usd_reserves_by_ledger.entry(payment.ledger).or_default() += payment.amount_e8s;
+    }
+    crate::storage::record_event_at(&Event::RepayToVault {
         vault_id, block_index, repayed_amount, settlement: Some(settlement),
-        caller: Some(ic_cdk::caller()), timestamp: Some(timestamp),
-    });
+        caller: Some(owner), timestamp: Some(timestamp),
+    }, timestamp);
     apply_repayment_settlement(state, vault_id, repayed_amount, forgiven)
 }
 
@@ -5929,7 +5963,7 @@ mod filter_tests {
         let forgiven = repayment_residual_forgiven(vault.borrowed_icusd_amount, ICUSD::new(100_000_000));
         assert_eq!(forgiven.0, 0);
         let settlement = RepaymentSettlement { debt_before: vault.borrowed_icusd_amount,
-            interest_before: vault.accrued_interest, last_accrual_time: vault.last_accrual_time, forgiven };
+            interest_before: vault.accrued_interest, last_accrual_time: vault.last_accrual_time, forgiven, three_usd_payment: None };
         let _ = apply_repayment_settlement(&mut live, 1, ICUSD::new(100_000_000), forgiven);
         let mut events = prefix();
         events.push(Event::RepayToVault { vault_id: 1, repayed_amount: ICUSD::new(100_000_000),
@@ -5948,7 +5982,7 @@ mod filter_tests {
         for (debt, forgiven, block) in [(209_999_999, 0, 1), (109_999_999, 9_999_999, 2)] {
             events.push(Event::RepayToVault { vault_id: 1, repayed_amount: ICUSD::new(100_000_000), block_index: block,
                 settlement: Some(RepaymentSettlement { debt_before: ICUSD::new(debt), interest_before: ICUSD::new(0),
-                    last_accrual_time: 0, forgiven: ICUSD::new(forgiven) }), caller: Some(owner), timestamp: Some(1000) });
+                    last_accrual_time: 0, forgiven: ICUSD::new(forgiven), three_usd_payment: None }), caller: Some(owner), timestamp: Some(1000) });
         }
         let state = replay_with_nonce_time(events.into_iter(), || 2).unwrap();
         assert_eq!(state.vault_id_to_vaults.get(&1).unwrap().borrowed_icusd_amount.0, 0);
@@ -5964,6 +5998,7 @@ mod filter_tests {
             interest_before: ICUSD::new(10_000_000),
             last_accrual_time: 1200,
             forgiven: ICUSD::new(9_999_999),
+            three_usd_payment: None,
         };
         let events = vec![Event::Init(payout_init_args(collateral)),
             open_vault_event(1, owner, collateral),
@@ -5977,6 +6012,65 @@ mod filter_tests {
         assert_eq!(vault.collateral_amount, 1_000_000_000);
         assert_eq!(vault.last_accrual_time, 1200);
         assert_eq!(state.dust_forgiven_total.0, 9_999_999);
+    }
+
+    #[test]
+    fn three_usd_repayment_public_and_private_replay_preserves_backing_and_exact_lock() {
+        let owner = caller_a();
+        let collateral = icp_token();
+        let pool = Principal::from_slice(&[42]);
+        let protocol = Principal::from_slice(&[43]);
+        let mut events = vec![Event::Init(payout_init_args(collateral)),
+            open_vault_event(1, owner, collateral), borrow_event(1, owner, 200_000_000, 0)];
+        let mut state = replay_with_nonce_time(events.clone().into_iter(), || 2).unwrap();
+        state.three_pool_canister = Some(pool);
+        let request = crate::three_usd_repayment::ThreeUsdRepaymentArg {
+            operation_id: 1, vault_id: 1, ledger: pool, max_three_usd_e8s: 100_000_000, min_debt_reduction_e8s: 0,
+        };
+        let row = crate::three_usd_repayment::admit(&mut state, owner, protocol, request, 1_000_000_000_000_000_000, 0).unwrap();
+        let prepared = crate::storage::PendingPayoutJournalEntry { after_event_count: events.len() as u64,
+            event: PendingPayoutEvent::BorrowerThreeUsdRepayment { journal: row.clone() } };
+        let mut restored = replay_with_pending_payout_events(events.clone().into_iter(), vec![prepared.clone()].into_iter()).unwrap();
+        assert!(restored.has_unresolved_sp_liquidation_for_vault(1));
+        assert_eq!(restored.three_usd_repayments[&owner].tuple, row.tuple);
+        // Produce the real public settlement and terminal private record.
+        let before = crate::storage::count_events();
+        crate::three_usd_repayment::commit(&mut state, &row, 123, 0).unwrap();
+        let recorded = crate::storage::events().skip(before as usize).collect::<Vec<_>>();
+        assert_eq!(recorded.len(), 1);
+        events.extend(recorded);
+        let completed = crate::storage::PendingPayoutJournalEntry { after_event_count: events.len() as u64,
+            event: PendingPayoutEvent::BorrowerThreeUsdRepayment { journal: state.three_usd_repayments[&owner].clone() } };
+        restored = replay_with_pending_payout_events(events.into_iter(), vec![prepared, completed].into_iter()).unwrap();
+        assert_eq!(restored.protocol_3usd_reserves, 100_000_000);
+        assert_eq!(restored.borrower_3usd_reserves_by_ledger[&pool], 100_000_000);
+        assert_eq!(restored.vault_id_to_vaults[&1], state.vault_id_to_vaults[&1]);
+        assert_eq!(restored.three_usd_repayments[&owner], state.three_usd_repayments[&owner]);
+        assert!(!restored.has_unresolved_sp_liquidation_for_vault(1));
+    }
+
+    #[test]
+    fn three_usd_repayment_full_accrued_quote_survives_event_recovery_before_payment_commit() {
+        let owner = caller_a(); let collateral = icp_token(); let pool = p(42);
+        let prefix = vec![Event::Init(payout_init_args(collateral)), open_vault_event(1, owner, collateral),
+            borrow_event(1, owner, 200_000_000, 0)];
+        let mut live = replay_with_nonce_time(prefix.clone().into_iter(), || 2).unwrap();
+        live.three_pool_canister = Some(pool);
+        live.collateral_configs.get_mut(&collateral).unwrap().interest_rate_apr = Ratio::from(rust_decimal_macros::dec!(0.1));
+        let now = crate::numeric::NANOS_PER_YEAR;
+        let before = crate::storage::pending_payout_events().count();
+        let row = crate::three_usd_repayment::admit(&mut live, owner, p(43),
+            crate::three_usd_repayment::ThreeUsdRepaymentArg { vault_id: 1, operation_id: 1, ledger: pool,
+                max_three_usd_e8s: 1_000_000_000, min_debt_reduction_e8s: 0 },
+            1_000_000_000_000_000_000, now).unwrap();
+        assert!(row.quote.debt_reduction_e8s > 200_000_000);
+        let journal = crate::storage::pending_payout_events().skip(before).map(|entry|
+            crate::storage::PendingPayoutJournalEntry { after_event_count: prefix.len() as u64, event: entry.event }).collect::<Vec<_>>();
+        let mut restored = replay_with_pending_payout_events(prefix.into_iter(), journal.into_iter()).unwrap();
+        assert_eq!(restored.vault_id_to_vaults[&1], live.vault_id_to_vaults[&1]);
+        crate::three_usd_repayment::commit(&mut restored, &row, 123, now).unwrap();
+        assert_eq!(restored.vault_id_to_vaults[&1].borrowed_icusd_amount.0, 0);
+        assert_eq!(restored.protocol_3usd_reserves, row.quote.three_usd_amount_e8s);
     }
 
     fn sec19_confirmed_pull(owner: Principal, ledger: Principal) -> crate::state::VaultCollateralPullJournal {
