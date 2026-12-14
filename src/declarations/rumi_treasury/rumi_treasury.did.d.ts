@@ -12,6 +12,19 @@ export type AssetType = { 'ICP' : null } |
   { 'CKUSDT' : null } |
   { 'ICUSD' : null } |
   { 'CKBTC' : null };
+export interface CkDogeRepair {
+  'fee' : bigint,
+  'controller' : Principal,
+  'status' : RepairStatus,
+  'deposit_id' : bigint,
+  'memo' : Uint8Array | number[],
+  'recipient' : Principal,
+  'ledger' : Principal,
+  'event_id' : bigint,
+  'created_at_time' : bigint,
+  'reversed_icp_e8s' : bigint,
+  'amount' : bigint,
+}
 export interface CycleManagerCyclesStatus {
   'idle_burn_cycles_per_day' : [] | [bigint],
   'stable_memory_bytes' : [] | [bigint],
@@ -63,6 +76,10 @@ export interface ExternalTokenDepositBackfillStatus {
   'indexed_through_deposit_id' : bigint,
   'ambiguous_legacy_blocks' : bigint,
 }
+export type RepairStatus = { 'Confirmed' : bigint } |
+  { 'Ambiguous' : null } |
+  { 'Rejected' : string } |
+  { 'Submitted' : null };
 export interface ReportedTransferDepositArgs {
   'asset_type' : AssetType,
   'block_index' : bigint,
@@ -80,9 +97,13 @@ export type Result_2 = { 'Ok' : bigint } |
   { 'Err' : string };
 export type Result_3 = { 'Ok' : [] | [WithdrawalIntentStatusView] } |
   { 'Err' : string };
-export type Result_4 = { 'Ok' : Array<Principal> } |
+export type Result_4 = { 'Ok' : [] | [CkDogeRepair] } |
   { 'Err' : string };
-export type Result_5 = { 'Ok' : WithdrawResult } |
+export type Result_5 = { 'Ok' : Array<Principal> } |
+  { 'Err' : string };
+export type Result_6 = { 'Ok' : CkDogeRepair } |
+  { 'Err' : string };
+export type Result_7 = { 'Ok' : WithdrawResult } |
   { 'Err' : string };
 export type TreasuryAction = {
     'Withdraw' : {
@@ -160,6 +181,7 @@ export interface _SERVICE {
   'deposit_borrowing_fee_once' : ActorMethod<[DepositArgs], Result_2>,
   'deposit_interest_revenue_once' : ActorMethod<[DepositArgs], Result_2>,
   'get_active_withdrawal_intent_status' : ActorMethod<[], Result_3>,
+  'get_ckdoge_207_repair' : ActorMethod<[], Result_4>,
   'get_deposits' : ActorMethod<
     [[] | [bigint], [] | [bigint]],
     Array<DepositRecord>
@@ -174,7 +196,7 @@ export interface _SERVICE {
     ExternalTokenDepositBackfillStatus
   >,
   'get_status' : ActorMethod<[], TreasuryStatus>,
-  'get_transfer_reporters' : ActorMethod<[], Result_4>,
+  'get_transfer_reporters' : ActorMethod<[], Result_5>,
   'get_withdrawal_intent_status' : ActorMethod<[bigint], Result_3>,
   'is_caller_controller' : ActorMethod<[], boolean>,
   'record_external_token_deposit_once' : ActorMethod<
@@ -189,10 +211,11 @@ export interface _SERVICE {
     [bigint, bigint, BigUint64Array | bigint[]],
     Result_2
   >,
+  'repair_ckdoge_207' : ActorMethod<[], Result_6>,
   'set_paused' : ActorMethod<[boolean], Result>,
   'set_stability_pool_reporter' : ActorMethod<[[] | [Principal]], Result>,
   'set_transfer_reporter' : ActorMethod<[Principal, boolean], Result>,
-  'withdraw' : ActorMethod<[WithdrawArgs], Result_5>,
+  'withdraw' : ActorMethod<[WithdrawArgs], Result_7>,
 }
 export declare const idlFactory: IDL.InterfaceFactory;
 export declare const init: (args: { IDL: typeof IDL }) => IDL.Type[];

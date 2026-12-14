@@ -1238,7 +1238,7 @@ mod tests {
             in_flight: false,
             too_old_confirmed: false,
             history_start_index: None,
-            rearm_schema_version: 1,
+            bind_gross_fee: false, rearm_schema_version: 1,
             history_scan: None,
             history_candidate_seen: false,
             no_effect_proof: None,

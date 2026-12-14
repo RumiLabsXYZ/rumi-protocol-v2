@@ -1,3 +1,4 @@
+import { CKDOGE_COLLATERAL_PRINCIPAL } from '../components/stability-pool/sunsetCollateralPolicy';
 import { writable, derived, get } from 'svelte/store';
 import type { CollateralInfo } from '../services/types';
 import { decodeRustDecimal } from '../utils/decimalUtils';
@@ -89,7 +90,11 @@ function createCollateralStore() {
           // Symbol: native-XRP is fixed (no ledger to query); everything else reads
           // icrc1_symbol off its ledger.
           let symbol = principalText.substring(0, 5).toUpperCase();
-          if (isNativeXrp) {
+          // Keep vault and explorer metadata available even if the ledger goes offline.
+          const retired = principalText === CKDOGE_COLLATERAL_PRINCIPAL || ledgerId === CKDOGE_COLLATERAL_PRINCIPAL;
+          if (retired) {
+            symbol = 'ckDOGE';
+          } else if (isNativeXrp) {
             symbol = 'XRP';
           } else {
             try {
@@ -135,7 +140,7 @@ function createCollateralStore() {
             minCollateralDeposit: Number(config.min_collateral_deposit),
             ledgerFee: Number(config.ledger_fee),
             color,
-            status: statusStr,
+            status: retired && statusStr === 'Active' ? 'Sunset' : statusStr,
             custodyKind,
           });
         }
@@ -222,7 +227,7 @@ export const collateralStore = createCollateralStore();
  * Tokens not in this list appear at the end, sorted alphabetically.
  */
 export const COLLATERAL_DISPLAY_ORDER: string[] = [
-  'ICP', 'XRP', 'ckBTC', 'ckETH', 'ckSOL', 'ckDOGE', 'ckXAUT', 'nICP', 'BOB', 'EXE',
+  'ICP', 'XRP', 'ckBTC', 'ckETH', 'ckSOL', 'ckXAUT', 'nICP', 'BOB', 'EXE',
 ];
 
 /**

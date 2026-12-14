@@ -368,3 +368,7 @@ User authorizes protocol-controlled nICP redemption, retained debt, a public tra
 | V51-02 | Source verified | claim_accounting_review | Integrate claim accounting and spending exclusions | fixed ICP valuation, retained nICP terms, repayment-only, 33 frontend regressions; current deployed sunset/3USD fixes preserved |
 | V51-03 | Software published | root | Transparency notice and release evidence | exact backend/asset readbacks verified; claim=null, vault51 still1500 nICP; financial initiation remains manual user action; PR612 |
 | V51-04 | Passed | claim_custody_review | Independent custody review | exact dispatch, unknown outcomes, settlement attribution, no extra mint; final scoped compatibility/replay review passed |
+
+## Vault 203 and ckDOGE retirement, December 14, 2026
+
+Rumi protocol engineering verified the Stability Pool Sunset update. Vault closure remains blocked by the historical liquidation fee shortfall. See the [ledger evidence, funding decision and release checks](../operations/ckdoge-retirement-20261214.md).

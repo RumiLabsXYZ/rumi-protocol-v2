@@ -43,6 +43,7 @@
 
   // ── Per-collateral derived values ──
   $: vaultCollateralType = vault.collateralType || CANISTER_IDS.ICP_LEDGER;
+  $: exitOnly = vaultCollateralType === CANISTER_IDS.CKDOGE_LEDGER;
   $: vaultCollateralInfo = collateralStore.getCollateralInfo(vaultCollateralType);
   $: collateralSymbol = vault.collateralSymbol || vaultCollateralInfo?.symbol || 'ICP';
   $: collateralColor = vaultCollateralInfo?.color ?? '#94A3B8';
@@ -136,7 +137,7 @@
   let _lastFetchedCt = '';
   // Skip native-XRP: its `ledgerCanisterId` is a synthetic principal (no ICRC
   // ledger), so icrc1_balance_of would reject; there is no IC-side wallet balance.
-  $: if (vaultCollateralType !== CANISTER_IDS.ICP_LEDGER && !isNativeXrp && $walletStore.isConnected && $walletStore.principal) {
+  $: if (vaultCollateralType !== CANISTER_IDS.ICP_LEDGER && !exitOnly && !isNativeXrp && $walletStore.isConnected && $walletStore.principal) {
     // Fetch balance for this vault's collateral token
     const ct = vaultCollateralType;
     const ledger = vaultCollateralInfo?.ledgerCanisterId || ct;
@@ -418,6 +419,7 @@
   // ── Action state ──
   let activeAction: 'add' | 'withdraw' | 'borrow' | 'repay' | null = null;
   $: if (isRedemptionClaim && activeAction && activeAction !== 'repay') activeAction = 'repay';
+  $: if (exitOnly && (activeAction === 'add' || activeAction === 'borrow')) activeAction = null;
   let addCollateralAmount = '';
   let withdrawAmount = '';
   let borrowAmount = '';
@@ -434,6 +436,7 @@
 
   function selectAction(action: 'add' | 'withdraw' | 'borrow' | 'repay') {
     if (isProcessing || (isRedemptionClaim && action !== 'repay')) return;
+    if (exitOnly && (action === 'add' || action === 'borrow')) return;
     if (activeAction === action) return; // already selected — do nothing
     clearMessages();
     addCollateralAmount = ''; withdrawAmount = ''; borrowAmount = ''; repayAmount = '';
@@ -692,6 +695,7 @@
   })();
 
   async function handleAddCollateral() {
+    if (exitOnly) return;
     if (!ADD_MARGIN_V2_ENABLED) {
       toastStore.error('Adding collateral is temporarily paused while safe recovery for an in-flight vault pull is finalized. No approval or transfer was started.', 8000);
       return;
@@ -794,6 +798,7 @@
   let MIN_ICUSD = 0.1; // Default; updated from protocol status in onMount
 
   async function handleBorrow() {
+    if (exitOnly) return;
     const amount = parseFloat(borrowAmount);
     if (!amount || amount <= 0) { toastStore.error('Enter a valid icUSD amount', 8000); return; }
     if (amount < MIN_ICUSD) { toastStore.error(`Minimum borrow amount is ${MIN_ICUSD} icUSD`, 8000); return; }
@@ -1122,15 +1127,15 @@
         <div class="pill-groups">
           {#if !isRedemptionClaim}
           <div class="pill-group pill-group-collateral">
-            <button class="pill pill-collateral" class:pill-active-collateral={activeAction === 'add'}
-              aria-pressed={activeAction === 'add'} on:click={() => selectAction('add')} disabled={isProcessing}>Deposit</button>
+            {#if !exitOnly}<button class="pill pill-collateral" class:pill-active-collateral={activeAction === 'add'}
+              aria-pressed={activeAction === 'add'} on:click={() => selectAction('add')} disabled={isProcessing}>Deposit</button>{/if}
             <button class="pill pill-collateral" class:pill-active-collateral={activeAction === 'withdraw'}
               class:pill-disabled={maxWithdrawable <= 0 && tickingDebt > 0}
               aria-pressed={activeAction === 'withdraw'} on:click={() => selectAction('withdraw')} disabled={isProcessing || (maxWithdrawable <= 0 && tickingDebt > 0)}>Withdraw</button>
           </div>
           {/if}
           <div class="pill-group pill-group-debt">
-            {#if !isRedemptionClaim}<button class="pill pill-debt" class:pill-active-debt={activeAction === 'borrow'}
+            {#if !isRedemptionClaim && !exitOnly}<button class="pill pill-debt" class:pill-active-debt={activeAction === 'borrow'}
               aria-pressed={activeAction === 'borrow'} on:click={() => selectAction('borrow')} disabled={isProcessing}>Borrow</button>{/if}
             <button class="pill pill-debt" class:pill-active-debt={activeAction === 'repay'}
               aria-pressed={activeAction === 'repay'} on:click={() => selectAction('repay')} disabled={isProcessing}>Repay</button>

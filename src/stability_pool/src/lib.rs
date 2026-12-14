@@ -209,6 +209,7 @@ fn pre_upgrade() {
 #[post_upgrade]
 fn post_upgrade(_args: StabilityPoolInitArgs) {
     state::load_from_stable_memory();
+    mutate_state(|s| s.retire_ckdoge());
     let (journal_backed, quarantined) = mutate_state(|state| {
         state.reconcile_legacy_in_flight_liquidations_after_upgrade()
     });
@@ -1656,7 +1657,7 @@ pub fn get_chain_collateral_sentinel(chain_id: u32) -> Principal {
 
 #[query]
 pub fn check_pool_capacity(collateral_type: Principal, debt_amount_e8s: u64) -> bool {
-    read_state(|s| !pool_liquidations_paused(s) && s.effective_pool_for_collateral(&collateral_type) >= debt_amount_e8s)
+    read_state(|s| !pool_liquidations_paused(s) && s.has_pool_capacity(&collateral_type, debt_amount_e8s))
 }
 
 #[query]
@@ -1765,6 +1766,9 @@ pub fn register_stablecoin(config: StablecoinConfig) -> Result<(), StabilityPool
         return Err(StabilityPoolError::Unauthorized);
     }
     let ledger = config.ledger_id;
+    if ledger == ckdoge_collateral() {
+        return Err(StabilityPoolError::TokenNotActive { ledger });
+    }
     let symbol = config.symbol.clone();
     mutate_state(|s| {
         s.register_stablecoin(config);
@@ -1784,6 +1788,9 @@ pub fn register_collateral(info: CollateralInfo) -> Result<(), StabilityPoolErro
         return Err(StabilityPoolError::Unauthorized);
     }
     let ledger = info.ledger_id;
+    if ledger == ckdoge_collateral() {
+        return Err(StabilityPoolError::TokenNotActive { ledger });
+    }
     let symbol = info.symbol.clone();
     mutate_state(|s| {
         s.register_collateral(info);

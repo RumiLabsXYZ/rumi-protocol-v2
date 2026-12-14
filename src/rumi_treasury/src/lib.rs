@@ -1,3 +1,4 @@
+mod repair;
 mod state;
 mod types;
 
@@ -10,6 +11,7 @@ use ic_cdk::api::caller;
 use ic_cdk::{init, post_upgrade, pre_upgrade, query, update};
 use icrc_ledger_types::icrc1::account::Account;
 use icrc_ledger_types::icrc1::transfer::{TransferArg, TransferError};
+use repair::CkDogeRepair;
 use state::{init_state, restore_state, with_state, with_state_mut};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -151,6 +153,21 @@ fn ensure_controller() -> Result<(), String> {
         ));
     }
     Ok(())
+}
+
+/// Explicit one-time authorization. No timer or upgrade hook invokes this method.
+#[update]
+#[candid_method(update)]
+async fn repair_ckdoge_207() -> Result<CkDogeRepair, String> {
+    ensure_controller()?;
+    repair::execute().await
+}
+
+#[query]
+#[candid_method(query)]
+fn get_ckdoge_207_repair() -> Result<Option<CkDogeRepair>, String> {
+    ensure_controller()?;
+    with_state(repair::receipt)
 }
 
 /// Deposit funds to treasury (controllers only)

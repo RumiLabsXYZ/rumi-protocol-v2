@@ -50,7 +50,7 @@ export const CANISTER_IDS = {
   CKSOL_MINTER: "lh22c-kyaaa-aaaar-qb5nq-cai",
   CKSOL_LEDGER: "ls5lp-lqaaa-aaaar-qb5oa-cai",
   CYCLES_LEDGER: "um5iw-rqaaa-aaaaq-qaaba-cai",
-  // ckDOGE minter and ledger on ICP mainnet
+  // Historical identifiers for saved receipts and vault exits only.
   CKDOGE_MINTER: "eqltq-xqaaa-aaaar-qb3vq-cai",
   CKDOGE_LEDGER: "efmc5-wyaaa-aaaar-qb3wa-cai",
   // DFINITY ckBTC minter and ledger on ICP mainnet
@@ -156,15 +156,6 @@ export const CONFIG = {
 
   get ckusdcLedgerId() {
     return CANISTER_IDS.CKUSDC_LEDGER;
-  },
-
-  // ckDOGE minter and ledger IDs (mainnet only — no local equivalents)
-  get ckdogeMinterCanisterId() {
-    return CANISTER_IDS.CKDOGE_MINTER;
-  },
-
-  get ckdogeLedgerCanisterId() {
-    return CANISTER_IDS.CKDOGE_LEDGER;
   },
 
   get threePoolCanisterId() {

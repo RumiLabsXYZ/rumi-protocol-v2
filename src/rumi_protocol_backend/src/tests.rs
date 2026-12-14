@@ -48,7 +48,7 @@ fn sample_pending_payout() -> crate::state::PendingMarginTransfer {
         in_flight: true,
         too_old_confirmed: false,
                 history_start_index: None,
-                rearm_schema_version: 0,
+                bind_gross_fee: false, rearm_schema_version: 0,
                 history_scan: None,
                 history_candidate_seen: false,
                 no_effect_proof: None,

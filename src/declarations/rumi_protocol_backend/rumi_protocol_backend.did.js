@@ -3547,6 +3547,11 @@ export const idlFactory = ({ IDL }) => {
         [Result],
         [],
       ),
+    'reconcile_owner_withdrawal' : IDL.Func(
+        [IDL.Nat64, IDL.Nat64],
+        [Result],
+        [],
+      ),
     'reconcile_pending_borrow_fee_mint_from_block' : IDL.Func(
         [IDL.Nat, IDL.Nat64],
         [Result_1],

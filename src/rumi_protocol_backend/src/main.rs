@@ -427,6 +427,9 @@ async fn validate_freshness_for_collateral(
     collateral_type: Option<Principal>,
 ) -> Result<(), ProtocolError> {
     let ct = collateral_type.unwrap_or_else(|| read_state(|s| s.icp_collateral_type()));
+    // A rejected open must not restart on-demand DOGE quotes. Existing
+    // vault exits use validate_freshness_for_vault, not this entry point.
+    validate_ckdoge_status(ct, rumi_protocol_backend::state::CollateralStatus::Active)?;
     rumi_protocol_backend::xrc::ensure_fresh_price_for(&ct).await
 }
 
@@ -449,7 +452,7 @@ fn inspect_message() {
                 ic_cdk::api::call::accept_message();
             }
         }
-        "icrc10_supported_standards" | "prepare_redemption_offer" => {
+        "icrc10_supported_standards" | "prepare_redemption_offer" | "get_three_usd_repayment_quote" => {
             ic_cdk::api::call::accept_message();
         }
         // M2 EVM-native self-serve: authority is the EIP-712 signature, so the IC
@@ -1032,6 +1035,7 @@ fn post_upgrade(arg: ProtocolArg) {
             // Apply upgrade args to the restored state (the snapshot was taken
             // before this upgrade event, so we must apply it explicitly)
             let pre_upgrade_ckusdc_ledger = state.ckusdc_ledger_principal;
+            // Hold-only upgrade args apply before state publication or timers.
             state.upgrade(upgrade_args);
             bind_legacy_bot_payment_tombstones(&mut state, pre_upgrade_ckusdc_ledger);
             state
@@ -1061,6 +1065,18 @@ fn post_upgrade(arg: ProtocolArg) {
             "[upgrade]: held {} legacy AMM1 donation rows for reconciliation; no mint was retried",
             held_amm1_donations
         );
+    }
+
+    // Replaying an older registry must not reopen ckDOGE. Keep emergency
+    // freezes intact and never relax a paused withdrawal restriction.
+    {
+        use rumi_protocol_backend::state::CollateralStatus::{Active, Frozen, Paused, Sunset};
+        let ledger = ckdoge_ledger();
+        let status = state.collateral_configs.get(&ledger).map(|c| c.status);
+        if matches!(status, Some(Active | Paused)) {
+            let terminal = if status == Some(Active) { Sunset } else { Frozen };
+            event::record_update_collateral_status(&mut state, ledger, terminal);
+        }
     }
 
     let xrp_guardrail_migration =
@@ -1530,7 +1546,8 @@ fn cycle_manager_metrics() -> Vec<rumi_cycle_manager::CycleManagerMetric> {
                 s.pending_margin_transfers
                     .len()
                     .saturating_add(s.pending_excess_transfers.len())
-                    .saturating_add(s.pending_redemption_transfer.len()) as u64,
+                    .saturating_add(s.pending_redemption_transfer.len())
+                    .saturating_add(s.owner_withdrawals.len()) as u64,
                 0u64,
                 Some("pending ledger transfer journals"),
             ),
@@ -6973,6 +6990,33 @@ async fn repay_to_vault(arg: VaultArg) -> Result<u64, ProtocolError> {
     check_postcondition(rumi_protocol_backend::vault::repay_to_vault(arg).await)
 }
 
+/// Replicated quote only; no debit or vault mutation.
+#[candid_method(update)]
+#[update]
+async fn get_three_usd_repayment_quote(vault_id: u64, max_three_usd_e8s: u64) -> Result<rumi_protocol_backend::three_usd_repayment::ThreeUsdRepaymentQuote, ProtocolError> {
+    rumi_protocol_backend::three_usd_repayment::quote(vault_id, max_three_usd_e8s).await
+}
+
+#[candid_method(update)]
+#[update]
+async fn repay_to_vault_with_three_usd(arg: rumi_protocol_backend::three_usd_repayment::ThreeUsdRepaymentArg) -> Result<rumi_protocol_backend::three_usd_repayment::ThreeUsdRepaymentReceipt, ProtocolError> {
+    validate_authenticated_not_frozen()?;
+    check_postcondition(rumi_protocol_backend::three_usd_repayment::execute(arg).await)
+}
+
+#[candid_method(query)]
+#[query]
+fn get_my_three_usd_repayment() -> Option<rumi_protocol_backend::three_usd_repayment::ThreeUsdRepaymentReceipt> {
+    read_state(|s| s.three_usd_repayments.get(&ic_cdk::caller()).map(|j| j.receipt.clone()))
+}
+
+#[candid_method(update)]
+#[update]
+async fn reconcile_three_usd_repayment(operation_id: u64, block_index: candid::Nat) -> Result<rumi_protocol_backend::three_usd_repayment::ThreeUsdRepaymentReceipt, ProtocolError> {
+    if ic_cdk::caller() == Principal::anonymous() { return Err(ProtocolError::AnonymousCallerNotAllowed); }
+    check_postcondition(rumi_protocol_backend::three_usd_repayment::reconcile(operation_id, block_index).await)
+}
+
 /// Repay vault debt using ckUSDT or ckUSDC (1:1 with icUSD)
 #[candid_method(update)]
 #[update]
@@ -7126,6 +7170,13 @@ async fn withdraw_partial_collateral(
 async fn withdraw_and_close_vault(vault_id: u64) -> Result<Option<u64>, ProtocolError> {
     validate_withdrawal_call(vault_id, false).await?;
     check_postcondition(rumi_protocol_backend::vault::withdraw_and_close_vault(vault_id).await)
+}
+
+#[candid_method(update)]
+#[update]
+async fn reconcile_owner_withdrawal(vault_id: u64, block: u64) -> Result<u64, ProtocolError> {
+    validate_authenticated_not_frozen()?;
+    check_postcondition(rumi_protocol_backend::vault::reconcile_owner_withdrawal(vault_id, block).await)
 }
 
 /// Compound repay + withdraw + close in a single canister call.
@@ -8349,7 +8400,8 @@ async fn stability_pool_liquidate_with_reserves_v2(
                 .try_fold(0u128, |sum, (_, journal)| {
                     sum.checked_add(u128::from(journal.protocol_refund_fee_reserve_e8s))
                 })?;
-            Some((committed, reserved))
+            let borrower = rumi_protocol_backend::three_usd_repayment::default_account_obligation(s, three_usd_ledger)?;
+            Some((committed.checked_add(borrower)?, reserved))
         });
         let Some((committed_backing, other_reservations)) = liability_totals else {
             let reason = "3USD backing/refund liability totals overflow; admission held".to_string();
@@ -8960,7 +9012,7 @@ mod three_usd_reserve_payout_candidate_tests {
             in_flight: false,
             too_old_confirmed: false,
             history_start_index: None,
-            rearm_schema_version: 1,
+            bind_gross_fee: false, rearm_schema_version: 1,
             history_scan: None,
             history_candidate_seen: false,
             no_effect_proof: None,
@@ -10494,7 +10546,7 @@ async fn stability_pool_settle_xrp_claim(
         )
     })?;
     check_postcondition(
-        rumi_protocol_backend::vault::settle_xrp_claim_as(
+        rumi_protocol_backend::vault::settle_xrp_claim_automatically_as(
             claimant,
             claim_id,
             destination,
@@ -11000,7 +11052,7 @@ mod operator_payout_recovery_status_tests {
             in_flight: false,
             too_old_confirmed: false,
             history_start_index: Some(10),
-            rearm_schema_version: 1,
+            bind_gross_fee: false, rearm_schema_version: 1,
             history_scan: None,
             history_candidate_seen: false,
             no_effect_proof: None,
@@ -17920,6 +17972,10 @@ async fn register_icrc_collateral_token(
     arg: rumi_protocol_backend::AddCollateralArg,
     exact_risk_parameters: Option<IcrcCollateralRiskParameters>,
 ) -> Result<(), ProtocolError> {
+    validate_ckdoge_status(
+        arg.ledger_canister_id,
+        rumi_protocol_backend::state::CollateralStatus::Active,
+    )?;
     let is_three_pool = read_state(|s| s.is_configured_three_pool_ledger(arg.ledger_canister_id));
     if is_three_pool {
         return Err(ProtocolError::GenericError(
@@ -18179,13 +18235,39 @@ async fn register_icrc_collateral_token(
     Ok(())
 }
 
-/// Register mainnet ckDOGE as ordinary ICRC collateral with the established XRP
-/// risk envelope. Unlike native XRP, ckDOGE is held entirely on its ICRC ledger,
-/// so the generic registration path queries the ledger's live decimals, fee, and
-/// symbol and uses standard ICRC-2 custody flows.
-///
-/// This source endpoint does not itself register ckDOGE anywhere until an
-/// authorized developer calls it on an installed canister.
+fn ckdoge_ledger() -> Principal {
+    Principal::from_text("efmc5-wyaaa-aaaar-qb3wa-cai").expect("valid ckDOGE ledger")
+}
+
+/// Sunset retains repayment and exit until final closure, after which the
+/// existing listing and XRC predicates retire it. Paused still accepts top-ups.
+fn validate_ckdoge_status(
+    ledger: Principal,
+    status: rumi_protocol_backend::state::CollateralStatus,
+) -> Result<(), ProtocolError> {
+    if ledger == ckdoge_ledger() && status.allows_add_collateral() {
+        return Err(ProtocolError::GenericError("ckDOGE is retired".into()));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+#[test]
+fn ckdoge_retirement_blocks_open_borrow_and_topups_but_preserves_exit() {
+    use rumi_protocol_backend::state::CollateralStatus::*;
+    let ledger = ckdoge_ledger();
+    for status in [Active, Paused] {
+        assert!(validate_ckdoge_status(ledger, status).is_err());
+        assert!(validate_ckdoge_status(Principal::anonymous(), status).is_ok());
+    }
+    for status in [Sunset, Frozen, Deprecated] {
+        assert!(validate_ckdoge_status(ledger, status).is_ok());
+        assert!(!status.allows_open() && !status.allows_borrow() && !status.allows_add_collateral());
+    }
+    assert!(Sunset.allows_repay() && Sunset.allows_withdraw() && Sunset.allows_close());
+}
+
+/// Retain the original Candid method for historical clients.
 #[candid_method(update)]
 #[update]
 async fn register_ckdoge_collateral() -> Result<(), ProtocolError> {
@@ -18196,64 +18278,7 @@ async fn register_ckdoge_collateral() -> Result<(), ProtocolError> {
         ));
     }
 
-    // Copy XRP's current live risk configuration rather than its source-code
-    // defaults. XRP parameters can be changed by governance after registration;
-    // this makes "same as XRP" mean the values in state at the moment ckDOGE is
-    // registered. Token-specific metadata and custody remain ckDOGE-specific.
-    let xrp_collateral_type = rumi_protocol_backend::state::xrp_collateral_principal();
-    let xrp_config = read_state(|s| s.get_collateral_config(&xrp_collateral_type).cloned())
-        .ok_or_else(|| {
-            ProtocolError::GenericError(
-                "XRP collateral must be registered before ckDOGE can copy its parameters"
-                    .to_string(),
-            )
-        })?;
-    let ckdoge_ledger_canister_id = Principal::from_text("efmc5-wyaaa-aaaar-qb3wa-cai")
-        .expect("ckDOGE ledger canister ID must be valid");
-
-    // Reuse the generic ICRC registration path so it remains the single source
-    // of truth for ledger metadata, collateral events, price timers, and the
-    // best-effort Stability Pool registration.
-    register_icrc_collateral_token(
-        rumi_protocol_backend::AddCollateralArg {
-            ledger_canister_id: ckdoge_ledger_canister_id,
-            price_source: rumi_protocol_backend::state::PriceSource::Xrc {
-                base_asset: "DOGE".to_string(),
-                base_asset_class: rumi_protocol_backend::state::XrcAssetClass::Cryptocurrency,
-                quote_asset: "USD".to_string(),
-                quote_asset_class: rumi_protocol_backend::state::XrcAssetClass::FiatCurrency,
-            },
-            liquidation_ratio: xrp_config.liquidation_ratio.to_f64(),
-            borrow_threshold_ratio: xrp_config.borrow_threshold_ratio.to_f64(),
-            liquidation_bonus: xrp_config.liquidation_bonus.to_f64(),
-            borrowing_fee: xrp_config.borrowing_fee.to_f64(),
-            debt_ceiling: xrp_config.debt_ceiling,
-            min_vault_debt: xrp_config.min_vault_debt.to_u64(),
-            interest_rate_apr: xrp_config.interest_rate_apr.to_f64(),
-            // ckDOGE has 8 decimals: 100_000_000 koinu = 1 DOGE.
-            min_collateral_deposit: 100_000_000,
-            display_color: Some("#C2A633".to_string()),
-            redemption_fee_floor: Some(xrp_config.redemption_fee_floor.to_f64()),
-            redemption_fee_ceiling: Some(xrp_config.redemption_fee_ceiling.to_f64()),
-            redemption_tier: Some(xrp_config.redemption_tier),
-        },
-        Some(IcrcCollateralRiskParameters {
-            liquidation_ratio: xrp_config.liquidation_ratio,
-            borrow_threshold_ratio: xrp_config.borrow_threshold_ratio,
-            liquidation_bonus: xrp_config.liquidation_bonus,
-            borrowing_fee: xrp_config.borrowing_fee,
-            interest_rate_apr: xrp_config.interest_rate_apr,
-            redemption_fee_floor: xrp_config.redemption_fee_floor,
-            redemption_fee_ceiling: xrp_config.redemption_fee_ceiling,
-            recovery_target_cr: xrp_config.recovery_target_cr,
-            recovery_borrowing_fee: xrp_config.recovery_borrowing_fee,
-            recovery_interest_rate_apr: xrp_config.recovery_interest_rate_apr,
-            healthy_cr: xrp_config.healthy_cr,
-            rate_curve: xrp_config.rate_curve,
-            min_xrc_sources: xrp_config.min_xrc_sources,
-        }),
-    )
-    .await
+    Err(ProtocolError::GenericError("ckDOGE is retired".into()))
 }
 
 /// Register mainnet ckSOL as ordinary ICRC collateral. Risk terms are copied
@@ -18517,6 +18542,7 @@ async fn set_collateral_status(
         ));
     }
 
+    validate_ckdoge_status(collateral_type, status)?;
     let exists = read_state(|s| s.collateral_configs.contains_key(&collateral_type));
     if !exists {
         return Err(ProtocolError::GenericError(
@@ -19211,6 +19237,7 @@ async fn update_collateral_config(
         ));
     }
 
+    validate_ckdoge_status(collateral_type, config.status)?;
     let exists = read_state(|s| s.collateral_configs.contains_key(&collateral_type));
     if !exists {
         return Err(ProtocolError::GenericError(
@@ -19261,6 +19288,9 @@ async fn admin_correct_vault_collateral(
         ));
     }
 
+    if read_state(|s| s.owner_withdrawals.contains_key(&vault_id)) {
+        return Err(ProtocolError::TemporarilyUnavailable("Unresolved owner withdrawal".into()));
+    }
     if read_state(|s| s.has_pending_nicp_claim(vault_id)) {
         return Err(ProtocolError::TemporarilyUnavailable(
             "Vault collateral is reserved by a protocol-controlled nICP redemption claim".into(),
@@ -19365,6 +19395,9 @@ fn admin_correct_vault_debts(
         ));
     }
 
+    if read_state(|s| corrections.iter().any(|c| s.owner_withdrawals.contains_key(&c.vault_id))) {
+        return Err(ProtocolError::TemporarilyUnavailable("Unresolved owner withdrawal".into()));
+    }
     if read_state(|s| corrections.iter().any(|c| s.has_pending_nicp_claim(c.vault_id))) {
         return Err(ProtocolError::TemporarilyUnavailable(
             "Debt corrections are disabled for protocol-controlled nICP redemption claims".into(),
